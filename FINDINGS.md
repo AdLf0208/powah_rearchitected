@@ -474,3 +474,72 @@ tests `configured_features_load_from_the_26_3_path`,
 `biome_modifiers_place_mod_features_in_vanilla_biomes`,
 `content_root_generates_a_biome_modifier_ore`; oritech 0.2.22 in-game
 precedent). No `blocked(uraninite-worldgen)` remains for the ore data.
+
+## Slice 25 — the Reactor, read 2026-12-11
+
+Same clone, tag `v6.2.10` (commit `a5a8f25`). Files read:
+
+| Area | Files |
+|---|---|
+| reactor | `block/reactor/ReactorTile.java`, `ReactorBlock.java`, `Builder.java`, `ReactorPartTile.java`, `inventory/ReactorContainer.java`, `item/ReactorItem.java` (via `ReactorBlock`) |
+| numbers | `config/v2/PowahConfig.java` (`generators.reactors`), `config/v2/DefaultEnergies.java` (`reactorProduction`/`reactorCapacity`/`reactorTransfer`) |
+| maps | the jar's `data_maps/item/reactor_fuel.json`, `data_maps/item/solid_coolant.json`, `data_maps/fluid/fluid_coolant.json` (slice 23's) |
+| core | `util/Ticker.java`, `lib/block/AbstractEnergyProvider.java` (EXTRACT), `lib/block/AbstractEnergyStorage.java` (`keepEnergy()` default false), `lib/block/AbstractTickableTile.java` (`ticks` counter) |
+| content | the jar's `reactor_<tier>` recipes/blockstates/models/loot, `block/Blcks.java:50-52` |
+
+**Behaviour extracted.**
+
+- `generators.reactors = GeneratorConfig(reactorCapacity(), reactorTransfer(),
+  reactorProduction())`: generation 250…500,000 FE/t nominal (baseScaling ×250),
+  capacity ×1000 (250,000…500,000,000), transfer ×4/side (1,000…2,000,000).
+- **Multiblock** (`Builder`): the placed core (`core=true`) queues the other 35
+  positions of the 3×4×3 box (x±1, y 0..3, z±1 around the core), shuffled, and
+  places one part (`core=false`, a `ReactorPartTile`) every 5 ticks where the
+  target `canBeReplaced()`; an obstruction demolishes everything (one stack of
+  placed + queued + core at the core position). Built parts forward energy,
+  item and fluid capabilities to the core; the extractor parts are the four
+  horizontal neighbours at core level and the block three above the core.
+  Breaking any part (or the core) demolishes the whole volume the same way.
+- `postTick` returns until built, then: `chargeItems(1)` (slot 0), and behind
+  `checkRedstone() && generate` the four processes, then production, then the
+  extractor push (`min(transfer, stored)` to the block 2 out horizontally, 4 up,
+  1 down, per extractable face). Five slots, limit 64: 0 chargeable, 1 fuel
+  (map only), 2 carbon (burnable without crafting remainder), 3 redstone (dust
+  `setAll(18)`, block `setAll(162)`), 4 solid coolant (map only).
+- **Fuel** (jar `reactor_fuel.json`: `powah:uraninite` → 100 ticks @700° — the
+  map's only entry): adds 100 whenever the slot offers one and
+  `fuel.isEmpty() || fuel + 100 <= 1000` (max 1000), setting `baseTemp`.
+- **Carbon/redstone/solid**: carbon loads `setAll(burnTime)` (temp 180) and
+  drains 1/tick while generating; redstone loads 18/162 (temp 120, set whenever
+  the ticker is found empty) and drains 1 per 40 entity ticks while generating;
+  solid coolant loads its map amount (temp = map temperature, accepted only
+  amount>0 && temp<2) and drains 1 per 40 entity ticks only while generating
+  **with the fluid tank non-empty**.
+- **Temperature**: target `min(base+carbon+redstone, 1000)`, divided by
+  `|−coolantTemp + solidTemp| + 1` when the tank holds fluid (water 0° alone
+  divides by 1; packed ice −8° by 9; dry ice −32° by 33); rises 1/tick, falls
+  1 per 5 (tank empty) / 3 (solid empty) / 1 (both aboard) entity ticks.
+- **Production** (`calcProduction`): `(1 − calc) · (fuel/1000) · generation /
+  d / d1`, truncated to long, where `calc = temp/1000 · 0.49 · (redstone?1.4:1)`,
+  `d = 1.2` with carbon empty, `d1 = 1.4` with redstone empty. **Consumption**
+  (`calcConsumption`, applied before production, gated on the previous tick's
+  `running`): `(1 + ordinal·0.25) · calc` fuel-ticks. The nominal generation
+  row is therefore a ceiling the temperature and fuel levels scale down —
+  a starter on one uraninite makes 14 FE on its first producing tick and
+  ~5,017 FE over its life, not 250/tick.
+- **Tank**: 1,000 mB, coolant-map validator (water), `keepFluid()` false;
+  bucket interaction on the core only when built (parts delegate to the core).
+  `keepEnergy()` is `AbstractEnergyStorage`'s default false — `ReactorTile`
+  overrides neither: a broken reactor's item carries neither FE nor coolant,
+  and demolish refunds blocks, not contents.
+- **Recipes**: starter `ulu/lcl/ulu` ×4 (uraninite corners, tiny capacitors on
+  edges, casing centre); tiers `rlr/lul/rlr` ×4 (previous reactor corners,
+  tier capacitor edges, uraninite centre). **No reactor recipe names
+  `powah:uraninite_block`** — the storage block stays uncarried (recorded
+  verdict at the slice's gate).
+
+Gate verdicts at pin 11cd443 are in `notes.md` → "Slice 25": builder via
+`LevelRef::set_block` from the core tick, core/part by template `lit`,
+tank/container/energy declarations as slices 22/23; part capability
+forwarding and core-break demolish recorded `blocked(...)` with the core's
+own push/validation carrying the observable behaviour instead.

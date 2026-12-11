@@ -120,6 +120,13 @@
     "powah:thermo_generator_niotic",
     "powah:thermo_generator_spirited",
     "powah:thermo_generator_nitro",
-    "powah:thermoelectric_plate"
+    "powah:thermoelectric_plate",
+    "powah:reactor_starter",
+    "powah:reactor_basic",
+    "powah:reactor_hardened",
+    "powah:reactor_blazing",
+    "powah:reactor_niotic",
+    "powah:reactor_spirited",
+    "powah:reactor_nitro"
   ]
 }

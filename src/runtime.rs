@@ -364,6 +364,329 @@ impl Thermo {
     }
 }
 
+/// The tiers a reactor has, in `Tier.getNormalVariants` order: starter,
+/// basic, hardened, blazing, niotic, spirited, nitro.
+pub const REACTOR_TIER_COUNT: usize = 7;
+
+/// One reactor tier's numbers: `generators.reactors` is
+/// `GeneratorConfig(reactorCapacity(), reactorTransfer(), reactorProduction())`
+/// (`PowahConfig.Generators`), so generation is the `reactorProduction` row
+/// (`baseScaling * 250`), capacity that row ×1000 and transfer that row ×4
+/// (`DefaultEnergies`). `index` is the tier ordinal `calcConsumption` scales
+/// by (`1 + ordinal * 0.25`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReactorTier {
+    pub generation: i32,
+    pub capacity: i32,
+    pub transfer: i32,
+    pub index: usize,
+}
+
+/// The reactor tier at `index` (0 = starter … 6 = nitro), `None` past the
+/// ladder.
+#[must_use]
+pub fn reactor_tier(index: usize) -> Option<ReactorTier> {
+    /// `DefaultEnergies.baseScaling`, in `Tier.getNormalVariants` order.
+    const BASE_SCALING: [i32; REACTOR_TIER_COUNT] = [1, 4, 10, 40, 100, 400, 2_000];
+    let scaling = *BASE_SCALING.get(index)?;
+    Some(ReactorTier {
+        // `reactorProduction` = `baseScaling * 250`; capacity ×1000 and
+        // transfer ×4 are the config row's own derivations.
+        generation: scaling * 250,
+        capacity: scaling * 250_000,
+        transfer: scaling * 1_000,
+        index,
+    })
+}
+
+/// The reactor tank's capacity in millibuckets: upstream's
+/// `tank.setCapacity(Util.bucketAmount())` (`ReactorTile` — one bucket).
+pub const REACTOR_TANK_CAPACITY_MB: i32 = 1_000;
+
+/// The reactor fuel `item` burns as (`fuelAmount`, `temperature`), from the
+/// jar's `data_maps/item/reactor_fuel.json`; `None` for an item the map does
+/// not name (upstream's slot 1 refuses it).
+#[must_use]
+pub fn reactor_fuel(item: &str) -> Option<(i32, i32)> {
+    // The jar's map names one entry: uraninite, 100 fuel-ticks at 700.
+    match item {
+        "powah:uraninite" => Some((100, 700)),
+        _ => None,
+    }
+}
+
+/// The solid coolant `item` loads as (`amount`, `temperature`), from the jar's
+/// `data_maps/item/solid_coolant.json`; an unmapped item reads upstream's
+/// default `(0, 0)`, which slot 4 refuses.
+#[must_use]
+pub fn reactor_solid_coolant(item: &str) -> (i32, i32) {
+    // The jar's `solid_coolant.json`, six rows; anything else reads the
+    // `(0, 0)` default `PowahAPI.getSolidCoolant` returns for an unmapped item.
+    match item {
+        "powah:dry_ice" => (712, -32),
+        "minecraft:blue_ice" => (568, -17),
+        "minecraft:packed_ice" => (192, -8),
+        "minecraft:ice" => (48, -5),
+        "minecraft:snow_block" => (48, -3),
+        "minecraft:snowball" => (12, -3),
+        _ => (0, 0),
+    }
+}
+
+/// The coolant temperature of `fluid`°C, as `PowahAPI.getCoolant` reads it from
+/// the jar's `data_maps/fluid/fluid_coolant.json` (`#c:water` -> `0`): the
+/// same map slice 23 carries for the thermo generator.
+#[must_use]
+pub fn reactor_coolant_temperature(fluid: &str) -> Option<i32> {
+    thermo_coolant_temperature(fluid)
+}
+
+/// What one reactor tick's four input slots offer, as the glue read them:
+/// the fuel map row of slot 1's item, slot 2's burn time (0 when nothing
+/// burnable stands there), slot 3's redstone ticker mains (18 for `redstone`,
+/// 162 for `redstone_block`), and slot 4's solid-coolant map row.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReactorInputs {
+    pub fuel: Option<(i32, i32)>,
+    pub carbon_burn: i32,
+    pub redstone: Option<i32>,
+    pub solid: (i32, i32),
+    /// The tank holds something (`Tank.isEmpty` false, upstream's gate for
+    /// the coolant divisor and the solid-coolant drain).
+    pub tank_nonempty: bool,
+    /// The tank fluid's coolant temperature (0 for water, and for a fluid the
+    /// coolant map does not name — upstream's `orElse(0)`).
+    pub coolant_temperature: i32,
+    /// The cadence clock: upstream reads its entity `ticks` counter
+    /// (`AbstractTickableTile.ticks`, incremented after `postTick`); this
+    /// port passes the world game time instead (the saved-counter form lost
+    /// increments to discarded write-backs — measured in slice 25's first
+    /// game run). Only the phase differs, which upstream's own counter
+    /// carries as the placement offset.
+    pub entity_ticks: i64,
+}
+
+/// What one reactor tick took from its slots and stored.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReactorTick {
+    pub produced: i32,
+    pub fuel_taken: bool,
+    pub carbon_taken: bool,
+    pub redstone_taken: bool,
+    pub solid_taken: bool,
+}
+
+/// The reactor's saved state: the FE buffer and `ReactorTile`'s tickers
+/// (fuel, carbon, redstone, solid coolant, temperature), their maxima, the
+/// three temperature contributions and the running flag — the fields
+/// upstream's `readSync`/`writeSync` carry (as doubles; saved here the same).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Reactor {
+    pub energy: i32,
+    pub fuel: f64,
+    pub fuel_max: f64,
+    pub carbon: f64,
+    pub carbon_max: f64,
+    pub redstone: f64,
+    pub redstone_max: f64,
+    pub solid: f64,
+    pub solid_max: f64,
+    pub solid_temp: i32,
+    pub temp: f64,
+    pub temp_max: f64,
+    pub base_temp: i32,
+    pub carbon_temp: i32,
+    pub redstone_temp: i32,
+    pub running: bool,
+}
+
+impl Default for Reactor {
+    fn default() -> Self {
+        Reactor {
+            energy: 0,
+            fuel: 0.0,
+            fuel_max: 1_000.0,
+            carbon: 0.0,
+            carbon_max: 0.0,
+            redstone: 0.0,
+            redstone_max: 0.0,
+            solid: 0.0,
+            solid_max: 0.0,
+            solid_temp: 0,
+            temp: 0.0,
+            temp_max: 1_000.0,
+            base_temp: 0,
+            carbon_temp: 0,
+            redstone_temp: 0,
+            running: false,
+        }
+    }
+}
+
+impl Reactor {
+    /// The empty reactor.
+    #[must_use]
+    #[allow(
+        dead_code,
+        reason = "pure API: the glue builds the state from NBT, and the game build does not compile the tests"
+    )]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// One server tick of `ReactorTile.postTick`'s in-build half (the caller
+    /// has already applied the redstone gate and the builder): process fuel,
+    /// carbon, redstone and temperature in upstream's order, then — while
+    /// `generating` (buffer not full, fuel aboard) — spend fuel at
+    /// `calcConsumption` and store `calcProduction` truncated.
+    pub fn tick(&mut self, tier: ReactorTier, inputs: ReactorInputs) -> ReactorTick {
+        // A `Ticker`'s three moves, upstream's exact arithmetic.
+        fn empty(ticks: f64) -> bool {
+            ticks <= 0.0
+        }
+        fn add(ticks: f64, max: f64, amount: f64) -> f64 {
+            (ticks + amount).clamp(0.0, max)
+        }
+        fn back_one(ticks: f64) -> f64 {
+            if ticks > 0.0 { ticks - 1.0 } else { ticks }
+        }
+        fn back_amount(ticks: f64, amount: f64) -> f64 {
+            if ticks > 0.0 {
+                ticks - ticks.min(amount)
+            } else {
+                ticks
+            }
+        }
+
+        let mut took = ReactorTick::default();
+        let generating = self.energy < tier.capacity && !empty(self.fuel);
+
+        // `processFuel`: load while the next item fits the cap (or the
+        // ticker is empty); an empty ticker zeroes the base temperature.
+        if let Some((amount, temperature)) = inputs.fuel
+            && (empty(self.fuel) || self.fuel + f64::from(amount) <= self.fuel_max)
+        {
+            self.fuel = add(self.fuel, self.fuel_max, f64::from(amount));
+            self.base_temp = temperature;
+            took.fuel_taken = true;
+        }
+        if empty(self.fuel) {
+            self.base_temp = 0;
+        }
+
+        // `processCarbon`: load a burnable only into an empty ticker; drain
+        // 1 a generating tick.
+        if empty(self.carbon) && inputs.carbon_burn > 0 {
+            self.carbon = f64::from(inputs.carbon_burn);
+            self.carbon_max = self.carbon;
+            self.carbon_temp = 180;
+            took.carbon_taken = true;
+        }
+        if !empty(self.carbon) {
+            if generating {
+                self.carbon = back_one(self.carbon);
+                if empty(self.carbon) {
+                    self.carbon_max = 0.0;
+                }
+            }
+        } else {
+            self.carbon_temp = 0;
+        }
+
+        // `processRedstone`: load dust/block mains into an empty ticker
+        // (the temperature contribution stands only while one is aboard);
+        // drain 1 per 40 entity ticks while generating.
+        if empty(self.redstone)
+            && let Some(mains) = inputs.redstone
+        {
+            self.redstone = f64::from(mains);
+            self.redstone_max = self.redstone;
+            self.redstone_temp = 120;
+            took.redstone_taken = true;
+        }
+        if !empty(self.redstone) {
+            if generating && inputs.entity_ticks.rem_euclid(40) == 0 {
+                self.redstone = back_one(self.redstone);
+                if empty(self.redstone) {
+                    self.redstone_max = 0.0;
+                }
+            }
+        } else {
+            self.redstone_temp = 0;
+        }
+
+        // `processTemperature`: load solid coolant into an empty ticker;
+        // it drains 1 per 40 entity ticks only while generating with fluid
+        // aboard. The target temperature is the three contributions capped
+        // at the ticker's max, divided by the coolant divisor when the
+        // tank holds fluid; the temperature walks 1 a tick toward it,
+        // falling only on its cadence (5/3/1 by tank and solid state).
+        if empty(self.solid) {
+            let (amount, temperature) = inputs.solid;
+            if amount > 0 && temperature < 2 {
+                self.solid = f64::from(amount);
+                self.solid_max = self.solid;
+                self.solid_temp = temperature;
+                took.solid_taken = true;
+            }
+        }
+        if !empty(self.solid) {
+            if inputs.tank_nonempty && generating && inputs.entity_ticks.rem_euclid(40) == 0 {
+                self.solid = back_one(self.solid);
+                if empty(self.solid) {
+                    self.solid_max = 0.0;
+                }
+            }
+        } else {
+            self.solid_temp = 0;
+        }
+        let mut target =
+            f64::from(self.base_temp + self.carbon_temp + self.redstone_temp).min(self.temp_max);
+        if inputs.tank_nonempty {
+            let coldness = -inputs.coolant_temperature;
+            let divisor = (coldness + self.solid_temp).abs() + 1;
+            target /= f64::from(divisor);
+        }
+        if self.temp < target && self.temp < self.temp_max {
+            self.temp += 1.0;
+        }
+        let fall_period = if !inputs.tank_nonempty {
+            5
+        } else if empty(self.solid) {
+            3
+        } else {
+            1
+        };
+        if inputs.entity_ticks.rem_euclid(fall_period) == 0 && self.temp > target {
+            self.temp = back_one(self.temp);
+        }
+
+        // Production: spend fuel first (at the previous tick's running
+        // flag), then store the truncated figure of what remains.
+        if generating {
+            let calc =
+                (self.temp / 1_000.0 * 0.98 / 2.0) * if empty(self.redstone) { 1.0 } else { 1.4 };
+            let consumption = if self.running {
+                (1.0 + tier.index as f64 * 0.25) * calc
+            } else {
+                0.0
+            };
+            self.fuel = back_amount(self.fuel, consumption);
+            let carbon_divisor = if empty(self.carbon) { 1.2 } else { 1.0 };
+            let redstone_divisor = if empty(self.redstone) { 1.4 } else { 1.0 };
+            let made = (1.0 - calc) * (self.fuel / 1_000.0) * f64::from(tier.generation)
+                / carbon_divisor
+                / redstone_divisor;
+            let room = (tier.capacity - self.energy).max(0);
+            let stored = (made as i32).clamp(0, room);
+            self.energy += stored;
+            took.produced = stored;
+        }
+        self.running = generating;
+        took
+    }
+}
+
 /// The tiers an energy cable has, in `Tier.getNormalVariants` order: starter,
 /// basic, hardened, blazing, niotic, spirited, nitro.
 pub const CABLE_TIER_COUNT: usize = 7;
@@ -1621,19 +1944,32 @@ pub fn rotate_facing(current: usize, valid: impl Fn(usize) -> bool) -> Option<us
     Some(rotated)
 }
 
+/// One stored LINK click: the clicked block's position and the clicked face's
+/// outward normal. The face is the glue's authorization record (the server
+/// re-asks `mayUseItemAt` at the stored endpoint on that face before writing);
+/// upstream stores only the position on the stack.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StoredClick {
+    /// The clicked block's position.
+    pub pos: [i32; 3],
+    /// The clicked face's outward unit normal.
+    pub face: [i32; 3],
+}
+
 /// The two positions the wrench's LINK mode keeps on the held stack upstream
 /// (`PowahComponents.LINK_ROD_POS` and `LINK_ORB_POS`). The pin's item-use hook cannot write a
-/// stack component, so the glue keeps this pair as process-global harness state instead (a
-/// deviation recorded in `notes.md`); the two-click state machine itself is the artefact's.
+/// stack component, so the glue keeps one pair per (acting player, dimension) scope in a
+/// [`ScopedLinks`] instead of process-global harness state (slice 26); the two-click state
+/// machine itself is the artefact's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WrenchLink {
     /// A rod awaiting an orb click (`LINK_ROD_POS`).
-    pub rod: Option<[i32; 3]>,
+    pub rod: Option<StoredClick>,
     /// An orb awaiting a rod click (`LINK_ORB_POS`).
-    pub orb: Option<[i32; 3]>,
+    pub orb: Option<StoredClick>,
 }
 
-/// What one LINK click decides after the other side's stored position is consumed.
+/// What one LINK click decides after the other side's stored position is seen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LinkAction {
     /// Nothing was stored: remember the clicked position, awaiting the other kind.
@@ -1642,6 +1978,10 @@ pub enum LinkAction {
     Link([i32; 3], [i32; 3]),
     /// A stored position was consumed but the range check failed: nothing is linked.
     Refused,
+    /// The server refused the acting player at the clicked or the stored endpoint:
+    /// nothing is stored, written or consumed, so the scoped selection stays inert
+    /// and an authorized retry can still complete it.
+    Denied,
 }
 
 impl WrenchLink {
@@ -1655,31 +1995,91 @@ impl WrenchLink {
     }
 
     /// Click a rod: consume a stored orb position, or store this rod's own position.
-    /// `in_range` is the glue's answer for the stored position (kind and range checked).
-    pub fn click_rod(&mut self, pos: [i32; 3], in_range: bool) -> LinkAction {
+    /// `in_range` is the glue's answer for the stored position (kind and range checked);
+    /// `authorized` is the glue's server-permission answer for both endpoints, asked
+    /// immediately before any write.
+    pub fn click_rod(
+        &mut self,
+        pos: [i32; 3],
+        face: [i32; 3],
+        in_range: bool,
+        authorized: bool,
+    ) -> LinkAction {
+        if !authorized {
+            return LinkAction::Denied;
+        }
         match self.orb.take() {
             // Upstream removes LINK_ORB_POS after either the done or the fail message.
-            Some(orb) if in_range => LinkAction::Link(pos, orb),
+            Some(orb) if in_range => LinkAction::Link(pos, orb.pos),
             Some(_) => LinkAction::Refused,
             None => {
-                self.rod = Some(pos);
+                self.rod = Some(StoredClick { pos, face });
                 LinkAction::Start
             }
         }
     }
 
     /// Click an orb: consume a stored rod position, or store this orb's own position.
-    /// `in_range` is the glue's answer for the stored position (kind and range checked).
-    pub fn click_orb(&mut self, pos: [i32; 3], in_range: bool) -> LinkAction {
+    /// `in_range` is the glue's answer for the stored position (kind and range checked);
+    /// `authorized` is the glue's server-permission answer for both endpoints, asked
+    /// immediately before any write.
+    pub fn click_orb(
+        &mut self,
+        pos: [i32; 3],
+        face: [i32; 3],
+        in_range: bool,
+        authorized: bool,
+    ) -> LinkAction {
+        if !authorized {
+            return LinkAction::Denied;
+        }
         match self.rod.take() {
             // Upstream removes LINK_ROD_POS after either the done or the fail message.
-            Some(rod) if in_range => LinkAction::Link(rod, pos),
+            Some(rod) if in_range => LinkAction::Link(rod.pos, pos),
             Some(_) => LinkAction::Refused,
             None => {
-                self.orb = Some(pos);
+                self.orb = Some(StoredClick { pos, face });
                 LinkAction::Start
             }
         }
+    }
+}
+
+/// The LINK selections, one per (acting player, dimension) scope: a click by one
+/// player in one dimension can neither see nor consume another scope's stored
+/// position (slice 26, PR #1850's authorization blocker). The dimension key is
+/// the glue's `LevelKey`, so this file stays free of game types.
+#[derive(Clone, Debug, Default)]
+pub struct ScopedLinks<K> {
+    links: std::collections::HashMap<(u128, K), WrenchLink>,
+}
+
+impl<K: Eq + std::hash::Hash + Clone> ScopedLinks<K> {
+    /// No selections yet.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            links: std::collections::HashMap::new(),
+        }
+    }
+
+    /// The selection stored for one scope, without creating it.
+    #[must_use]
+    pub fn get(&self, player: u128, dimension: &K) -> WrenchLink {
+        self.links
+            .get(&(player, dimension.clone()))
+            .copied()
+            .unwrap_or_default()
+    }
+
+    /// The selection for one scope, creating an empty one on first use.
+    pub fn link_for(&mut self, player: u128, dimension: &K) -> &mut WrenchLink {
+        self.links.entry((player, dimension.clone())).or_default()
+    }
+
+    /// Forget every selection: a world opened or closed.
+    pub fn clear(&mut self) {
+        self.links.clear();
     }
 }
 
@@ -3619,14 +4019,28 @@ mod tests {
         );
     }
 
+    /// The north face's outward normal, the face the LINK tests click on.
+    const NORTH: [i32; 3] = [0, 0, -1];
+
+    fn stored(pos: [i32; 3]) -> StoredClick {
+        StoredClick { pos, face: NORTH }
+    }
+
     #[test]
     fn link_clicks_a_rod_then_an_orb_and_returns_the_pair_to_link() {
         let mut link = WrenchLink::new();
         assert_eq!(link.rod, None, "a fresh wrench stores no first click");
-        assert_eq!(link.click_rod([1, 2, 3], false), LinkAction::Start);
-        assert_eq!(link.rod, Some([1, 2, 3]), "the rod position is remembered");
         assert_eq!(
-            link.click_orb([1, 2, 7], true),
+            link.click_rod([1, 2, 3], NORTH, false, true),
+            LinkAction::Start
+        );
+        assert_eq!(
+            link.rod,
+            Some(stored([1, 2, 3])),
+            "the rod position is remembered"
+        );
+        assert_eq!(
+            link.click_orb([1, 2, 7], NORTH, true, true),
             LinkAction::Link([1, 2, 3], [1, 2, 7])
         );
         assert_eq!(link.rod, None, "the consumed click is cleared");
@@ -3636,14 +4050,20 @@ mod tests {
     #[test]
     fn link_refuses_an_out_of_range_orb_and_consumes_the_click() {
         let mut link = WrenchLink::new();
-        assert_eq!(link.click_rod([0, 100, 60], false), LinkAction::Start);
-        assert_eq!(link.click_orb([0, 100, 66], false), LinkAction::Refused);
+        assert_eq!(
+            link.click_rod([0, 100, 60], NORTH, false, true),
+            LinkAction::Start
+        );
+        assert_eq!(
+            link.click_orb([0, 100, 66], NORTH, false, true),
+            LinkAction::Refused
+        );
         assert_eq!(
             link.rod, None,
             "upstream removes LINK_ROD_POS after the fail message"
         );
         assert_eq!(
-            link.click_rod([0, 100, 60], false),
+            link.click_rod([0, 100, 60], NORTH, false, true),
             LinkAction::Start,
             "the next rod click starts a fresh pair"
         );
@@ -3652,13 +4072,130 @@ mod tests {
     #[test]
     fn link_clicks_an_orb_then_a_rod_and_returns_the_same_pair() {
         let mut link = WrenchLink::new();
-        assert_eq!(link.click_orb([1, 2, 7], false), LinkAction::Start);
-        assert_eq!(link.orb, Some([1, 2, 7]), "the orb position is remembered");
         assert_eq!(
-            link.click_rod([1, 2, 3], true),
+            link.click_orb([1, 2, 7], NORTH, false, true),
+            LinkAction::Start
+        );
+        assert_eq!(
+            link.orb,
+            Some(stored([1, 2, 7])),
+            "the orb position is remembered"
+        );
+        assert_eq!(
+            link.click_rod([1, 2, 3], NORTH, true, true),
             LinkAction::Link([1, 2, 3], [1, 2, 7])
         );
         assert_eq!(link.orb, None, "the consumed click is cleared");
+    }
+
+    #[test]
+    fn a_permission_denied_first_click_stores_nothing() {
+        let mut link = WrenchLink::new();
+        assert_eq!(
+            link.click_rod([1, 2, 3], NORTH, false, false),
+            LinkAction::Denied,
+            "an unauthorized first rod click is refused"
+        );
+        assert_eq!(link.rod, None, "no rod position was stored");
+        assert_eq!(
+            link.click_orb([1, 2, 7], NORTH, false, false),
+            LinkAction::Denied,
+            "an unauthorized first orb click is refused"
+        );
+        assert_eq!(link.orb, None, "no orb position was stored");
+    }
+
+    #[test]
+    fn a_permission_denied_second_click_writes_nothing_and_keeps_the_selection() {
+        let mut link = WrenchLink::new();
+        assert_eq!(
+            link.click_rod([1, 2, 3], NORTH, false, true),
+            LinkAction::Start
+        );
+        assert_eq!(
+            link.click_orb([1, 2, 7], NORTH, true, false),
+            LinkAction::Denied,
+            "an unauthorized second click links nothing, even in range"
+        );
+        assert_eq!(
+            link.rod,
+            Some(stored([1, 2, 3])),
+            "the scoped selection is not consumed by a denial"
+        );
+        assert_eq!(
+            link.click_orb([1, 2, 7], NORTH, true, true),
+            LinkAction::Link([1, 2, 3], [1, 2, 7]),
+            "an authorized retry completes the same pair"
+        );
+        assert_eq!(
+            link.click_orb([1, 2, 7], NORTH, false, true),
+            LinkAction::Start
+        );
+        assert_eq!(
+            link.click_rod([1, 2, 3], NORTH, true, false),
+            LinkAction::Denied,
+            "the orb-first pair is denied the same way"
+        );
+        assert_eq!(link.orb, Some(stored([1, 2, 7])), "still stored");
+    }
+
+    #[test]
+    fn link_selections_are_scoped_per_player_and_dimension() {
+        // Dimension keys stand in for the glue's LevelKey (7 = overworld, 8 = nether).
+        let mut scoped: ScopedLinks<i32> = ScopedLinks::new();
+        let alice: u128 = 111;
+        let bob: u128 = 222;
+        assert_eq!(
+            scoped.get(alice, &7),
+            WrenchLink::new(),
+            "a fresh scope stores nothing"
+        );
+        // Alice stores a rod in the overworld.
+        assert_eq!(
+            scoped
+                .link_for(alice, &7)
+                .click_rod([1, 2, 3], NORTH, false, true),
+            LinkAction::Start
+        );
+        // Bob's overworld click sees no stored rod: his is a first click, not a link.
+        assert_eq!(
+            scoped
+                .link_for(bob, &7)
+                .click_orb([1, 2, 7], NORTH, true, true),
+            LinkAction::Start,
+            "another player's stored rod cannot complete Bob's click"
+        );
+        assert_eq!(
+            scoped.get(alice, &7).rod,
+            Some(stored([1, 2, 3])),
+            "Alice's selection survives Bob's click"
+        );
+        // Alice in the nether likewise starts fresh; her overworld rod is untouched.
+        assert_eq!(
+            scoped
+                .link_for(alice, &8)
+                .click_orb([1, 2, 7], NORTH, true, true),
+            LinkAction::Start,
+            "a stale selection from another dimension is inert"
+        );
+        assert_eq!(
+            scoped.get(alice, &7).rod,
+            Some(stored([1, 2, 3])),
+            "the overworld selection is not consumed across dimensions"
+        );
+        assert_eq!(
+            scoped
+                .link_for(alice, &7)
+                .click_orb([1, 2, 7], NORTH, true, true),
+            LinkAction::Link([1, 2, 3], [1, 2, 7]),
+            "Alice's own overworld pair still links"
+        );
+        scoped.clear();
+        assert_eq!(
+            scoped.get(alice, &7),
+            WrenchLink::new(),
+            "a cleared store forgets every scope"
+        );
     }
 
     #[test]
@@ -3938,5 +4475,283 @@ mod tests {
             thermo.generating, 20,
             "the stale figure survives an empty tank, as upstream's does"
         );
+    }
+
+    #[test]
+    fn every_reactor_tier_is_the_reactor_production_row() {
+        // `PowahConfig.Generators.reactors` is
+        // `GeneratorConfig(reactorCapacity(), reactorTransfer(), reactorProduction())`:
+        // generation `baseScaling * 250`, capacity ×1000, transfer ×4.
+        let generations = [250, 1_000, 2_500, 10_000, 25_000, 100_000, 500_000];
+        let capacities = [
+            250_000,
+            1_000_000,
+            2_500_000,
+            10_000_000,
+            25_000_000,
+            100_000_000,
+            500_000_000,
+        ];
+        let transfers = [1_000, 4_000, 10_000, 40_000, 100_000, 400_000, 2_000_000];
+        for index in 0..REACTOR_TIER_COUNT {
+            let tier = reactor_tier(index).expect("a reactor tier on the ladder");
+            assert_eq!(
+                tier.generation, generations[index],
+                "tier {index} generation"
+            );
+            assert_eq!(tier.capacity, capacities[index], "tier {index} capacity");
+            assert_eq!(tier.transfer, transfers[index], "tier {index} transfer");
+            assert_eq!(tier.index, index, "tier {index} ordinal");
+        }
+        assert_eq!(reactor_tier(REACTOR_TIER_COUNT), None, "past the ladder");
+        assert_eq!(
+            REACTOR_TANK_CAPACITY_MB, 1_000,
+            "one bucket, upstream's reactor tank"
+        );
+    }
+
+    #[test]
+    fn the_reactor_maps_carry_the_jars_rows() {
+        // `data_maps/item/reactor_fuel.json` names uraninite alone.
+        assert_eq!(reactor_fuel("powah:uraninite"), Some((100, 700)));
+        assert_eq!(reactor_fuel("minecraft:coal"), None, "no other fuel");
+        assert_eq!(
+            reactor_fuel("powah:uraninite_block"),
+            None,
+            "the storage block is no fuel"
+        );
+        // `data_maps/item/solid_coolant.json`.
+        assert_eq!(reactor_solid_coolant("powah:dry_ice"), (712, -32));
+        assert_eq!(reactor_solid_coolant("minecraft:blue_ice"), (568, -17));
+        assert_eq!(reactor_solid_coolant("minecraft:packed_ice"), (192, -8));
+        assert_eq!(reactor_solid_coolant("minecraft:ice"), (48, -5));
+        assert_eq!(reactor_solid_coolant("minecraft:snow_block"), (48, -3));
+        assert_eq!(reactor_solid_coolant("minecraft:snowball"), (12, -3));
+        assert_eq!(
+            reactor_solid_coolant("minecraft:stone"),
+            (0, 0),
+            "an unmapped item reads upstream's default (0, 0)"
+        );
+        // The coolant map is slice 23's: water 0, anything else absent.
+        assert_eq!(reactor_coolant_temperature("minecraft:water"), Some(0));
+        assert_eq!(reactor_coolant_temperature("minecraft:lava"), None);
+    }
+
+    /// One reactor tick with a fuel slot offering `powah:uraninite` while
+    /// `slot` lasts: the harness half of the glue's slot reads, counting
+    /// what the tick took out of the slot.
+    fn reactor_run(
+        state: &mut Reactor,
+        tier: ReactorTier,
+        ticks: i64,
+        slot: &mut i32,
+        inputs: ReactorInputs,
+    ) -> ReactorTick {
+        let mut last = ReactorTick::default();
+        for tick in 0..ticks {
+            let mut offer = inputs;
+            offer.entity_ticks = tick;
+            offer.fuel = (*slot > 0).then_some((100, 700));
+            last = state.tick(tier, offer);
+            if last.fuel_taken {
+                *slot -= 1;
+            }
+        }
+        last
+    }
+
+    #[test]
+    fn one_uraninite_makes_its_first_tick_exactly_14_fe() {
+        // `processFuel` loads on the first tick (generating still false:
+        // the gate reads the fuel ticker before the load); the second tick
+        // produces `(1 - 2/1000*0.49) * (100/1000) * 250 / 1.2 / 1.4` = 14
+        // (truncated), spending no fuel yet (running was false).
+        let starter = reactor_tier(0).expect("the starter tier");
+        let mut state = Reactor::new();
+        let mut slot = 1;
+        let inputs = ReactorInputs {
+            entity_ticks: 0,
+            ..ReactorInputs::default()
+        };
+        let first = state.tick(
+            starter,
+            ReactorInputs {
+                fuel: Some((100, 700)),
+                ..inputs
+            },
+        );
+        if first.fuel_taken {
+            slot -= 1;
+        }
+        assert!(first.fuel_taken, "the first tick loads the fuel");
+        assert_eq!(first.produced, 0, "nothing is made before the load");
+        assert_eq!(state.fuel, 100.0, "100 fuel-ticks aboard");
+        assert_eq!(state.base_temp, 700, "uraninite's temperature");
+        let second = state.tick(
+            starter,
+            ReactorInputs {
+                entity_ticks: 1,
+                ..ReactorInputs::default()
+            },
+        );
+        assert_eq!(second.produced, 14, "the jar's second-tick figure");
+        assert_eq!(state.energy, 14);
+        assert_eq!(state.fuel, 100.0, "no spend while running was false");
+        assert!(state.running, "and now it is running");
+        assert_eq!(slot, 0, "the one item is aboard");
+    }
+
+    #[test]
+    fn one_uraninite_over_501_ticks_matches_the_jar_tick_for_tick() {
+        // The same run as measured off `ReactorTile`'s arithmetic: fuel
+        // spends `temp/1000 * 0.49` a tick once running, the temperature
+        // ramps 1 a tick toward 700, and production truncates each tick.
+        let starter = reactor_tier(0).expect("the starter tier");
+        let mut state = Reactor::new();
+        let mut slot = 1;
+        reactor_run(
+            &mut state,
+            starter,
+            501,
+            &mut slot,
+            ReactorInputs::default(),
+        );
+        assert_eq!(slot, 0, "the one item was loaded");
+        assert_eq!(state.energy, 5_017, "501 ticks of one uraninite");
+        assert!(
+            (state.fuel - 38.38348).abs() < 1e-6,
+            "fuel left: {}",
+            state.fuel
+        );
+        assert_eq!(state.temp, 501.0, "still ramping at one a tick");
+    }
+
+    #[test]
+    fn a_fuel_stack_tops_up_to_the_cap_and_spends_exactly() {
+        // With a stack in slot 1, `processFuel` adds 100 a tick until the
+        // next load would pass the 1000 cap, then only as spending frees
+        // room: by tick 1000 (0-based) twelve items are aboard and spent
+        // from the slot, and the 100-tick window after it stored 9,330 FE
+        // with no further top-up.
+        let starter = reactor_tier(0).expect("the starter tier");
+        let mut state = Reactor::new();
+        let mut slot = 64;
+        reactor_run(
+            &mut state,
+            starter,
+            1_001,
+            &mut slot,
+            ReactorInputs::default(),
+        );
+        assert_eq!(slot, 52, "twelve items loaded by tick 1000");
+        assert_eq!(state.energy, 110_569, "through tick 1000");
+        assert_eq!(state.temp, 700.0, "at target temperature");
+        let before = state.energy;
+        let inputs = ReactorInputs {
+            entity_ticks: 1_001,
+            ..ReactorInputs::default()
+        };
+        // The window ticks run 1001..=1100 with entity_ticks continuing;
+        // reactor_run restarts its own counter, so drive it by hand here.
+        for tick in 1_001..1_101 {
+            let mut offer = inputs;
+            offer.entity_ticks = tick;
+            offer.fuel = (slot > 0).then_some((100, 700));
+            let step = state.tick(starter, offer);
+            if step.fuel_taken {
+                slot -= 1;
+            }
+        }
+        assert_eq!(state.energy - before, 9_330, "the steady window");
+        assert_eq!(slot, 52, "no top-up inside that window");
+    }
+
+    #[test]
+    fn carbon_raises_production_by_removing_the_divisor() {
+        // A coal's 1600 carbon-ticks (temp contribution 180) remove the
+        // 1.2 divisor: through tick 600 (0-based) the run stored 87,896 FE.
+        let starter = reactor_tier(0).expect("the starter tier");
+        let mut state = Reactor::new();
+        let mut slot = 64;
+        let mut carbon_offered = true;
+        for tick in 0..601 {
+            let mut offer = ReactorInputs {
+                entity_ticks: tick,
+                fuel: (slot > 0).then_some((100, 700)),
+                ..ReactorInputs::default()
+            };
+            if carbon_offered {
+                offer.carbon_burn = 1_600;
+            }
+            let step = state.tick(starter, offer);
+            if step.fuel_taken {
+                slot -= 1;
+            }
+            if step.carbon_taken {
+                carbon_offered = false;
+            }
+        }
+        assert_eq!(state.energy, 87_896, "601 ticks with coal aboard");
+        assert_eq!(state.carbon, 1_000.0, "carbon drains 1 a generating tick");
+        assert_eq!(state.carbon_temp, 180);
+    }
+
+    #[test]
+    fn packed_ice_over_water_divides_the_temperature_by_nine() {
+        // Water (0C) with packed ice aboard (-8): the divisor is
+        // `|0 + -8| + 1` = 9, the target 700/9, temperature settled at 77
+        // (the ramp's last step below the target), and the solid drains
+        // 1 per 40 generating ticks: through tick 600, 84,421 FE.
+        let starter = reactor_tier(0).expect("the starter tier");
+        let mut state = Reactor::new();
+        let mut slot = 64;
+        let mut solid_offered = true;
+        for tick in 0..601 {
+            let mut offer = ReactorInputs {
+                entity_ticks: tick,
+                fuel: (slot > 0).then_some((100, 700)),
+                tank_nonempty: true,
+                coolant_temperature: 0,
+                ..ReactorInputs::default()
+            };
+            if solid_offered {
+                offer.solid = (192, -8);
+            }
+            let step = state.tick(starter, offer);
+            if step.fuel_taken {
+                slot -= 1;
+            }
+            if step.solid_taken {
+                solid_offered = false;
+            }
+        }
+        assert_eq!(state.energy, 84_421, "601 ticks cooled by packed ice");
+        assert_eq!(state.temp, 77.0, "700/9 from below");
+        assert_eq!(state.solid, 177.0, "15 drains of 40 ticks spent");
+    }
+
+    #[test]
+    fn a_full_buffer_pauses_production_but_fuel_still_loads() {
+        // `generating` reads the full buffer first; `processFuel` runs
+        // regardless, so a full reactor keeps loading its fuel slot to the
+        // cap and makes nothing.
+        let starter = reactor_tier(0).expect("the starter tier");
+        let mut state = Reactor {
+            energy: starter.capacity,
+            ..Reactor::new()
+        };
+        let mut slot = 64;
+        reactor_run(&mut state, starter, 10, &mut slot, ReactorInputs::default());
+        assert_eq!(state.energy, starter.capacity, "nothing stored past full");
+        assert_eq!(state.fuel, 1_000.0, "the slot still filled to the cap");
+    }
+
+    #[test]
+    fn an_empty_reactor_is_inert() {
+        let starter = reactor_tier(0).expect("the starter tier");
+        let mut state = Reactor::new();
+        let step = state.tick(starter, ReactorInputs::default());
+        assert_eq!(step, ReactorTick::default(), "nothing happens");
+        assert_eq!(state, Reactor::new(), "and nothing is left behind");
     }
 }

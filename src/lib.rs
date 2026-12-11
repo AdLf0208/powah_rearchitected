@@ -34,7 +34,7 @@ mod powah;
 use std::sync::{Arc, Mutex};
 
 use mod_api::{
-    self, BlockDropsEvent, ComponentTypesEvent, Flow, Hooks, HostSide, LevelHost,
+    self, BlockDropsEvent, CommandSource, ComponentTypesEvent, Flow, Hooks, HostSide, LevelHost,
     LevelTickPostEvent, RegisterCommandsEvent, Registrar, RegistrationContext, RunModCommandEvent,
     ServerHost, Text, UseItemOnBlockEvent, WorldLifecycleEvent,
 };
@@ -158,6 +158,25 @@ impl Hooks for Mod {
             registrar.block_fluids(&thermo, powah::thermo_tanks());
             let kind = powah::declare(registrar, name);
             let part = powah::ThermoPart::new(Arc::clone(&self.queue), tier);
+            if let Err(error) = registrar.block_entity_part(&kind, part) {
+                context.refuse(&error.to_string());
+            }
+            declare_item(registrar, block);
+        }
+        // Every reactor tier: five slots (charge, fuel, carbon, redstone,
+        // solid coolant), one buffer with the tier's reactor-row capacity and
+        // per-side transfer, and one bucket of coolant tank every face
+        // reaches (`Registrar::block_fluids` — upstream's core `ITankHolder`
+        // tank). One block entity type per tier serves core and parts: the
+        // Part tells them apart by the block's `lit` state.
+        for (index, (block, name)) in powah::REACTORS.into_iter().enumerate() {
+            let tier = runtime::reactor_tier(index).expect("every reactor id is on the ladder");
+            let reactor = registrar.block_key(block);
+            registrar.block_container(&reactor, powah::reactor_container());
+            registrar.block_energy(&reactor, powah::reactor_battery(tier));
+            registrar.block_fluids(&reactor, powah::reactor_tanks());
+            let kind = powah::declare(registrar, name);
+            let part = powah::ReactorPart::new(Arc::clone(&self.queue), tier);
             if let Err(error) = registrar.block_entity_part(&kind, part) {
                 context.refuse(&error.to_string());
             }
@@ -441,6 +460,7 @@ impl Hooks for Mod {
             .expect("the powah queue lock is held for one clear")
             .clear();
         powah::clear_outputs();
+        powah::clear_links();
     }
 
     /// `/powah info <pos>` and `/powah set <amount> <pos>`: operator-only
@@ -554,7 +574,18 @@ impl Hooks for Mod {
             // The opt-in wrench readout. CONFIG/ROTATE print the byte-identical mode line
             // slices 19/20 asserted; LINK adds the two stored click positions so the leg can
             // read the two-click state machine without a stack component.
-            (["powah", "wrench"], None) => powah::wrench_line(host),
+            (["powah", "wrench"], None) => {
+                // The readout is scoped (slice 26): it names only the sender's own
+                // stored LINK positions in this dimension, never another player's.
+                let sender = match event.source {
+                    CommandSource::Player { player, .. } => player.uuid(),
+                    _ => host
+                        .players()
+                        .acting_player()
+                        .map_or(0, |player| player.uuid()),
+                };
+                powah::wrench_line(host, sender)
+            }
             (["powah", "wrench", "mode", mode], None) => {
                 let Some(mode) = runtime::WrenchMode::named(mode) else {
                     return Flow::Continue;

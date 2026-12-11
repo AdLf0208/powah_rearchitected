@@ -19,13 +19,13 @@ use mod_api::HostBlockStates;
 use mod_api::{
     self, AnalogOutputEvent, AttachmentCodec, AttachmentError, AttachmentType, BlockDropsEvent,
     BlockEntityPart, BlockEntityTickEvent, BlockEntityTickReply, BlockEntityTicksEvent,
-    BlockEntityTypeKey, BlockFace, BlockPart, BlockSide, Command, CommandArgumentValue, Component,
-    ComponentId, Compound, Direction, ENERGY, EnergyHandler, Flow, Hand, HasAnalogOutputEvent,
-    Holder, Host, HostSide, HostTransaction, Identifier, InteractionResult, ItemComponentHandler,
-    ItemInteractMobEvent, ItemKey, ItemPart, ItemPlace, LevelDimension, LevelHost, LevelKey,
-    LevelRef, ModContainer, ModEnergyBuffer, ModFluidTanks, NeighbourUpdate, OnBlockPlacedByEvent,
-    PlayerRef, Registrar, ServerHost, Tag, Transaction, UseItemEvent, UseItemOnBlockEvent,
-    move_energy,
+    BlockEntityTypeKey, BlockFace, BlockPart, BlockSide, BlockUpdateFlags, Command,
+    CommandArgumentValue, Component, ComponentId, Compound, Direction, ENERGY, EnergyHandler, Flow,
+    Hand, HasAnalogOutputEvent, Holder, Host, HostSide, HostTransaction, Identifier,
+    InteractionResult, ItemComponentHandler, ItemInteractMobEvent, ItemKey, ItemPart, ItemPlace,
+    ItemStack, LevelDimension, LevelHost, LevelKey, LevelRef, ModContainer, ModEnergyBuffer,
+    ModFluidTanks, NeighbourUpdate, OnBlockPlacedByEvent, PlayerRef, Registrar, ServerHost, Tag,
+    Transaction, UseItemEvent, UseItemOnBlockEvent, move_energy,
 };
 
 use crate::runtime::{
@@ -33,14 +33,15 @@ use crate::runtime::{
     Channel, CreativeCellTier, DISCHARGER_TIER_COUNT, DischargerTier, ENDER_TIER_COUNT, EnderTier,
     EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier, HOPPER_TIER_COUNT, HopperTier,
     LinkAction, MAGMATOR_TANK_CAPACITY_MB, MAGMATOR_TIER_COUNT, MAX_CHANNELS, Magmator,
-    MagmatorTier, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS, ROD_TIER_COUNT,
-    RedstoneMode, RodTier, SOLAR_TIER_COUNT, Sky, SolarTier, THERMO_TANK_CAPACITY_MB,
-    THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchLink,
-    WrenchMode, battery_tier, cable_tier, cell_tier, check_redstone, clamp_energy,
-    comparator_strength, creative_after_give, creative_cell_tier, default_sides, discharger_tier,
-    ender_cell_tier, ender_gate_tier, furnator_tier, link_in_range, magmator_tier, network_moves,
-    push_amount, rod_tier, rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier,
-    wrench_next_face,
+    MagmatorTier, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS, REACTOR_TANK_CAPACITY_MB,
+    REACTOR_TIER_COUNT, ROD_TIER_COUNT, Reactor, ReactorInputs, ReactorTier, RedstoneMode, RodTier,
+    SOLAR_TIER_COUNT, ScopedLinks, Sky, SolarTier, StoredClick, THERMO_TANK_CAPACITY_MB,
+    THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchMode,
+    battery_tier, cable_tier, cell_tier, check_redstone, clamp_energy, comparator_strength,
+    creative_after_give, creative_cell_tier, default_sides, discharger_tier, ender_cell_tier,
+    ender_gate_tier, furnator_tier, link_in_range, magmator_tier, network_moves, push_amount,
+    reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant, reactor_tier, rod_tier,
+    rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier, wrench_next_face,
 };
 
 /// The energizing orb block and its item.
@@ -259,6 +260,19 @@ pub(crate) const THERMOS: [(&str, &str); THERMO_TIER_COUNT] = [
     ("powah:thermo_generator_nitro", "thermo_generator_nitro"),
 ];
 
+/// Every reactor tier's block id and block entity type name, in the ladder's order (the index
+/// [`reactor_tier`] takes). One type per tier serves core and parts alike: the
+/// furnace template's `lit` state tells them apart (`ReactorPart`).
+pub(crate) const REACTORS: [(&str, &str); REACTOR_TIER_COUNT] = [
+    ("powah:reactor_starter", "reactor_starter"),
+    ("powah:reactor_basic", "reactor_basic"),
+    ("powah:reactor_hardened", "reactor_hardened"),
+    ("powah:reactor_blazing", "reactor_blazing"),
+    ("powah:reactor_niotic", "reactor_niotic"),
+    ("powah:reactor_spirited", "reactor_spirited"),
+    ("powah:reactor_nitro", "reactor_nitro"),
+];
+
 /// The binding card a transmitter's one slot takes (`Itms.BINDING_CARD`).
 pub(crate) const BINDING_CARD: &str = "powah:binding_card";
 /// The aerial pearl, and the pearl an `AerialPearlItem` makes of a zombie (`Itms.PLAYER_AERIAL_PEARL`):
@@ -357,6 +371,13 @@ pub(crate) fn item_buffer(block: &str) -> Option<ItemBuffer> {
             max_insert: 0,
             max_extract: tier.transfer,
         }),
+        // A reactor is an `AbstractEnergyProvider` too (`ReactorTile`): its
+        // own item gives and never takes.
+        Kind::Reactor(tier) => Some(ItemBuffer {
+            capacity: tier.capacity,
+            max_insert: 0,
+            max_extract: tier.transfer,
+        }),
         // An ender cell and an ender gate keep nothing in their own item (upstream's `keepEnergy`
         // is false): the FE is in the owner's channel, which the channel store keeps.
         Kind::EnderCell(_) | Kind::EnderGate(_) => None,
@@ -407,6 +428,9 @@ pub(crate) fn kind_item_slots(kind: Kind) -> usize {
         Kind::Magmator(_) => 1,
         // `ThermoTile`'s one charge slot (`inv.add(1)`, `chargeItems(1)`).
         Kind::Thermo(_) => 1,
+        // `ReactorTile`'s charge slot (`inv.add(5)`, `chargeItems(1)` charges
+        // slot 0 only; the other four are fuel, carbon, redstone, coolant).
+        Kind::Reactor(_) => 1,
         // `AbstractEnderTile.postTick`'s `chargeItems(1, 3)`: an ender cell and an ender gate each
         // charge the two slots after the extender.
         Kind::EnderCell(_) | Kind::EnderGate(_) => ENDER_CHARGE_SLOTS,
@@ -446,7 +470,12 @@ pub(crate) fn keep_capacity(block: &str) -> Option<i32> {
         Kind::Transmitter(tier) => Some(tier.capacity),
         // Upstream's `keepEnergy()` is false for both ender blocks: the FE is in the owner's
         // channel, not in the tile, so the item carries nothing and keeps nothing.
-        Kind::EnderCell(_) | Kind::EnderGate(_) | Kind::Orb | Kind::Cable(_) => None,
+        // `ReactorTile` does not override `AbstractEnergyStorage.keepEnergy`
+        // (false), and its `keepFluid()` is false besides: a broken reactor's
+        // item carries neither buffer nor tank.
+        Kind::EnderCell(_) | Kind::EnderGate(_) | Kind::Orb | Kind::Cable(_) | Kind::Reactor(_) => {
+            None
+        }
     }
 }
 
@@ -626,6 +655,24 @@ const KEY_LAVA_BUFFER: &str = "lava_buffer";
 /// The thermo generator's last `generating` figure (`ThermoTile.writeSync`'s
 /// `generating` long — upstream's own key, saved here as an int).
 const KEY_GENERATING: &str = "generating";
+/// The reactor's tickers and temperatures, under `ReactorTile.writeSync`'s own
+/// keys (`Ticker.write(key)` writes `<key>_ticks` and `<key>_max_ticks` as
+/// doubles): fuel, carbon, redstone, solid coolant and temperature, with the
+/// three temperature contributions and the running flag beside them.
+const KEY_REACTOR_FUEL: &str = "fuel";
+const KEY_REACTOR_CARBON: &str = "carbon";
+const KEY_REACTOR_REDSTONE: &str = "redstone";
+const KEY_REACTOR_SOLID: &str = "solid_coolant";
+const KEY_REACTOR_TEMP: &str = "temperature";
+const KEY_SOLID_COOLANT_TEMP: &str = "solid_coolant_temp";
+const KEY_BASE_TEMP: &str = "base_temp";
+const KEY_CARBON_TEMP: &str = "carbon_temp";
+const KEY_REDSTONE_TEMP: &str = "redstone_temp";
+const KEY_RUNNING: &str = "running";
+/// The reactor builder's state (`Builder.read`/`write`'s `built`, upstream's
+/// own key, as an int here) and this port's build delay between parts.
+const KEY_BUILT: &str = "built";
+const KEY_BUILD_DELAY: &str = "build_delay";
 /// The fluid tanks' saved key: the game's own shape (`native_fluids`'s
 /// `write_tanks`), a list of `{Fluid, Amount}` compounds in millibuckets,
 /// one per declared tank. The magmator's tick reads and drains tank 0 there,
@@ -682,6 +729,9 @@ pub(crate) enum Kind {
     Magmator(MagmatorTier),
     /// A thermo generator, carrying its tier's generation, capacity and transfer.
     Thermo(ThermoTier),
+    /// A reactor (core or part alike), carrying its tier's generation,
+    /// capacity, transfer and ordinal.
+    Reactor(ReactorTier),
 }
 
 impl Kind {
@@ -702,7 +752,8 @@ impl Kind {
                 .or_else(|| ender_gate_of(block).map(Kind::EnderGate))
                 .or_else(|| transmitter_of(block).map(Kind::Transmitter))
                 .or_else(|| magmator_of(block).map(Kind::Magmator))
-                .or_else(|| thermo_of(block).map(Kind::Thermo)),
+                .or_else(|| thermo_of(block).map(Kind::Thermo))
+                .or_else(|| reactor_of(block).map(Kind::Reactor)),
         }
     }
 }
@@ -802,6 +853,14 @@ pub(crate) fn thermo_of(block: &str) -> Option<ThermoTier> {
     thermo_tier(index)
 }
 
+/// The reactor a block id names, with its tier's numbers; `None` for any other block. The ids
+/// are the content's own (`data/powah/horizon/block/reactor_*`); core and part
+/// share the id, as upstream's `core` state shares the block.
+pub(crate) fn reactor_of(block: &str) -> Option<ReactorTier> {
+    let index = REACTORS.iter().position(|(id, _)| *id == block)?;
+    reactor_tier(index)
+}
+
 // ---------------------------------------------------------------------------
 // The redstone gate: `AbstractTileEntity.checkRedstone`
 // ---------------------------------------------------------------------------
@@ -825,6 +884,7 @@ pub(crate) fn has_redstone_mode(block: &str) -> bool {
                 | Kind::Transmitter(_)
                 | Kind::Magmator(_)
                 | Kind::Thermo(_)
+                | Kind::Reactor(_)
         )
     )
 }
@@ -847,6 +907,7 @@ pub(crate) fn has_comparator(kind: Kind) -> bool {
             | Kind::EnderGate(_)
             | Kind::Magmator(_)
             | Kind::Thermo(_)
+            | Kind::Reactor(_)
     )
 }
 
@@ -987,6 +1048,7 @@ pub(crate) fn has_side_config(block: &str) -> bool {
                 | Kind::Rod(_)
                 | Kind::Magmator(_)
                 | Kind::Thermo(_)
+                | Kind::Reactor(_)
         )
     )
 }
@@ -1005,7 +1067,8 @@ pub(crate) fn default_transfer(kind: Kind) -> TransferType {
         | Kind::Discharger(_)
         | Kind::CreativeCell(_)
         | Kind::Magmator(_)
-        | Kind::Thermo(_) => TransferType::Extract,
+        | Kind::Thermo(_)
+        | Kind::Reactor(_) => TransferType::Extract,
         _ => TransferType::All,
     }
 }
@@ -1246,8 +1309,58 @@ pub(crate) fn bucket_reaches_tank(kind: Option<Kind>, held: &str) -> bool {
         ) | (
             Some(Kind::Thermo(_)),
             "minecraft:water_bucket" | "minecraft:bucket"
+        ) | (
+            Some(Kind::Reactor(_)),
+            "minecraft:water_bucket" | "minecraft:bucket"
         )
     )
+}
+
+/// A reactor's buffer (`AbstractEnergyProvider` over `generators.reactors`):
+/// the tier's reactor-row capacity, filled by its own burning only, given out
+/// at the tier's transfer a side — the magmator buffer's exact shape. Core and
+/// parts declare alike (one block id); a part's buffer simply never fills,
+/// which is deviation D2 (no capability forwarding from parts at this pin).
+pub(crate) fn reactor_battery(tier: ReactorTier) -> ModEnergyBuffer {
+    ModEnergyBuffer {
+        capacity: tier.capacity,
+        max_insert: 0,
+        max_extract: tier.transfer,
+        insert_faces: [false; 6],
+        extract_faces: [true; 6],
+    }
+}
+
+/// A reactor's container: upstream's five slots (`ReactorTile`'s `inv.add(5)`:
+/// charge, fuel, carbon, redstone, solid coolant), every face reaching all
+/// five, no menu (this port has no GUI). Upstream's per-slot `canInsert`
+/// rules are the tick's, as every machine's are at this pin.
+pub(crate) fn reactor_container() -> ModContainer {
+    let slots: Vec<usize> = (0..REACTOR_SLOTS).collect();
+    ModContainer {
+        slots: REACTOR_SLOTS,
+        faces: std::array::from_fn(|_| slots.clone()),
+        inputs: slots.clone(),
+        outputs: slots,
+        menu: None,
+    }
+}
+
+/// How many item slots a reactor holds (`inv.add(5)`).
+pub(crate) const REACTOR_SLOTS: usize = 5;
+
+/// A reactor's tank (`ReactorTile`'s `Tank`, capacity one bucket): one tank
+/// every face reaches, a fill may reach and a drain may take — pipes and
+/// buckets both, as upstream's `ITankHolder.getTank()` answers on the core
+/// (parts forward upstream; deviation D2 here).
+#[must_use]
+pub(crate) fn reactor_tanks() -> ModFluidTanks {
+    let mut tanks = ModFluidTanks::default();
+    tanks.tanks = vec![REACTOR_TANK_CAPACITY_MB];
+    tanks.faces = std::array::from_fn(|_| vec![0]);
+    tanks.inputs = vec![0];
+    tanks.outputs = vec![0];
+    tanks
 }
 
 /// A thermo generator's buffer (`AbstractEnergyProvider` over
@@ -1330,6 +1443,7 @@ pub(crate) fn battery_of(block: &str) -> Option<ModEnergyBuffer> {
         Some(Kind::Solar(tier)) => Some(solar_battery(tier)),
         Some(Kind::Magmator(tier)) => Some(magmator_battery(tier)),
         Some(Kind::Thermo(tier)) => Some(thermo_battery(tier)),
+        Some(Kind::Reactor(tier)) => Some(reactor_battery(tier)),
         Some(Kind::Orb) => Some(orb_battery()),
         Some(Kind::Rod(tier)) => Some(rod_battery(tier)),
         Some(Kind::Transmitter(tier)) => Some(transmitter_battery(tier)),
@@ -2034,6 +2148,137 @@ pub(crate) fn write_thermo(saved: &mut Tag, state: &Thermo) {
     nbt.insert(KEY_GENERATING.into(), Tag::Int(state.generating));
 }
 
+/// A saved double (`Tag::Double` bits, as `write_reactor` writes them; an
+/// int or long under the same key reads as its value), 0 when absent.
+fn dbl(saved: &Tag, key: &str) -> f64 {
+    match saved.get(key) {
+        Some(Tag::Double(bits)) => f64::from_bits(*bits),
+        Some(Tag::Int(value)) => f64::from(*value),
+        Some(Tag::Long(value)) => *value as f64,
+        _ => 0.0,
+    }
+}
+
+/// A ticker's `<key>_ticks` and `<key>_max_ticks`, upstream's saved pair.
+fn ticker(saved: &Tag, key: &str) -> (f64, f64) {
+    (
+        dbl(saved, &format!("{key}_ticks")),
+        dbl(saved, &format!("{key}_max_ticks")),
+    )
+}
+
+/// The reactor saved in a block entity's compound, clamped into its tier;
+/// a fresh one is empty (fuel and temperature tickers at their 1000 maxima,
+/// as `new Ticker(1000)` starts them).
+pub(crate) fn read_reactor(saved: &Tag, tier: ReactorTier) -> Reactor {
+    let (fuel, fuel_max) = ticker(saved, KEY_REACTOR_FUEL);
+    let (carbon, carbon_max) = ticker(saved, KEY_REACTOR_CARBON);
+    let (redstone, redstone_max) = ticker(saved, KEY_REACTOR_REDSTONE);
+    let (solid, solid_max) = ticker(saved, KEY_REACTOR_SOLID);
+    let (temp, temp_max) = ticker(saved, KEY_REACTOR_TEMP);
+    Reactor {
+        energy: clamp_energy(int(saved, KEY_ENERGY), tier.capacity),
+        fuel,
+        fuel_max: if saved
+            .get(format!("{KEY_REACTOR_FUEL}_max_ticks").as_str())
+            .is_some()
+        {
+            fuel_max
+        } else {
+            1_000.0
+        },
+        carbon,
+        carbon_max,
+        redstone,
+        redstone_max,
+        solid,
+        solid_max,
+        solid_temp: int(saved, KEY_SOLID_COOLANT_TEMP),
+        temp,
+        temp_max: if saved
+            .get(format!("{KEY_REACTOR_TEMP}_max_ticks").as_str())
+            .is_some()
+        {
+            temp_max
+        } else {
+            1_000.0
+        },
+        base_temp: int(saved, KEY_BASE_TEMP),
+        carbon_temp: int(saved, KEY_CARBON_TEMP),
+        redstone_temp: int(saved, KEY_REDSTONE_TEMP),
+        running: int(saved, KEY_RUNNING) != 0,
+    }
+}
+
+/// Write the reactor tick's result back under `ReactorTile.writeSync`'s keys:
+/// the buffer (`energy`, the int the energy capability reads), each ticker's
+/// pair as doubles, the temperatures and the running flag.
+pub(crate) fn write_reactor(saved: &mut Tag, state: &Reactor) {
+    let Tag::Compound(nbt) = saved else {
+        return;
+    };
+    nbt.insert(KEY_ENERGY.into(), Tag::Int(state.energy));
+    for (key, ticks, max) in [
+        (KEY_REACTOR_FUEL, state.fuel, state.fuel_max),
+        (KEY_REACTOR_CARBON, state.carbon, state.carbon_max),
+        (KEY_REACTOR_REDSTONE, state.redstone, state.redstone_max),
+        (KEY_REACTOR_SOLID, state.solid, state.solid_max),
+        (KEY_REACTOR_TEMP, state.temp, state.temp_max),
+    ] {
+        nbt.insert(
+            format!("{key}_ticks").as_str().into(),
+            Tag::Double(ticks.to_bits()),
+        );
+        nbt.insert(
+            format!("{key}_max_ticks").as_str().into(),
+            Tag::Double(max.to_bits()),
+        );
+    }
+    nbt.insert(KEY_SOLID_COOLANT_TEMP.into(), Tag::Int(state.solid_temp));
+    nbt.insert(KEY_BASE_TEMP.into(), Tag::Int(state.base_temp));
+    nbt.insert(KEY_CARBON_TEMP.into(), Tag::Int(state.carbon_temp));
+    nbt.insert(KEY_REDSTONE_TEMP.into(), Tag::Int(state.redstone_temp));
+    nbt.insert(
+        KEY_RUNNING.into(),
+        Tag::Int(if state.running { 1 } else { 0 }),
+    );
+}
+
+/// The 35 part positions of the reactor built on `core` (`Builder.getPosList`:
+/// the 3×4×3 box around the core, core excluded), in this port's fixed scan
+/// order (upstream shuffles its queue — deviation D5).
+pub(crate) fn reactor_volume(core: [i32; 3]) -> Vec<[i32; 3]> {
+    let mut volume = Vec::with_capacity(35);
+    for y in 0..=3 {
+        for x in -1..=1 {
+            for z in -1..=1 {
+                let pos = [core[0] + x, core[1] + y, core[2] + z];
+                if pos != core {
+                    volume.push(pos);
+                }
+            }
+        }
+    }
+    volume
+}
+
+/// Where the reactor at `core` pushes on `side` (`ReactorTile.postTick`:
+/// two blocks out horizontally, four up, one down — through the extractor
+/// parts).
+pub(crate) fn reactor_push_target(core: [i32; 3], side: Direction) -> [i32; 3] {
+    let [dx, dy, dz] = side.normal();
+    let reach = match side {
+        Direction::Up => 4,
+        Direction::Down => 1,
+        _ => 2,
+    };
+    [
+        core[0] + dx * reach,
+        core[1] + dy * reach,
+        core[2] + dz * reach,
+    ]
+}
+
 /// Tank 0 as the magmator's tick reads it: the fluid id (`None` for an empty
 /// tank) and its millibuckets, clamped into the declared capacity so a
 /// doctored compound cannot overfill the drain arithmetic.
@@ -2406,6 +2651,26 @@ pub(crate) fn status_line(
             redstone,
             time,
         ),
+        // A reactor's readout names its tickers, which only [`info_line`]
+        // can read from the compound; this arm is the type's exhaustiveness.
+        Kind::Reactor(tier) => reactor_line(
+            pos,
+            tier,
+            ReactorReadout {
+                fluid: None,
+                amount: 0,
+                built: false,
+                entity_ticks: 0,
+                state: Reactor {
+                    energy,
+                    ..Reactor::default()
+                },
+            },
+            [None, None, None, None],
+            charge,
+            redstone,
+            time,
+        ),
         Kind::Cell(tier) => format!(
             "Energy Cell at {x},{y},{z}: {energy}/{} FE (comparator {}, charge {}, {} FE/t a \
              side{redstone}, t={time})",
@@ -2550,6 +2815,79 @@ pub(crate) fn thermo_line(
          generating {generating}, charge {}, {} FE/t a side{redstone}, t={time})",
         tier.capacity,
         comparator_strength(energy, tier.capacity),
+        charge_text(charge),
+        tier.transfer,
+    )
+}
+
+/// A reactor's readout as one line names it: its buffer, builder state, tank
+/// and every ticker (in milli-ticks, so the in-game check can replay the
+/// jar's arithmetic from a readback), its running flag, the four input
+/// slots' contents and its charge slot. All of it is harness diagnostics —
+/// upstream's readout is its GUI, which is not ported.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct ReactorReadout<'a> {
+    pub fluid: Option<&'a str>,
+    pub amount: i32,
+    pub built: bool,
+    pub entity_ticks: i64,
+    pub state: Reactor,
+}
+
+/// One input slot as the reactor readout names it: the item and its count.
+pub(crate) type SlotReadout = Option<(String, i32)>;
+
+pub(crate) fn reactor_line(
+    pos: [i32; 3],
+    tier: ReactorTier,
+    readout: ReactorReadout<'_>,
+    slots: [SlotReadout; 4],
+    charge: &[ChargeReadout<'_>],
+    redstone: &str,
+    time: i64,
+) -> String {
+    let [x, y, z] = pos;
+    let ReactorReadout {
+        fluid,
+        amount,
+        built,
+        entity_ticks,
+        state,
+    } = readout;
+    let fluid = fluid.unwrap_or("empty");
+    let energy = state.energy;
+    let milli = |ticks: f64| (ticks * 1_000.0).round() as i64;
+    let slot_text = |slot: &SlotReadout| match slot {
+        Some((item, count)) => format!("{item} x{count}"),
+        None => "empty".to_owned(),
+    };
+    format!(
+        "Reactor at {x},{y},{z}: {energy}/{} FE (comparator {}, built {built}, \
+         fluid {fluid} {amount} mB, fuel {}/{}, temp {}, carbon {}/{}, redstone {}/{}, \
+         solid {}/{}/{}, btemp {}, ctemp {}, rtemp {}, running {}, eticks {}, \
+         fuelitem {}, carbonitem {}, redstoneitem {}, soliditem {}, charge {}, \
+         {} FE/t a side{redstone}, t={time})",
+        tier.capacity,
+        comparator_strength(energy, tier.capacity),
+        milli(state.fuel),
+        milli(state.fuel_max),
+        state.temp as i64,
+        milli(state.carbon),
+        milli(state.carbon_max),
+        milli(state.redstone),
+        milli(state.redstone_max),
+        milli(state.solid),
+        milli(state.solid_max),
+        state.solid_temp,
+        state.base_temp,
+        state.carbon_temp,
+        state.redstone_temp,
+        state.running,
+        entity_ticks,
+        slot_text(&slots[0]),
+        slot_text(&slots[1]),
+        slot_text(&slots[2]),
+        slot_text(&slots[3]),
         charge_text(charge),
         tier.transfer,
     )
@@ -3136,28 +3474,88 @@ pub(crate) fn wrench_mode() -> WrenchMode {
         .unwrap_or_default()
 }
 
-/// The two positions upstream keeps on the held wrench as `LINK_ORB_POS` / `LINK_ROD_POS`.
-/// The pin's `use_item_on_block` hands out an immutable stack, so this pair is process-global
-/// harness state for the same reason the mode is: a deviation recorded in `notes.md`.
-static LINK: Mutex<WrenchLink> = Mutex::new(WrenchLink::new());
+/// The two positions upstream keeps on the held wrench as `LINK_ORB_POS` / `LINK_ROD_POS`,
+/// scoped per (acting player, dimension): the pin's `use_item_on_block` hands out an
+/// immutable stack, so the pair cannot live on the held wrench, but it must never be
+/// process-global — another player's click, or the same player's click in another
+/// dimension, would otherwise complete (or consume) this player's selection and write
+/// rod data at a stored destination in a level the click never named (slice 26).
+static LINK: OnceLock<Mutex<ScopedLinks<LevelKey>>> = OnceLock::new();
+
+/// The scoped LINK selections every wrench click shares.
+fn links() -> &'static Mutex<ScopedLinks<LevelKey>> {
+    LINK.get_or_init(|| Mutex::new(ScopedLinks::new()))
+}
+
+/// Forget every scoped LINK selection: a world opened or closed.
+pub(crate) fn clear_links() {
+    links()
+        .lock()
+        .expect("the powah link store lock is held for one clear")
+        .clear();
+}
+
+/// The `BlockFace` a clicked face's outward normal names, `None` for a normal no
+/// direction has (the pin reports only the six).
+fn block_face(face: [i32; 3]) -> Option<BlockFace> {
+    Some(
+        match Direction::ALL
+            .into_iter()
+            .find(|direction| direction.normal() == face)?
+        {
+            Direction::Down => BlockFace::Down,
+            Direction::Up => BlockFace::Up,
+            Direction::North => BlockFace::North,
+            Direction::South => BlockFace::South,
+            Direction::West => BlockFace::West,
+            Direction::East => BlockFace::East,
+        },
+    )
+}
+
+/// Whether the server lets `player` use `stack` at `pos` on `face` right now: the
+/// pin's `Player.mayUseItemAt` read (`PlayerRef::may_use_item_at`), the check the
+/// game's own item use asks. Fail closed: a stale player, a player in another
+/// level than the one in place, or an unnameable face all answer `false`.
+fn may_use_at(
+    host: &dyn ServerHost,
+    player: PlayerRef,
+    pos: [i32; 3],
+    face: [i32; 3],
+    stack: &ItemStack,
+) -> bool {
+    let Some(face) = block_face(face) else {
+        return false;
+    };
+    player.may_use_item_at(host, pos, face, stack) == Some(true)
+}
 
 /// The opt-in `/powah wrench` readout. The mode line stays byte-identical in CONFIG and ROTATE
 /// (slices 19/20); only LINK adds the two stored positions and the level's clock, which is how
 /// the in-game leg reads the state machine without a client-side stack component and tells a
-/// fresh answer from a stale one.
-pub(crate) fn wrench_line(host: &mut dyn ServerHost) -> String {
+/// fresh answer from a stale one. The positions are the *sender's* scope (slice 26): a
+/// readout never shows another player's or another dimension's selection.
+pub(crate) fn wrench_line(host: &mut dyn ServerHost, player: u128) -> String {
     let mode = wrench_mode();
     if mode != WrenchMode::Link {
         return format!("Wrench mode: {}.", mode.name());
     }
-    let time = level_now(host)
-        .and_then(|level| level.game_time(host))
-        .unwrap_or(0);
-    let link = LINK
+    let level = level_now(host);
+    let time = level.and_then(|level| level.game_time(host)).unwrap_or(0);
+    // The sender's scope in the level in place: the dimension's own name parses
+    // back to its LevelKey, the same key a click in this dimension scopes by.
+    let dimension = level.map_or(LevelKey::OVERWORLD, |level| {
+        LevelKey::parse(level.dimension_id()).unwrap_or(LevelKey::OVERWORLD)
+    });
+    let link = links()
         .lock()
-        .expect("the powah link cursor lock is held for one readout");
-    let pos = |stored: Option<[i32; 3]>| match stored {
-        Some([x, y, z]) => format!("{x},{y},{z}"),
+        .expect("the powah link store lock is held for one readout")
+        .get(player, &dimension);
+    let pos = |stored: Option<StoredClick>| match stored {
+        Some(click) => {
+            let [x, y, z] = click.pos;
+            format!("{x},{y},{z}")
+        }
         None => "none".to_owned(),
     };
     format!(
@@ -3171,41 +3569,70 @@ pub(crate) fn wrench_line(host: &mut dyn ServerHost) -> String {
 
 /// The LINK branch of `WrenchItem.onItemUseFirst` — upstream's
 /// `EnergizingRodBlock.onWrench` / `EnergizingOrbBlock.onWrench`. The first click on either
-/// kind stores its position; the second click on the other kind checks the stored block is
-/// still that kind and within `general.energizing_range`, then writes the explicit orb
-/// override to the rod's saved `orb` key — the same key `rod_tick`'s placement search writes.
-/// A first or refused click changes no block data. `true` means the wrench handled the click
-/// (upstream returns true for the whole LINK branch, so vanilla use does not run).
+/// kind stores its position in the acting player's scope for the click's dimension; the
+/// second click on the other kind checks the stored block is still that kind and within
+/// `general.energizing_range`, then writes the explicit orb override to the rod's saved
+/// `orb` key — the same key `rod_tick`'s placement search writes. Immediately before
+/// that write the server re-asks the acting player's permission at *both* endpoints
+/// (`mayUseItemAt` at the clicked block and at the stored block, on their recorded
+/// faces); a denial stores nothing, writes nothing and consumes nothing (slice 26).
+/// A first or refused click changes no block data. `true` means the wrench handled the
+/// click (upstream returns true for the whole LINK branch, so vanilla use does not run).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn on_wrench_link(
     host: &mut dyn ServerHost,
     level: LevelRef,
+    dimension: LevelKey,
+    player_id: u128,
     pos: [i32; 3],
+    face: [i32; 3],
+    stack: &ItemStack,
     block: &str,
 ) -> bool {
-    let mut cursor = LINK
+    let kind = Kind::of(block);
+    if !matches!(kind, Some(Kind::Orb | Kind::Rod(_))) {
+        return false;
+    }
+    // No live player handle, no authorization: the LINK branch still consumes the
+    // click (upstream returns true for the whole branch) but stores and writes nothing.
+    let Some(player) = host.player(player_id) else {
+        return true;
+    };
+    let clicked_ok = may_use_at(&*host, player, pos, face, stack);
+    let mut store = links()
         .lock()
-        .expect("the powah link cursor lock is held for one click");
-    let action = match Kind::of(block) {
+        .expect("the powah link store lock is held for one click");
+    let scoped = store.link_for(player_id, &dimension);
+    let action = match kind {
         Some(Kind::Orb) => {
-            let in_range = cursor.rod.is_some_and(|rod| {
-                block_at(&*host, level, rod)
+            let stored = scoped.rod;
+            let in_range = stored.is_some_and(|rod| {
+                block_at(&*host, level, rod.pos)
                     .as_deref()
                     .and_then(Kind::of)
-                    .is_some_and(|kind| matches!(kind, Kind::Rod(_)))
-                    && link_in_range(rod, pos, crate::runtime::ENERGIZING_RANGE)
+                    .is_some_and(|stored_kind| matches!(stored_kind, Kind::Rod(_)))
+                    && link_in_range(rod.pos, pos, crate::runtime::ENERGIZING_RANGE)
             });
-            cursor.click_orb(pos, in_range)
+            let stored_ok =
+                stored.is_none_or(|rod| may_use_at(&*host, player, rod.pos, rod.face, stack));
+            scoped.click_orb(pos, face, in_range, clicked_ok && stored_ok)
         }
         Some(Kind::Rod(_)) => {
-            let in_range = cursor.orb.is_some_and(|orb| {
-                block_at(&*host, level, orb).as_deref().and_then(Kind::of) == Some(Kind::Orb)
-                    && link_in_range(orb, pos, crate::runtime::ENERGIZING_RANGE)
+            let stored = scoped.orb;
+            let in_range = stored.is_some_and(|orb| {
+                block_at(&*host, level, orb.pos)
+                    .as_deref()
+                    .and_then(Kind::of)
+                    == Some(Kind::Orb)
+                    && link_in_range(orb.pos, pos, crate::runtime::ENERGIZING_RANGE)
             });
-            cursor.click_rod(pos, in_range)
+            let stored_ok =
+                stored.is_none_or(|orb| may_use_at(&*host, player, orb.pos, orb.face, stack));
+            scoped.click_rod(pos, face, in_range, clicked_ok && stored_ok)
         }
         _ => return false,
     };
-    drop(cursor);
+    drop(store);
     if let LinkAction::Link(rod, orb) = action
         && let Some(entity) = host.block_entity(level, rod)
     {
@@ -3305,8 +3732,18 @@ pub(crate) fn on_wrench_use(host: HostSide, event: &mut UseItemOnBlockEvent<'_>)
                 let side = Direction::ALL
                     .into_iter()
                     .find(|direction| direction.normal() == click.hit.face);
+                // Slice 25: a reactor part's bucket forwards to its core
+                // (`ReactorBlock.useItemOn` on a part delegates to the core),
+                // deviation D2's one forwarded path — the core's tank is the
+                // only one the tick reads.
+                let target = match Kind::of(&block) {
+                    Some(Kind::Reactor(_)) if !reactor_is_core(&*host, level, click.pos) => {
+                        reactor_core_at(&*host, level, click.pos, &block).unwrap_or(click.pos)
+                    }
+                    _ => click.pos,
+                };
                 if mod_api::fluid_util::interact_with_fluid_handler(
-                    host, player, click.hand, level, click.pos, side,
+                    host, player, click.hand, level, target, side,
                 ) {
                     return Flow::Cancel;
                 }
@@ -3323,27 +3760,49 @@ pub(crate) fn on_wrench_use(host: HostSide, event: &mut UseItemOnBlockEvent<'_>)
     let Some(block) = block_at(&*host, level, click.pos) else {
         return Flow::Continue;
     };
+    // Slice 26: the immediate wrench writes (CONFIG, ROTATE) carry the same rule-1
+    // authorization as LINK's stored-endpoint write, at the one endpoint they touch:
+    // the server asks `mayUseItemAt` for the acting player at the clicked block
+    // before anything is written, and a denial leaves the click to vanilla (which
+    // refuses the same way). LINK asks again at its stored endpoint inside
+    // `on_wrench_link`, immediately before writing.
+    let clicked_ok = host
+        .player(click.player)
+        .is_some_and(|player| may_use_at(&*host, player, click.pos, click.hit.face, stack));
     match wrench_mode() {
         // Slice 20: the jar's ROTATE action. It ignores the clicked face and steps the
         // block's own `facing` state, exactly as `WrenchItem.rotateState` does.
         WrenchMode::Rotate => {
-            if on_wrench_rotate(host, level, click.pos, &block) {
+            if clicked_ok && on_wrench_rotate(host, level, click.pos, &block) {
                 Flow::Cancel
             } else {
                 Flow::Continue
             }
         }
-        // LINK is the two-click rod↔orb link (slice 21). The stored positions replace
-        // upstream's stack components as process-global harness state; the write is the
-        // explicit override of the `orb` key the placement search already writes.
+        // LINK is the two-click rod↔orb link (slice 21), scoped to the acting player
+        // and the click's dimension (slice 26). The stored positions replace upstream's
+        // stack components; the write is the explicit override of the `orb` key the
+        // placement search already writes.
         WrenchMode::Link => {
-            if on_wrench_link(host, level, click.pos, &block) {
+            if on_wrench_link(
+                host,
+                level,
+                click.dimension.key(),
+                click.player,
+                click.pos,
+                click.hit.face,
+                stack,
+                &block,
+            ) {
                 Flow::Cancel
             } else {
                 Flow::Continue
             }
         }
         WrenchMode::Config => {
+            if !clicked_ok {
+                return Flow::Continue;
+            }
             // The face the pin reports is a normal vector; the machine's face index is
             // `Direction`'s ordinal (`Direction.get3DDataValue()` in the jar).
             let Some(face) = Direction::ALL
@@ -3476,6 +3935,45 @@ pub(crate) fn info_line(host: &mut dyn ServerHost, pos: [i32; 3]) -> Option<Stri
                     amount,
                     generating: state.generating,
                 },
+                &charge,
+                &redstone,
+                time,
+            ));
+        }
+        Kind::Reactor(tier) => {
+            let entity = host.block_entity(level, pos)?;
+            let saved = Tag::Compound(entity.data(&*host)?);
+            let state = read_reactor(&saved, tier);
+            let (fluid, amount) = read_tank_entry(&saved);
+            let charge = charge_readout(host, entity, slots);
+            let charge: Vec<ChargeReadout<'_>> = charge
+                .iter()
+                .map(|slot| {
+                    slot.as_ref()
+                        .map(|(item, held, capacity)| (item.as_str(), *held, *capacity))
+                })
+                .collect();
+            // The four input slots (fuel, carbon, redstone, solid coolant)
+            // as (item, count), beside the charge slot the line above reads.
+            let slot_text = |index: u32| {
+                entity.item_slot(&*host, index).ok().flatten().map(|stack| {
+                    (
+                        stack.item().id(&*host).to_owned(),
+                        i32::try_from(stack.count()).unwrap_or(i32::MAX),
+                    )
+                })
+            };
+            return Some(reactor_line(
+                pos,
+                tier,
+                ReactorReadout {
+                    fluid: fluid.as_deref(),
+                    amount,
+                    built: int(&saved, KEY_BUILT) != 0,
+                    entity_ticks: time,
+                    state,
+                },
+                [slot_text(1), slot_text(2), slot_text(3), slot_text(4)],
                 &charge,
                 &redstone,
                 time,
@@ -3677,6 +4175,7 @@ pub(crate) fn set_energy(host: &mut dyn ServerHost, pos: [i32; 3], amount: i32) 
         Some(Kind::Solar(tier)) => tier.capacity,
         Some(Kind::Magmator(tier)) => tier.capacity,
         Some(Kind::Thermo(tier)) => tier.capacity,
+        Some(Kind::Reactor(tier)) => tier.capacity,
         Some(Kind::Rod(tier)) => tier.capacity,
         Some(Kind::Transmitter(tier)) => tier.capacity,
         // The orb's buffer is the recipe's own energy: with no recipe it stores
@@ -4003,6 +4502,559 @@ fn thermo_generate(
         event.entity.nbt = nbt;
     }
     resized || drained || state != before || charged > 0
+}
+
+/// A reactor tier: one block entity type serving the core and every part of
+/// the 3×4×3 multiblock. The furnace template's `lit` state tells them apart
+/// (upstream's `core` boolean): a placed reactor promotes itself to `lit=true`
+/// on its first tick and builds its volume around itself; a part (`lit=false`
+/// with a lit core in its box) idles. Answers whether the ticking block is a
+/// core, for `(changed, is_core)` accounting in the tick below.
+pub(crate) struct ReactorPart {
+    queue: Arc<Mutex<Queue>>,
+    tier: ReactorTier,
+}
+
+impl ReactorPart {
+    pub(crate) fn new(queue: Arc<Mutex<Queue>>, tier: ReactorTier) -> ReactorPart {
+        ReactorPart { queue, tier }
+    }
+}
+
+#[mod_api::horizon_part]
+impl BlockPart for ReactorPart {
+    /// A comparator beside a reactor reads the core's buffer fraction (the
+    /// cached reading the core's own queue publishes each tick; a part's
+    /// comparator answers the same cached core reading only at the core's
+    /// position — parts record none).
+    fn has_analog_output(&self, _level: &dyn LevelHost, event: &mut HasAnalogOutputEvent) {
+        event.output = true;
+    }
+    fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
+        event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
+    }
+}
+
+#[mod_api::horizon_part]
+impl BlockEntityPart for ReactorPart {
+    /// `EntityBlock.getTicker`: core and parts tick alike (a part's tick is
+    /// its one chance to notice it is a part). Never clear a value an earlier
+    /// mod set.
+    fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
+        event.ticks = true;
+    }
+
+    /// One server tick of the core: build the volume while unbuilt, then
+    /// burn fuel into FE. Parts idle. The core queues its position for the
+    /// level's move phase, where its extractor push runs.
+    fn block_entity_tick(&self, host: &mut dyn ServerHost, event: &mut BlockEntityTickEvent<'_>) {
+        let Some(level) = level_now(host) else {
+            return;
+        };
+        let (changed, is_core) = reactor_tick(host, level, event, self.tier);
+        if is_core {
+            self.queue
+                .lock()
+                .expect("the powah queue lock is held for one insert")
+                .push(level, event.pos);
+        }
+        if !changed {
+            *event.reply = BlockEntityTickReply::Unchanged;
+        }
+    }
+}
+
+/// Whether the reactor block at `pos` is a core (`lit=true` — this port's
+/// carrier for upstream's `core` state, deviation D1).
+fn reactor_is_core(host: &dyn Host, level: LevelRef, pos: [i32; 3]) -> bool {
+    level
+        .block_state(host, pos)
+        .and_then(|state| {
+            state
+                .property(&host.block_states(), "lit")
+                .ok()
+                .flatten()
+                .map(str::to_owned)
+        })
+        .as_deref()
+        == Some("true")
+}
+
+/// The core of the reactor `pos` is a part of: a same-tier `lit=true` block
+/// at a plausible core offset (the 3×4×3 volume's mirror). `None` when no
+/// such core stands there.
+fn reactor_core_at(
+    host: &dyn Host,
+    level: LevelRef,
+    pos: [i32; 3],
+    block: &str,
+) -> Option<[i32; 3]> {
+    for dy in 0..=3 {
+        for dx in -1..=1 {
+            for dz in -1..=1 {
+                if dx == 0 && dy == 0 && dz == 0 {
+                    continue;
+                }
+                let core = [pos[0] - dx, pos[1] - dy, pos[2] - dz];
+                if block_at(host, level, core).as_deref() == Some(block)
+                    && reactor_is_core(host, level, core)
+                {
+                    return Some(core);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Whether every part of the reactor on `core` still stands (`Builder`'s
+/// volume whole): 35 same-tier blocks in the box.
+fn reactor_volume_intact(host: &dyn Host, level: LevelRef, core: [i32; 3], block: &str) -> bool {
+    reactor_volume(core)
+        .iter()
+        .all(|pos| block_at(host, level, *pos).as_deref() == Some(block))
+}
+
+/// Demolish the reactor on `core` (`Builder.demolish`): every same-tier block
+/// in the volume and the core itself go, and the items come back as one
+/// stack at the core — the blocks standing plus, while still building, the
+/// queued parts upstream would refund too (36 in all then; the standing
+/// count once built). Returns nothing: the core's own block entity is gone
+/// with its block, so the tick that demolished has nothing left to write.
+fn reactor_demolish(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    core: [i32; 3],
+    block: &str,
+    building: bool,
+) {
+    let flags = BlockUpdateFlags::NEIGHBORS | BlockUpdateFlags::CLIENTS;
+    let Some(air) = host.block_state_id("minecraft:air") else {
+        return;
+    };
+    let mut present = 0_i32;
+    let mut unplaced = 0_i32;
+    for pos in reactor_volume(core) {
+        if block_at(&*host, level, pos).as_deref() == Some(block) {
+            present += 1;
+            let _ = level.set_block(host, pos, air, flags);
+        } else {
+            unplaced += 1;
+        }
+    }
+    if block_at(&*host, level, core).as_deref() == Some(block) {
+        present += 1;
+    }
+    let total = present + if building { unplaced } else { 0 };
+    if total > 0
+        && let Some(item) = item_of(block)
+    {
+        // One entity per item: the reactor item's declared
+        // `max_stack_size` is 1, and `spawn_item` refuses a stack above the
+        // item's limit outright (measured in game: a single 36-stack
+        // spawned nothing). The refund total is upstream's either way.
+        for _ in 0..total {
+            let _ = level.spawn_item(
+                host,
+                f64::from(core[0]) + 0.5,
+                f64::from(core[1]) + 0.5,
+                f64::from(core[2]) + 0.5,
+                mod_api::ItemStack::of(item),
+                10,
+            );
+        }
+    }
+    let _ = level.set_block(host, core, air, flags);
+}
+
+/// One reactor tick: `(changed, is_core)`. A part (`lit=false` beside a lit
+/// core) idles answering `(items-resized, false)`; an orphan cluster with no
+/// core idles too (deviation D3: upstream demolishes on the core's removal,
+/// and this pin has no server-side block-removal write hook). A block with no
+/// reactor neighbours promotes itself to core — the player-placed case — and
+/// starts at `Builder`'s five-tick delay.
+fn reactor_tick(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    event: &mut BlockEntityTickEvent<'_>,
+    tier: ReactorTier,
+) -> (bool, bool) {
+    let pos = event.pos;
+    let block = REACTORS[tier.index].0;
+    let resized = event.entity.items.len() != REACTOR_SLOTS;
+    if resized {
+        event.entity.items.resize(REACTOR_SLOTS, None);
+    }
+    let mut promoted = false;
+    if !reactor_is_core(&*host, level, pos) {
+        if reactor_core_at(&*host, level, pos, block).is_some() {
+            return (resized, false);
+        }
+        let orphaned = reactor_volume(pos)
+            .iter()
+            .chain(std::iter::once(&pos))
+            .filter(|candidate| **candidate != pos)
+            .any(|candidate| block_at(&*host, level, *candidate).as_deref() == Some(block));
+        if orphaned {
+            return (resized, false);
+        }
+        // No core and no reactor neighbours: this is the block the player
+        // just placed. Promote it before any part exists (the builder's
+        // first part lands five ticks on, by which time the marker stands).
+        host.set_block_property(pos, "lit", "true");
+        promoted = true;
+    }
+    let mut saved = Tag::Compound(std::mem::take(&mut event.entity.nbt));
+    let mut state = read_reactor(&saved, tier);
+    let mut built = int(&saved, KEY_BUILT) != 0;
+    let mut delay = int(&saved, KEY_BUILD_DELAY);
+    if promoted {
+        built = false;
+        delay = 5;
+    }
+    // The cadence counter is the world game clock, read fresh each tick:
+    // upstream's entity `ticks` is transient, and a saved counter here would
+    // ride on write-backs that an `Unchanged` reply discards (measured in
+    // game, slice 25's first run: a delay-only tick's decrement vanished and
+    // the builder never advanced). The phase is the placement offset
+    // upstream's own counter also carries — unobservable beyond the cadence.
+    let entity_ticks = level.game_time(&*host).unwrap_or(0);
+    let flags = BlockUpdateFlags::NEIGHBORS | BlockUpdateFlags::CLIENTS;
+    let mut changed = resized || promoted;
+    if !built {
+        // Every building tick reports Changed: the delay decrement is saved
+        // state progress, and an `Unchanged` reply discards this tick's
+        // write-back at this pin (the measurement above).
+        changed = true;
+        if delay > 0 {
+            delay -= 1;
+        } else {
+            // One part a delay cycle (`Builder.isDone`): the first volume
+            // position not yet this reactor's block. Replaceable places get
+            // the part (`lit=false`); anything else demolishes the reactor.
+            let mut placed = false;
+            let mut demolished = false;
+            for cand in reactor_volume(pos) {
+                if block_at(&*host, level, cand).as_deref() == Some(block) {
+                    continue;
+                }
+                let replaceable = level
+                    .block_state(&*host, cand)
+                    .is_none_or(|standing| host.block_states().replaceable(standing) == Some(true));
+                if replaceable {
+                    if let Some(own) = level.block_state(&*host, pos)
+                        && let Ok(part) = own.with(&host.block_states(), "lit", "false")
+                    {
+                        let _ = level.set_block(host, cand, part, flags);
+                    }
+                    delay = 5;
+                    changed = true;
+                    placed = true;
+                } else {
+                    reactor_demolish(host, level, pos, block, true);
+                    demolished = true;
+                }
+                break;
+            }
+            if demolished {
+                return (true, true);
+            }
+            if !placed {
+                built = true;
+                changed = true;
+            }
+        }
+        write_reactor(&mut saved, &state);
+        let Tag::Compound(nbt) = &mut saved else {
+            return (changed, true);
+        };
+        nbt.insert(KEY_BUILT.into(), Tag::Int(i32::from(built)));
+        nbt.insert(KEY_BUILD_DELAY.into(), Tag::Int(delay));
+        if let Tag::Compound(nbt) = saved {
+            event.entity.nbt = nbt;
+        }
+        return (changed, true);
+    }
+    // Built: a missing part demolishes the reactor (`ReactorBlock.onRemove`
+    // on any part), checked on a cadence — upstream reacts on the break
+    // itself, which this pin cannot hook server-side (deviation D3's other
+    // half). Twenty ticks keeps the volume read off the hot path.
+    if entity_ticks % 20 == 0 && !reactor_volume_intact(&*host, level, pos, block) {
+        reactor_demolish(host, level, pos, block, false);
+        return (true, true);
+    }
+    // `chargeItems(1)` runs outside the redstone gate (slot 0, this tier's
+    // transfer, upstream's budget pass).
+    let charged = charge_items(
+        &*host,
+        1,
+        state.energy,
+        tier.transfer,
+        &mut event.entity.items,
+    );
+    state.energy -= charged;
+    changed |= charged > 0;
+    let open = match &saved {
+        Tag::Compound(nbt) => gate_open(&*host, level, pos, nbt),
+        _ => true,
+    };
+    if open {
+        // The tank read comes from the taken compound: `reactor_tick` moved
+        // `event.entity.nbt` into `saved`, so the event's own compound is
+        // empty here (the thermo tick reads its tank the same way, from
+        // `saved`). Reading the event instead measured an always-empty tank:
+        // the coolant divisor never applied and the temperature ran to the
+        // undivided target in game.
+        let mut inputs = reactor_inputs(host, event, &saved);
+        inputs.entity_ticks = entity_ticks;
+        let before = state;
+        let step = state.tick(tier, inputs);
+        if step.fuel_taken {
+            shrink_reactor_slot(&mut event.entity.items, 1);
+        }
+        if step.carbon_taken {
+            shrink_reactor_slot(&mut event.entity.items, 2);
+        }
+        if step.redstone_taken {
+            shrink_reactor_slot(&mut event.entity.items, 3);
+        }
+        if step.solid_taken {
+            shrink_reactor_slot(&mut event.entity.items, 4);
+        }
+        // A tick that only spends fuel, drains a ticker or walks the
+        // temperature toward its target still changed state: without the
+        // diff, an `Unchanged` reply discards the write-back and the same
+        // tick repeats forever (measured in game: fuel and temperature
+        // froze once production truncated to 0).
+        changed |= step.produced > 0
+            || step.fuel_taken
+            || step.carbon_taken
+            || step.redstone_taken
+            || step.solid_taken
+            || state != before;
+    }
+    write_reactor(&mut saved, &state);
+    let Tag::Compound(nbt) = &mut saved else {
+        return (changed, true);
+    };
+    nbt.insert(KEY_BUILT.into(), Tag::Int(1));
+    nbt.insert(KEY_BUILD_DELAY.into(), Tag::Int(delay));
+    if let Tag::Compound(nbt) = saved {
+        event.entity.nbt = nbt;
+    }
+    (changed, true)
+}
+
+/// Shrink one reactor input slot by one item (the tick's take; no crafting
+/// remainder — carbon already refuses remainder items upstream's way, and
+/// fuel, redstone and solid coolant leave none).
+fn shrink_reactor_slot(items: &mut [Option<mod_api::ItemStack>], slot: usize) {
+    if let Some(Some(stack)) = items.get(slot) {
+        let left = stack.clone().shrink(1);
+        if let Some(slot_ref) = items.get_mut(slot) {
+            *slot_ref = left;
+        }
+    }
+}
+
+/// What the reactor's four input slots offer this tick, and the tank's
+/// coolant read: upstream's `canInsert` made the tick's (slot 1 the fuel
+/// map, slot 2 a remainder-free burnable, slot 3 dust or block, slot 4 the
+/// solid-coolant map). The entity-tick counter is filled by the caller.
+fn reactor_inputs(host: &dyn Host, event: &BlockEntityTickEvent<'_>, saved: &Tag) -> ReactorInputs {
+    let slot_id = |slot: usize| {
+        event
+            .entity
+            .items
+            .get(slot)
+            .and_then(Option::as_ref)
+            .map(|stack| stack.item().id(host).to_owned())
+    };
+    let fuel = slot_id(1).and_then(|id| reactor_fuel(&id));
+    let carbon_burn = event
+        .entity
+        .items
+        .get(2)
+        .and_then(Option::as_ref)
+        .filter(|stack| host.item_crafting_remainder(stack).is_none())
+        .map_or(0, |stack| burn_time(host, stack) as i32);
+    let redstone = match slot_id(3).as_deref() {
+        Some("minecraft:redstone") => Some(18),
+        Some("minecraft:redstone_block") => Some(162),
+        _ => None,
+    };
+    let solid = slot_id(4).map_or((0, 0), |id| reactor_solid_coolant(&id));
+    let (fluid, amount) = read_tank_capped(saved, REACTOR_TANK_CAPACITY_MB);
+    let coolant_temperature = fluid
+        .as_deref()
+        .and_then(reactor_coolant_temperature)
+        .unwrap_or(0);
+    ReactorInputs {
+        fuel,
+        carbon_burn,
+        redstone,
+        solid,
+        tank_nonempty: amount > 0 && fluid.is_some(),
+        coolant_temperature,
+        entity_ticks: 0,
+    }
+}
+
+/// The reactor core's extractor push (`ReactorTile.postTick`'s loop): on
+/// every face its side config lets extract, the tier's transfer (and what is
+/// stored) toward the block two out (four up, one down) — a handler there
+/// takes it directly; a cable there is seeded as a network source, upstream's
+/// own `receiveEnergy` forwarding through the extractor part. Answers the
+/// cables seeded, which the cable relay must not plan again this tick.
+fn reactor_push_out(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    pos: [i32; 3],
+    tier: ReactorTier,
+) -> std::collections::BTreeSet<[i32; 3]> {
+    let mut seeded = std::collections::BTreeSet::new();
+    let Some(entity) = host.block_entity(level, pos) else {
+        return seeded;
+    };
+    let Some(saved) = entity.data(&*host) else {
+        return seeded;
+    };
+    let saved = Tag::Compound(saved);
+    if int(&saved, KEY_BUILT) == 0 {
+        return seeded;
+    }
+    let stored = clamp_energy(int(&saved, KEY_ENERGY), tier.capacity);
+    let amount = push_amount(stored, tier.transfer);
+    if amount == 0 {
+        return seeded;
+    }
+    for side in Direction::ALL {
+        if !can_extract_at(host, level, pos, side) {
+            continue;
+        }
+        let target_pos = reactor_push_target(pos, side);
+        let Some(target_block) = block_at(&*host, level, target_pos) else {
+            continue;
+        };
+        if let Some(Kind::Cable(cable_tier)) = Kind::of(&target_block) {
+            seeded.extend(reactor_seed_cable(
+                host, level, pos, side, target_pos, tier, cable_tier,
+            ));
+            continue;
+        }
+        if !faces_open(host, level, target_pos)
+            || !can_receive_at(host, level, target_pos, side.opposite())
+        {
+            continue;
+        }
+        if battery_of(&target_block)
+            .is_some_and(|buffer| !buffer.insert_faces[side.opposite() as usize])
+        {
+            continue;
+        }
+        let Some(target) = level.capability(&mut *host, &ENERGY, target_pos, Some(side.opposite()))
+        else {
+            continue;
+        };
+        let room = target.capacity(host).saturating_sub(target.amount(host));
+        let want = u32::try_from(amount).unwrap_or(0).min(room);
+        if want == 0 {
+            continue;
+        }
+        let _ = host.transaction(|host, tx| -> Result<u32, ()> {
+            let Some(target) =
+                level.capability(&mut *host, &ENERGY, target_pos, Some(side.opposite()))
+            else {
+                return Ok(0);
+            };
+            let Some(own) = level.capability(&mut *host, &ENERGY, pos, Some(side)) else {
+                return Ok(0);
+            };
+            move_energy(host, &own, &target, want, tx).map_err(|_| ())
+        });
+    }
+    seeded
+}
+
+/// Seed a cable network from the reactor core: the core stands in for the
+/// extractor part a cable beside it would read upstream (`ReactorPartTile`'s
+/// forwarded handler), as the network's first port, and the relay planner
+/// runs the network's takers against it at the cable tier's rate.
+fn reactor_seed_cable(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    core: [i32; 3],
+    side: Direction,
+    cable_start: [i32; 3],
+    tier: ReactorTier,
+    cable_tier: CableTier,
+) -> std::collections::BTreeSet<[i32; 3]> {
+    let stored = host
+        .block_entity(level, core)
+        .and_then(|entity| entity.data(&*host))
+        .map_or(0, |saved| {
+            clamp_energy(int(&Tag::Compound(saved), KEY_ENERGY), tier.capacity)
+        });
+    let cables = discover_cables(host, level, cable_start, cable_tier);
+    let mut ports: Vec<Neighbour> = vec![Neighbour {
+        energy: stored,
+        capacity: tier.capacity,
+        max_insert: 0,
+        max_extract: tier.transfer,
+        can_insert: false,
+        can_extract: true,
+    }];
+    let mut places: Vec<Port> = vec![Port {
+        pos: core,
+        cable_side: side,
+    }];
+    for cable in &cables {
+        for cable_side in Direction::ALL {
+            let pos = offset(*cable, cable_side);
+            let Some(block) = block_at(&*host, level, pos) else {
+                continue;
+            };
+            if matches!(Kind::of(&block), Some(Kind::Cable(_))) {
+                continue;
+            }
+            if places.iter().any(|place| place.pos == pos) {
+                continue;
+            }
+            let Some(buffer) = neighbour(host, level, pos, cable_side.opposite()) else {
+                continue;
+            };
+            ports.push(buffer);
+            places.push(Port { pos, cable_side });
+        }
+    }
+    let rotation = level.game_time(&*host).unwrap_or(0).max(0) as usize;
+    for step in network_moves(&ports, cable_tier.transfer, rotation) {
+        let from = places[step.from];
+        let to = places[step.to];
+        let want = u32::try_from(step.amount).unwrap_or(0);
+        if want == 0 {
+            continue;
+        }
+        let _ = host.transaction(|host, tx| -> Result<u32, ()> {
+            let Some(target) =
+                level.capability(&mut *host, &ENERGY, to.pos, Some(to.cable_side.opposite()))
+            else {
+                return Ok(0);
+            };
+            // The core is port 0: its handler answers on the extractor face
+            // itself, not through a cable side.
+            let face = if step.from == 0 {
+                side
+            } else {
+                from.cable_side.opposite()
+            };
+            let Some(source) = level.capability(&mut *host, &ENERGY, from.pos, Some(face)) else {
+                return Ok(0);
+            };
+            move_energy(host, &source, &target, want, tx).map_err(|_| ())
+        });
+    }
+    cables
 }
 
 /// What a stored machine's own tick does besides queue: clamp its buffer into its
@@ -5149,6 +6201,7 @@ fn strength_at(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3]) -> Opt
         Kind::Solar(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         Kind::Magmator(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         Kind::Thermo(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
+        Kind::Reactor(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         Kind::Transmitter(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         // Slice 15: a rod answers its own buffer fraction, not "no comparator".
         Kind::Rod(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
@@ -5264,6 +6317,14 @@ pub(crate) fn on_level_tick_post(
             // A thermo generator gives on every face like a magmator
             // (`extractFromSides` runs outside its redstone gate).
             Kind::Thermo(tier) => push_out(host, level, pos, tier.transfer),
+            // A reactor core gives through its extractor parts, two blocks
+            // out (four up, one down), never to the parts beside it
+            // (`ReactorTile.postTick`'s push loop). Parts queue nothing, so
+            // this arm only ever runs for a core.
+            Kind::Reactor(tier) => {
+                let seeded = reactor_push_out(host, level, pos, tier);
+                planned.extend(seeded);
+            }
             // `EnergyCellTile.canExtractEnergy` is `checkRedstone() && super…`: a cell whose gate is
             // shut gives nothing on any face (`faces_open` also keeps a cable from pulling at it).
             Kind::Cell(tier) => {
@@ -7965,5 +9026,164 @@ mod tests {
         assert!(!bucket_reaches_tank(thermo, "minecraft:lava_bucket"));
         assert!(bucket_reaches_tank(thermo, "minecraft:bucket"));
         assert!(!bucket_reaches_tank(None, "minecraft:water_bucket"));
+        let reactor = Some(Kind::Reactor(
+            crate::runtime::reactor_tier(0).expect("the starter tier"),
+        ));
+        assert!(bucket_reaches_tank(reactor, "minecraft:water_bucket"));
+        assert!(bucket_reaches_tank(reactor, "minecraft:bucket"));
+        assert!(
+            !bucket_reaches_tank(reactor, "minecraft:lava_bucket"),
+            "lava is no reactor coolant"
+        );
+    }
+
+    #[test]
+    fn every_reactor_tier_declares_its_buffer_container_and_tank() {
+        for (index, (block, _)) in REACTORS.into_iter().enumerate() {
+            let tier = reactor_tier(index).expect("every reactor id is on the ladder");
+            assert_eq!(
+                battery_of(block),
+                Some(reactor_battery(tier)),
+                "{block} declares the reactor-row buffer"
+            );
+            let buffer = battery_of(block).expect("the reactor buffer");
+            assert_eq!(buffer.max_insert, 0, "{block} takes no FE through a face");
+            assert_eq!(buffer.max_extract, tier.transfer);
+            assert_eq!(buffer.insert_faces, [false; 6]);
+            assert_eq!(buffer.extract_faces, [true; 6]);
+
+            let container = reactor_container();
+            assert_eq!(container.slots, 5, "{block} holds upstream's five slots");
+            assert_eq!(container.inputs, vec![0, 1, 2, 3, 4]);
+            assert_eq!(container.outputs, vec![0, 1, 2, 3, 4]);
+
+            let tanks = reactor_tanks();
+            assert_eq!(
+                tanks.tanks,
+                vec![REACTOR_TANK_CAPACITY_MB],
+                "{block}'s tank is one bucket"
+            );
+            assert_eq!(tanks.inputs, vec![0], "a fill may reach the tank");
+            assert_eq!(tanks.outputs, vec![0], "a drain may take from it");
+
+            let item = item_buffer(block).expect("a reactor item keeps a buffer");
+            assert_eq!(
+                (item.capacity, item.max_insert, item.max_extract),
+                (tier.capacity, 0, tier.transfer),
+                "{block}'s item gives only, as an AbstractEnergyProvider's does"
+            );
+            assert_eq!(
+                keep_capacity(block),
+                None,
+                "{block} keeps neither buffer nor tank on its item"
+            );
+            assert!(has_side_config(block), "{block} owns a SideConfig");
+            assert_eq!(default_transfer(Kind::Reactor(tier)), TransferType::Extract);
+            assert_eq!(kind_item_slots(Kind::Reactor(tier)), 1);
+            assert!(has_redstone_mode(block), "{block} reads its redstone gate");
+            assert!(has_comparator(Kind::Reactor(tier)));
+        }
+    }
+
+    #[test]
+    fn the_reactor_readout_names_its_tickers_and_tier() {
+        let tier = reactor_tier(0).expect("the starter tier");
+        let state = Reactor {
+            energy: 320,
+            fuel: 933.88,
+            temp: 700.0,
+            solid: 177.0,
+            solid_max: 192.0,
+            solid_temp: -8,
+            running: true,
+            ..Reactor::default()
+        };
+        assert_eq!(
+            reactor_line(
+                [0, 100, 60],
+                tier,
+                ReactorReadout {
+                    fluid: Some("minecraft:water"),
+                    amount: 1_000,
+                    built: true,
+                    entity_ticks: 1_234,
+                    state,
+                },
+                [
+                    Some(("powah:uraninite".to_owned(), 52)),
+                    None,
+                    None,
+                    Some(("minecraft:packed_ice".to_owned(), 1)),
+                ],
+                &[None],
+                "",
+                256,
+            ),
+            "Reactor at 0,100,60: 320/250000 FE (comparator 0, built true, \
+             fluid minecraft:water 1000 mB, fuel 933880/1000000, temp 700, carbon 0/0, \
+             redstone 0/0, solid 177000/192000/-8, btemp 0, ctemp 0, rtemp 0, \
+             running true, eticks 1234, fuelitem powah:uraninite x52, \
+             carbonitem empty, redstoneitem empty, soliditem minecraft:packed_ice x1, \
+             charge empty, 1000 FE/t a side, t=256)"
+        );
+    }
+
+    #[test]
+    fn the_reactor_volume_is_the_3_by_4_by_3_box_and_its_push_reaches_past_the_parts() {
+        let core = [10, 100, 10];
+        let volume = reactor_volume(core);
+        assert_eq!(volume.len(), 35, "36 blocks with the core");
+        assert!(!volume.contains(&core), "the core is not its own part");
+        for pos in &volume {
+            assert!(
+                (pos[0] - core[0]).abs() <= 1
+                    && (0..=3).contains(&(pos[1] - core[1]))
+                    && (pos[2] - core[2]).abs() <= 1,
+                "part {pos:?} inside the box"
+            );
+        }
+        assert_eq!(reactor_push_target(core, Direction::North), [10, 100, 8]);
+        assert_eq!(reactor_push_target(core, Direction::South), [10, 100, 12]);
+        assert_eq!(reactor_push_target(core, Direction::East), [12, 100, 10]);
+        assert_eq!(reactor_push_target(core, Direction::West), [8, 100, 10]);
+        assert_eq!(reactor_push_target(core, Direction::Up), [10, 104, 10]);
+        assert_eq!(reactor_push_target(core, Direction::Down), [10, 99, 10]);
+    }
+
+    #[test]
+    fn a_reactor_state_round_trips_through_the_compound_it_writes() {
+        let tier = reactor_tier(0).expect("the starter tier");
+        let state = Reactor {
+            energy: 12_345,
+            fuel: 933.871092,
+            carbon: 1_600.0,
+            carbon_max: 1_600.0,
+            solid_temp: -17,
+            temp: 700.0,
+            base_temp: 700,
+            running: true,
+            ..Reactor::default()
+        };
+        let mut saved = Tag::Compound(Compound::new());
+        write_reactor(&mut saved, &state);
+        assert_eq!(
+            read_reactor(&saved, tier),
+            state,
+            "tickers, temperatures and flag read back as written"
+        );
+        // A doctored buffer clamps into the tier on read.
+        let mut saved = Tag::Compound(Compound::new());
+        write_reactor(
+            &mut saved,
+            &Reactor {
+                energy: 999_999_999,
+                ..state
+            },
+        );
+        assert_eq!(
+            read_reactor(&saved, tier).energy,
+            tier.capacity,
+            "past capacity reads clamped"
+        );
     }
 }

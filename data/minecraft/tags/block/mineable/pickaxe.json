@@ -93,6 +93,13 @@
     "powah:uraninite_ore",
     "powah:deepslate_uraninite_ore",
     "powah:uraninite_ore_dense",
-    "powah:deepslate_uraninite_ore_dense"
+    "powah:deepslate_uraninite_ore_dense",
+    "powah:reactor_starter",
+    "powah:reactor_basic",
+    "powah:reactor_hardened",
+    "powah:reactor_blazing",
+    "powah:reactor_niotic",
+    "powah:reactor_spirited",
+    "powah:reactor_nitro"
   ]
 }

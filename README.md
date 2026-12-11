@@ -206,6 +206,17 @@ fresh terrain instead of having no survival source. Raw uraninite smelts (or bla
 into uraninite, and the Energizing Orb now also takes an ore block of any grade or a
 raw uraninite. The uraninite storage block is not carried yet.
 
+Slice 25 adds the **reactor ladder**: seven tiers of the 3×4×3 multiblock reactor
+(starter 250,000 FE at 1,000 FE/t a side up to nitro 500,000,000 FE at 2,000,000 FE/t a
+side). Placing a reactor builds its volume around the core over the next seconds;
+the core burns `powah:uraninite` from its fuel slot (100 fuel-ticks at 700° per item,
+from the jar's fuel map) and makes FE at the jar's temperature-driven rate — the
+hotter it runs, the more it makes and the faster it spends — with carbon, redstone
+and solid-coolant slots and a one-bucket water tank shaping that rate, and FE leaving
+through the extractor faces two blocks out (a cable there is seeded as a network
+source). Breaking a part demolishes the reactor and refunds its blocks; a broken
+reactor's item carries neither its FE nor its coolant.
+
 Every machine declares a real `Capabilities.Energy.BLOCK` buffer (the amount is the int
 `energy` in the block entity's saved compound), so other machines can fill and drain a
 furnator, a cell, a discharger, a hopper, a solar panel or a transmitter; an ender cell or
@@ -224,7 +235,7 @@ moves FE from the fuller store to the emptier one (a network never takes back wh
 
 ```text
 powah.hmod            the delivered package (horizon-mod.toml + Cargo.toml + src/ + assets/ + data/)
-horizon-mod.toml      the only manifest and identity: id, version 0.2.25, api 0.2, [native] pins
+horizon-mod.toml      the only manifest and identity: id, version 0.2.27, api 0.2, [native] pins
 Cargo.toml            one crate; its only dependency is horizon-mod-api from .horizon/sdk/
 src/lib.rs            the one `#[mod_api::horizon_mod] impl Hooks`
 src/powah.rs          the glue: the block entity Parts, the queue, the tier tables, the buffers, the cable network, the command

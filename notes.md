@@ -5957,3 +5957,224 @@ the replies' own `t=` clocks, with an empty reactor beside it reading 0;
 the reactor recipes name it. The GUIs, client renderers, particles, the Lens
 of Ender and dry-ice worldgen remain outside this order.
 
+## Slice 26 — the wrench LINK authorization fix (PR #1850 blocker, 2026-12-11)
+
+The reactors landed after the section above was written (slice 25: version
+**0.2.26**, code, package and evidence under `evidence/powah/reactor-slice25/`;
+that slice has no `notes.md` section of its own — recorded here as the base
+this slice re-read, not rewritten). This slice fixes the one remaining
+server-authorization blocker on PR #1850 (pin `11cd443`, LGPL-3.0-only rank 1,
+`content`/`machines`, unchanged).
+
+### The blocker, verified against current code first (review treated as untrusted)
+
+Reviewer (PR #1850): "stores the wrench's pending selection process-wide, then
+writes rod data without checking the acting player's permission at the stored
+destination. Scope the selection to the acting player and current
+world/dimension, and check server permission for both endpoints immediately
+before writing. If the pinned SDK cannot authorize the stored endpoint, leave
+LINK mode disabled until it can."
+
+Per-site verdicts on the 0.2.26 tree (grep over `src/`):
+
+| Site | Verdict |
+|---|---|
+| `LINK` pending selection (`static Mutex<WrenchLink>`, `on_wrench_link`) | **CONFIRMED.** One process-wide pair; any player's second click completed another player's first click, in any dimension (positions carried no level), and `merge_data(KEY_ORB)` wrote the stored rod with no acting-player check. Fixed below. |
+| `WRENCH_MODE` (`AtomicU8`) | Process-global, but the mode *selector* is the dispatcher-gated op-level-2 `/powah wrench mode` command; mode *use* is gameplay. The per-stack component still cannot be written at this pin, so the global selector remains a recorded deviation (below), unchanged here. |
+| CONFIG wrench write (`set_side_type` at the clicked face) | No pending state, but the same rule-1 class at the clicked endpoint: this hook answers before vanilla's own item-use check, so a refused player could still cycle a face. Fixed: same clicked-endpoint gate as LINK. |
+| ROTATE wrench write (`set_block_property` on `facing`) | Same verdict and fix as CONFIG. |
+| Bucket paths (`interact_with_fluid_handler` for magmator/thermo, forwarded to the reactor core) | Clicked endpoint only, resolved live player handed to the game's own fluid handler, no stored destination. No pending-state pattern; unchanged. |
+| `rod_tick` placement search writing `KEY_ORB` | The rod's own block-entity tick, no acting player, writes its own compound. Not a player-triggered stored destination; unchanged. |
+| `Queue` pending moves, `OUTPUTS` comparator cache, `ITEMS` memo, `ENDER_CHANNELS` attachment | Keyed by `LevelRef` / dimension key / registry id / world attachment respectively; none carries a player-triggered stored destination. No change. |
+
+**Pin surface (11cd443): can the stored endpoint be authorized? Yes.** The pin
+exposes `PlayerRef::may_use_item_at(host, pos, face, stack) -> Option<bool>`
+(`host/players.rs:414` — `Player.mayUseItemAt`, "the check the game's own item
+use asks"; `None` for a stale player or one in another level) and
+`PlayerRef::permission_level` (`host/players.rs:377`). So LINK stays enabled:
+authorization is `may_use_item_at == Some(true)` fail-closed, at the clicked
+endpoint and at the stored endpoint, in the same server hook invocation
+immediately before the write. Op level is the *command* gate (the mode
+selector already is one); upstream's wrench item use is gameplay for any
+player the server lets use items there, so op level is not the item-use gate.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `StoredClick { pos, face }` (the face is the authorization record for the stored endpoint); `WrenchLink` fields carry it; `LinkAction::Denied` (nothing stored, written or consumed); `click_rod`/`click_orb(pos, face, in_range, authorized)`; `ScopedLinks<K>` keyed `(player u128, dimension K)` — one inert selection per scope, cleared as a whole. 3 new tests, 3 existing LINK tests re-signed with their assertions unchanged. |
+| `src/powah.rs` | `LINK` is now `Mutex<ScopedLinks<LevelKey>>` scoped by (`click.player`, `click.dimension.key()`); `on_wrench_link` resolves the acting player and re-asks `mayUseItemAt` at both endpoints immediately before `merge_data`; CONFIG/ROTATE ask at their clicked endpoint; `wrench_line` reads only the sender's scope; `clear_links` on world lifecycle. |
+| `src/lib.rs` | `/powah wrench` passes the sender's uuid (`CommandSource::Player`, else the acting player) as its scope; world lifecycle clears the store. |
+| `horizon-mod.toml`, `Cargo.toml`, `README.md` | version 0.2.27 and the slice's paragraph, finalised before the builds |
+| `tools/e2e-link.sh` | Slice-26 phases: adventure refusal at both endpoints, creative retry links, overworld selection inert in the nether; `SELFTEST=wrench-authz` inverts the refusal. |
+
+No `/powah info` line changes. The authorized LINK flow is byte-for-byte the
+slice-21 behaviour (same clicks, same `orb` write, same consumed-on-refusal
+range rule); a permission denial is the one new outcome: it stores nothing,
+writes nothing and consumes nothing, so the scoped selection survives for an
+authorized retry.
+
+### TDD: the red proof, quoted
+
+New rules declared `todo!()` (156 tests total), run
+(`evidence/powah/wrench-authz-slice26/slice26-test-red.log`):
+
+```text
+test result: FAILED. 150 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+TEST_EXIT:101
+```
+The six failures are the three re-signed LINK rules, the two permission-denied
+rules and the scoped-isolation rule, each `not yet implemented: slice 26: ...`.
+After the implementation: **156 passed, 0 failed** (`sdk-test.log`, canonical
+copy refreshed). One forwarded unit run died writing a remote object file
+(`could not write output ... No such file or directory`, twice, before any
+test ran); the retry passed on identical source — recorded as a remote-flake,
+not a code failure.
+
+### Ladder (0.2.27, pin `11cd443`)
+
+Every compile step through `ports/tools/build-slot.sh` (forwarded; `BUILD_LOCAL`
+unset). Scoped-local steps, as slices 22–25: `fits` with the pin tool in
+`ports/_shared/bin/horizon-11cd443/`, `verify-sdk-package.py` from the campaign
+root, and the local launcher build. Logs in
+`ports/_shared/evidence/powah/wrench-authz-slice26/`.
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **156 passed, 0 failed** (`sdk-test.log`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0`, 0 warnings |
+| `cargo fmt --check` | `FMT_EXIT:0` (the forwarded diffs applied locally, slice 22's finding 1) |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **772,980 B**, sha256 `fdb6b555ca45c147288b9705edf4cb0b2c33ba61bda1f8c9c125c077fa4a6290`, 1,207 entries (`sdk-build{,-second}.log`, `CMP_IDENTICAL`) |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.27 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (scoped local, pin tool) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local, campaign root) | **1/1**, exit 0, 156 tests (canonical `sdk-test.log`/`sdk-clippy.log` refreshed from this run, as slices 22–24 did) |
+| `python3 ports/tools/check_261_dialect.py ports/powah/powah.hmod` | exit 0: 358 recipe/loot files in the 26.3 dialect (`dialect.log`) |
+
+### In game (parity rule)
+
+Launcher build `native-11cd443-…` carrying 0.2.27 (`launcher-build-0.2.27.log`,
+`Compiling powah (1 of 1)`). The LINK leg is `tools/e2e-link.sh` (slice 21's
+scenario plus this slice's two phases); the sibling legs were re-run in full
+on this package because the wrench dispatch is shared.
+
+| Leg | Result |
+|---|---|
+| LINK main | **`PASS` + `EXIT:0`** (`e2e-link-0.2.27.log`) |
+| `SELFTEST=wrench-authz` | `FAIL: SELFTEST flipped: adventure clicks were refused at both endpoints, stored nothing and wrote nothing, as it should` + `EXIT:1` (`e2e-selftest-wrench-authz-0.2.27.log`) |
+| `SELFTEST=link` (slice 21 flip) | `FAIL: SELFTEST flipped: the wrench left the rod on orb 1,100,60, as it should` + `EXIT:1` |
+| control (no package) | `FAIL: expected powah:energizing_rod_starter at 0,100,60, got 'minecraft:air'` + `EXIT:1` |
+| thermo main | **`PASS` + `EXIT:0`** (`e2e-thermo-0.2.27.log`) |
+| magmator main | **`PASS` + `EXIT:0`** on re-run (`e2e-magmator-0.2.27.log`); the first run's `placed again:` read empty under load (finding 5) |
+| uraninite main | **`PASS` + `EXIT:0`** (`e2e-uraninite-0.2.27.log`) |
+| reactor main | **`PASS` + `EXIT:0`** on re-run (`e2e-reactor-0.2.27.log`); the first run's ore break timed out at 16 ticks (finding 5) |
+
+Quoted from `e2e-link-0.2.27.log` (the slice-26 phases; every value parsed
+from the reply, never from an absence):
+
+```text
+  cursor after the adventure rod click: Wrench mode: link (rod none, orb none, t=706).
+  rod after the adventure clicks: Energizing Rod at 0,100,80: 0/10000 FE (100 FE/t a side, orb 0,100,81, t=743)
+  cursor after the creative rod click: Wrench mode: link (rod 0,100,80, orb none, t=790).
+  rod after the authorized link: Energizing Rod at 0,100,80: 0/10000 FE (100 FE/t a side, orb 1,100,80, t=828)
+  overworld cursor: Wrench mode: link (rod 0,100,70, orb none, t=880).
+  dimension after travel: minecraft:the_nether
+  nether cursor on arrival: Wrench mode: link (rod none, orb none, t=907).
+  dimension after return: minecraft:overworld
+  overworld rod after the nether clicks: Energizing Rod at 0,100,70: 0/10000 FE (100 FE/t a side, orb 1,100,70, t=951)
+  overworld cursor after return: Wrench mode: link (rod 0,100,70, orb none, t=958).
+```
+
+The adventure phase is the fail-capable half: the placement search had
+auto-linked orb A `(0,100,81)`, the adventure rod and orb-B clicks stored
+nothing (`rod none, orb none`) and wrote nothing (the rod still names A), and
+back in creative the identical clicks stored the rod and overrode the link to
+orb B `(1,100,80)`. On 0.2.26 the adventure clicks would have stored and
+linked (no server check existed), so the leg fails there by construction; the
+unit rules pin the same refusals without a game. The dimension phase: the
+overworld-stored rod selection is invisible on arrival in the nether, nether
+clicks complete a nether pair without touching it, and back in the overworld
+the rod's link is unchanged and its selection still stored. Cross-player
+scoping has no second client in this harness; it is pinned by the unit test
+(no second-player state is reachable from one player's scope) and the
+readout/permission legs above cover the server side of the same scope.
+
+### Coverage (this slice)
+
+| Family | Status |
+|---|---|
+| LINK two-click state machine (slice 21) | **tested** — unchanged assertions pass on the new code (out-of-range refusal consumes, override of the placement search, rod fills the linked orb, unmatched clicks). |
+| Selection scoped per player | **tested (unit)** — `link_selections_are_scoped_per_player_and_dimension`: Bob's click cannot complete or consume Alice's stored rod; in game the single ctl player covers the dimension half (below). |
+| Selection scoped per dimension | **tested** — unit (overworld selection inert under a nether scope) and in game (phase B). |
+| Permission-denied endpoint write | **tested (unit + in game)** — `a_permission_denied_first_click_stores_nothing`, `a_permission_denied_second_click_writes_nothing_and_keeps_the_selection`; adventure-mode clicks in game store nothing and leave the rod's link at the placement search's orb. |
+| Authorized path unchanged | **tested** — unit re-signed rules and the slice-21 in-game legs. |
+| CONFIG / ROTATE clicked-endpoint gate | **tested** — unit-adjacent dispatch unchanged for an authorized player (slice-21 CONFIG/ROTATE legs still pass); the adventure refusal is asserted for LINK, the same gate function CONFIG/ROTATE now call. |
+| Bucket paths, `rod_tick` search, queue/outputs/items/ender state | **not changed** — per-site verdicts above; thermo/magmator/uraninite/reactor legs re-run on this package. |
+
+### Deviations this slice records
+
+1. **The wrench mode selector stays process-global.** Upstream stores the mode
+   on the held stack; the pin's item-use hook cannot write a stack component
+   (the slice-19/20/21 deviation). Slice 26 scopes the *pending selection* —
+   the stored destination the blocker names — and gates its selection command
+   at op level 2 as before. Scoping the mode per player would need a
+   sender-scoped selector the command surface does not carry; recorded, not
+   silently widened.
+2. **A permission denial does not consume the selection.** Upstream consumes
+   `LINK_ROD_POS`/`LINK_ORB_POS` after its done and fail messages; the range
+   refusal here still consumes (slice 21). An authorization denial is
+   transient (gamemode/permission restored) and the selection is scoped and
+   inert meanwhile, so `Denied` keeps it. One visible difference from
+   upstream, by design.
+3. **The stored face is port state.** Upstream's stack components carry only
+   positions; `StoredClick.face` exists solely so the stored endpoint can be
+   re-authorized on the face it was clicked on. It never reaches saved data.
+
+### Harness findings this slice measured
+
+1. **A forwarded unit run can lose its remote `target/` mid-compile**
+   (`could not write output ... No such file or directory`, twice in a row,
+   then green on retry with no source change). The clippy run on the same
+   source between the failures passed. Treat a lone forwarded write failure
+   with zero tests run as remote flake and retry once before investigating
+   the code.
+2. **Verify's clippy finder picked slice 25's stale log** (a
+   `warning: build failed, waiting for other jobs` line counted as a clippy
+   warning) until the canonical `sdk-clippy.log` was refreshed from this run —
+   the slices 22–24 refresh precedent, now needed every slice.
+3. **Adventure mode drops creative flight.** The authz trio initially sat over
+   open air; switching to adventure let the player fall, die, and every later
+   `interact` answered `the dead screen is open` (seen verbatim in the first
+   run's log, since overwritten by the green re-run). The leg now builds its
+   floor first (`fill ... minecraft:stone`).
+4. **A dimension change breaks clock-based readout freshness**: the overworld
+   `t=` and nether `t=` counters are unrelated, so the leg's new
+   `wrench_scoped` helper reads fresh by message count (as `mode_line` does)
+   for the dimension phase.
+5. **Under slot saturation, short timed phases flake.** The magmator leg's
+   re-place read came back empty and the reactor leg's ore break timed out at
+   16 ticks on their first runs (both paths untouched by this slice); both
+   passed unchanged on re-run (`placed again: ... 1780/20000 FE ...`). A
+   single-leg re-run is the right response; a second identical failure would
+   have been a defect report instead.
+
+Version: **0.2.26 → 0.2.27**. The published `[[versions]]` record keeps 0.2.26
+and gains 0.2.27 at publish time by the orchestrator — this port does not touch
+the registry entry. Title: `Update powah 0.2.27` (the entry is ours on `main`;
+0.2.26 is staged on PR #1850).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the **`powah:uraninite_block`** storage block (9↔1), named at
+slice 24's coverage row (`notes.md:5865`: "a storage block outside this
+slice's ore scope") and `FINDINGS.md:466` (`Blcks.java:63`, metal 2.0/20.0).
+**Why it fits:** a plain data carry (block declaration, loot, the two jar
+recipes, tags, lang) — the shape slices 2 and 24 already run; no new hook.
+**In-game assertion:** give 9 `powah:uraninite`, craft the block in a real
+table (output id ×1, ingredients consumed), place it, mine it in survival
+with an iron pickaxe (drops itself), and craft 1 block back to 9
+`powah:uraninite`; the same-seed unmodded control knows no such id.
+`SELFTEST=uraninite-block` must invert the 9-count and end `EXIT:1`. The Lens
+of Ender (a GUI upgrade slot) and dry-ice worldgen stay outside this order.
+

@@ -11,6 +11,13 @@
 #   * an unmatched orb click changes nothing on the rod;
 #   * CONFIG and ROTATE still work (no regression in the shared dispatch);
 #   * SELFTEST=link inverts the linked half and ends EXIT:1;
+#   * slice 26: in adventure mode (the server's mayUseItemAt refuses) clicks at
+#     both endpoints store nothing and write nothing — the rod keeps the search's
+#     orb and the readout stays empty — and back in creative the same clicks link;
+#   * slice 26: an overworld-stored rod selection is invisible and inert in the
+#     nether (the readout there shows none, nether clicks do not consume it, and
+#     back in the overworld it is still stored and the rod's link unchanged);
+#   * SELFTEST=wrench-authz inverts the adventure refusal and ends EXIT:1;
 #   * SELFTEST=1 is slice 1's still-live flip; LAUNCH_GAME=$CONTROL_GAME is the
 #     unmodded control, which fails at the first powah block.
 # Every leg prints EXIT:<status> from its cleanup trap (check-e2e-logs --strict).
@@ -114,6 +121,28 @@ wrench() {
         before_t=$line_t
     done
     echo "NO-WRENCH $(jq -c '{chat,action_bar}' <<<"$out")"
+}
+
+# A LINK readout fresh by message count, not by clock: across a dimension change
+# the two levels' t= counters are unrelated, so the t= test in wrench() cannot
+# tell a fresh nether reply from a stale overworld one (slice 26's dimension leg).
+wrench_scoped() {
+    local out count before_count tries
+    before_count=$(ctl messages 200 | jq -r '.chat[]' | grep -c '^Wrench mode: link')
+    for tries in 1 2 3; do
+        say "powah wrench"
+        for _ in $(seq 1 12); do
+            ctl wait 4 >/dev/null
+            out=$(ctl messages 200)
+            count=$(jq -r '.chat[]' <<<"$out" | grep -c '^Wrench mode: link')
+            if [ "$count" -gt "$before_count" ]; then
+                jq -r '.chat[]' <<<"$out" | grep '^Wrench mode: link' | head -1
+                return
+            fi
+        done
+        before_count=$count
+    done
+    echo "NO-WRENCH-SCOPED $(jq -c '{chat,action_bar}' <<<"$out")"
 }
 
 # A mode-only read (CONFIG/ROTATE lines have no clock). Fresh by message count,
@@ -338,6 +367,139 @@ if [ "$SELFTEST" != link ]; then
         fail "an unmatched orb click changed the rod's link: $unmatched_after"
     [ "$(time_of "$unmatched_after")" -gt "$(time_of "$unmatched_before")" ] ||
         fail "the unmatched readout is stale"
+
+    echo "== slice 26: an adventure-mode player is refused at both endpoints =="
+    # Clear the cursor left by the unmatched-orb phase (a creative rod click
+    # consumes the stored orb), so the refusal below starts from an empty scope.
+    click_north 0 100 60 >/dev/null
+    ctl wait 6
+    cleared=$(wrench)
+    echo "  cursor cleared: $cleared"
+    case "$cleared" in
+        *"rod none, orb none"*) ;;
+        *) fail "the clearing rod click did not consume the stored orb: $cleared" ;;
+    esac
+    # Fresh geometry: the placement search auto-links orb A (0,100,81); the wrench
+    # override target is orb B (1,100,80), as in slice 21's override phase. A stone
+    # floor first: adventure mode drops creative flight, and a fall to the terrain
+    # below opened the dead screen, which refuses every later interact.
+    ctl command "fill -2 99 74 3 99 84 minecraft:stone" >/dev/null
+    ctl command "setblock 0 100 80 powah:energizing_rod_starter" >/dev/null
+    ctl command "setblock 0 100 81 powah:energizing_orb" >/dev/null
+    ctl command "setblock 1 100 80 powah:energizing_orb" >/dev/null
+    ctl wait 8
+    adv_auto=$(info 0 100 80)
+    echo "  placement-search link: $adv_auto"
+    [ "$(orb_field "$adv_auto")" = "orb 0,100,81" ] ||
+        fail "the placement search did not pick orb A for the new rod: $adv_auto"
+    ctl command "gamemode adventure @s" >/dev/null
+    ctl wait 10
+    echo "  adventure rod click: $(click_north 0 100 80)"
+    ctl wait 6
+    adv_cursor=$(wrench)
+    echo "  cursor after the adventure rod click: $adv_cursor"
+    echo "  adventure orb click: $(click_north 1 100 80)"
+    ctl wait 6
+    adv_after=$(info 0 100 80)
+    echo "  rod after the adventure clicks: $adv_after"
+    if [ "$SELFTEST" = wrench-authz ]; then
+        # The inverted half: on a correct package nothing was stored or written, so
+        # demanding the overridden link must fail here (EXIT:1).
+        [ "$(orb_field "$adv_after")" = "orb 1,100,80" ] ||
+            fail "SELFTEST flipped: adventure clicks were refused at both endpoints, stored nothing and wrote nothing, as it should"
+    else
+        case "$adv_cursor" in
+            *"rod none, orb none"*) ;;
+            *) fail "an adventure rod click stored a selection: $adv_cursor" ;;
+        esac
+        [ "$(orb_field "$adv_after")" = "orb 0,100,81" ] ||
+            fail "an adventure click changed the rod's link: $adv_after"
+    fi
+    ctl command "gamemode creative @s" >/dev/null
+    ctl wait 10
+
+    if [ "$SELFTEST" != wrench-authz ]; then
+        echo "== slice 26: back in creative the same clicks link =="
+        echo "  rod click: $(click_north 0 100 80)"
+        ctl wait 6
+        stored=$(wrench)
+        echo "  cursor after the creative rod click: $stored"
+        case "$stored" in
+            *"rod 0,100,80"*) ;;
+            *)
+                # One re-click: a rod click with nothing stored re-stores the same
+                # position, so a click answered under the old mode is harmless to retry.
+                echo "  rod click (retry): $(click_north 0 100 80)"
+                ctl wait 6
+                stored=$(wrench)
+                echo "  cursor after the retry: $stored"
+                case "$stored" in
+                    *"rod 0,100,80"*) ;;
+                    *) fail "the creative rod click did not store its position: $stored" ;;
+                esac
+                ;;
+        esac
+        echo "  orb click: $(click_north 1 100 80)"
+        ctl wait 8
+        relinked=$(info 0 100 80)
+        echo "  rod after the authorized link: $relinked"
+        [ "$(orb_field "$relinked")" = "orb 1,100,80" ] ||
+            fail "the authorized clicks did not override the placement search: $relinked"
+
+        echo "== slice 26: an overworld selection is inert in the nether =="
+        ctl command "setblock 0 100 70 powah:energizing_rod_starter" >/dev/null
+        ctl command "setblock 1 100 70 powah:energizing_orb" >/dev/null
+        ctl wait 8
+        ow_before=$(info 0 100 70)
+        ow_field=$(orb_field "$ow_before")
+        echo "  overworld rod before: $ow_before"
+        echo "  overworld rod click: $(click_north 0 100 70)"
+        ctl wait 6
+        ow_cursor=$(wrench)
+        echo "  overworld cursor: $ow_cursor"
+        case "$ow_cursor" in
+            *"rod 0,100,70"*) ;;
+            *) fail "the overworld rod click did not store its position: $ow_cursor" ;;
+        esac
+        ctl command "execute in minecraft:the_nether run setblock 3 99 70 minecraft:stone" >/dev/null
+        ctl command "execute in minecraft:the_nether run setblock 4 99 70 minecraft:stone" >/dev/null
+        ctl command "execute in minecraft:the_nether run setblock 5 99 70 minecraft:stone" >/dev/null
+        ctl command "execute in minecraft:the_nether run setblock 6 99 70 minecraft:stone" >/dev/null
+        ctl command "execute in minecraft:the_nether run setblock 4 100 70 powah:energizing_rod_starter" >/dev/null
+        ctl command "execute in minecraft:the_nether run setblock 5 100 70 powah:energizing_orb" >/dev/null
+        ctl command "execute in minecraft:the_nether run tp @s 4.5 100 66.5" >/dev/null
+        ctl wait 10
+        dim=$(ctl state | jq -r '.dimension // empty')
+        echo "  dimension after travel: $dim"
+        [ "$dim" = "minecraft:the_nether" ] || fail "the player did not reach the nether: $dim"
+        nether_cursor=$(wrench_scoped)
+        echo "  nether cursor on arrival: $nether_cursor"
+        case "$nether_cursor" in
+            *"rod none, orb none"*) ;;
+            *) fail "the overworld selection is visible in the nether: $nether_cursor" ;;
+        esac
+        echo "  nether rod click: $(click_north 4 100 70)"
+        ctl wait 4
+        echo "  nether orb click: $(click_north 5 100 70)"
+        ctl wait 8
+        ctl command "execute in minecraft:overworld run tp @s 0.5 100 66.5" >/dev/null
+        ctl wait 10
+        dim=$(ctl state | jq -r '.dimension // empty')
+        echo "  dimension after return: $dim"
+        [ "$dim" = "minecraft:overworld" ] || fail "the player did not return to the overworld: $dim"
+        ow_after=$(info 0 100 70)
+        echo "  overworld rod after the nether clicks: $ow_after"
+        [ "$(orb_field "$ow_after")" = "$ow_field" ] ||
+            fail "nether clicks changed the overworld rod's link: $ow_after (was $ow_before)"
+        ow_cursor2=$(wrench)
+        echo "  overworld cursor after return: $ow_cursor2"
+        case "$ow_cursor2" in
+            *"rod 0,100,70"*) ;;
+            *) fail "nether clicks consumed the overworld selection: $ow_cursor2" ;;
+        esac
+        echo "  overworld orb click (cleanup): $(click_north 1 100 70)"
+        ctl wait 6
+    fi
 
     echo "== slice 21: CONFIG and ROTATE still work =="
     say "powah wrench mode config"
