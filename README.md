@@ -198,6 +198,14 @@ giving FE on every face; over stone it reads `generating 0` and makes nothing. A
 bucket is refused: only water is a coolant. A broken thermo's item carries its buffer
 and its tank.
 
+Slice 24 carries the **uraninite ores** as worldgen data: three grades (poor, regular,
+dense) in stone and deepslate hosts — six ore blocks with the jar's loot (silk touch
+keeps the block, otherwise 1/2/4 raw uraninite), its three `minecraft:ore` configured
+features, placed features and overworld biome modifiers, so uraninite generates in
+fresh terrain instead of having no survival source. Raw uraninite smelts (or blasts)
+into uraninite, and the Energizing Orb now also takes an ore block of any grade or a
+raw uraninite. The uraninite storage block is not carried yet.
+
 Every machine declares a real `Capabilities.Energy.BLOCK` buffer (the amount is the int
 `energy` in the block entity's saved compound), so other machines can fill and drain a
 furnator, a cell, a discharger, a hopper, a solar panel or a transmitter; an ender cell or
@@ -216,7 +224,7 @@ moves FE from the fuller store to the emptier one (a network never takes back wh
 
 ```text
 powah.hmod            the delivered package (horizon-mod.toml + Cargo.toml + src/ + assets/ + data/)
-horizon-mod.toml      the only manifest and identity: id, version 0.2.24, api 0.2, [native] pins
+horizon-mod.toml      the only manifest and identity: id, version 0.2.25, api 0.2, [native] pins
 Cargo.toml            one crate; its only dependency is horizon-mod-api from .horizon/sdk/
 src/lib.rs            the one `#[mod_api::horizon_mod] impl Hooks`
 src/powah.rs          the glue: the block entity Parts, the queue, the tier tables, the buffers, the cable network, the command

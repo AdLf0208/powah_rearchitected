@@ -1126,13 +1126,15 @@ pub struct EnergizingRecipe {
 
 /// The energizing recipes this port carries, in the jar's own order: steel, the
 /// one blaze-powder and the one blaze-rod blazing crystal, niotic, spirited and
-/// the nitro crystal, then the ender core slice 11's recipes are built on.
+/// the nitro crystal, then the ender core slice 11's recipes are built on, then
+/// slice 24's four uraninite rows (poor ore, ore, dense ore, raw uraninite).
 #[must_use]
 pub fn energizing() -> &'static [EnergizingRecipe] {
     /// The jar's `data/powah/recipe/energizing/*.json`. Each jar ingredient is a
     /// NeoForge `c:` tag (or an item); 26.3 has no `c:` tags, so the list is the
-    /// vanilla member(s) the tag resolves to (see `notes.md`, slice 5).
-    static RECIPES: [EnergizingRecipe; 7] = [
+    /// vanilla member(s) the tag resolves to (see `notes.md`, slice 5). The
+    /// `c:ores/uraninite_*` tags resolve to this port's own ore blocks.
+    static RECIPES: [EnergizingRecipe; 11] = [
         EnergizingRecipe {
             output: "powah:steel_energized",
             count: 2,
@@ -1195,6 +1197,40 @@ pub fn energizing() -> &'static [EnergizingRecipe] {
                 &["powah:dielectric_casing"],
                 &["powah:capacitor_basic_tiny"],
             ],
+        },
+        EnergizingRecipe {
+            // `uraninite_from_ore_poor.json`: one `c:ores/uraninite_poor` block → 3.
+            output: "powah:uraninite",
+            count: 3,
+            energy: 25_000,
+            ingredients: &[&[
+                "powah:uraninite_ore_poor",
+                "powah:deepslate_uraninite_ore_poor",
+            ]],
+        },
+        EnergizingRecipe {
+            // `uraninite_from_ore.json`: one `c:ores/uraninite_regular` block → 5.
+            output: "powah:uraninite",
+            count: 5,
+            energy: 50_000,
+            ingredients: &[&["powah:uraninite_ore", "powah:deepslate_uraninite_ore"]],
+        },
+        EnergizingRecipe {
+            // `uraninite_from_ore_dense.json`: one `c:ores/uraninite_dense` block → 10.
+            output: "powah:uraninite",
+            count: 10,
+            energy: 100_000,
+            ingredients: &[&[
+                "powah:uraninite_ore_dense",
+                "powah:deepslate_uraninite_ore_dense",
+            ]],
+        },
+        EnergizingRecipe {
+            // `uraninite_from_raw.json`: one raw uraninite → 2.
+            output: "powah:uraninite",
+            count: 2,
+            energy: 2_000,
+            ingredients: &[&["powah:uraninite_raw"]],
         },
     ];
     &RECIPES
@@ -2496,9 +2532,14 @@ mod tests {
                 ("powah:crystal_spirited", 1, 1_000_000),
                 ("powah:crystal_nitro", 16, 20_000_000),
                 ("powah:ender_core", 1, 50_000),
+                ("powah:uraninite", 3, 25_000),
+                ("powah:uraninite", 5, 50_000),
+                ("powah:uraninite", 10, 100_000),
+                ("powah:uraninite", 2, 2_000),
             ],
-            "the jar's five materials, its second blazing variant (one blaze rod) and the core \
-             slice 11's ender recipes are built on"
+            "the jar's five materials, its second blazing variant (one blaze rod), the core \
+             slice 11's ender recipes are built on, and slice 24's four uraninite rows \
+             (poor ore, ore, dense ore, raw: the jar's uraninite_from_* energizing files)"
         );
         let nitro = energizing()
             .iter()
@@ -2508,6 +2549,41 @@ mod tests {
             nitro.ingredients.len(),
             4,
             "a nether star, two redstone blocks and a blazing crystal block"
+        );
+        // Slice 24: each uraninite row's ingredient is the jar tag's two
+        // members (the grade's stone and deepslate ore blocks), and the raw
+        // row's is the raw item itself.
+        let uraninite_row = |energy: i32| {
+            energizing()
+                .iter()
+                .find(|recipe| recipe.output == "powah:uraninite" && recipe.energy == energy)
+                .expect("the uraninite energizing row")
+        };
+        assert_eq!(
+            uraninite_row(25_000).ingredients,
+            &[&[
+                "powah:uraninite_ore_poor",
+                "powah:deepslate_uraninite_ore_poor"
+            ][..]],
+            "c:ores/uraninite_poor is the poor grade's two blocks"
+        );
+        assert_eq!(
+            uraninite_row(50_000).ingredients,
+            &[&["powah:uraninite_ore", "powah:deepslate_uraninite_ore"][..]],
+            "c:ores/uraninite_regular is the regular grade's two blocks"
+        );
+        assert_eq!(
+            uraninite_row(100_000).ingredients,
+            &[&[
+                "powah:uraninite_ore_dense",
+                "powah:deepslate_uraninite_ore_dense"
+            ][..]],
+            "c:ores/uraninite_dense is the dense grade's two blocks"
+        );
+        assert_eq!(
+            uraninite_row(2_000).ingredients,
+            &[&["powah:uraninite_raw"][..]],
+            "the raw row takes raw uraninite itself"
         );
     }
 

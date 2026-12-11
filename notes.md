@@ -5693,3 +5693,267 @@ game reading none — a differential that fails without the carry. The reactors
 themselves stay unported until that exists. The GUIs, client renderers, particles and
 the Lens of Ender remain outside the `machines` tier.
 
+## Slice 24 — the uraninite ores as worldgen data (2026-12-11)
+
+### The gate, measured first (carryable — no `blocked(uraninite-worldgen)`)
+
+Slice 23's `## Next slice` named this family and gated it on the pin's worldgen
+surface. Re-derived from the jar (`Powah-6.2.10.jar`, SHA-1 `f134ab3e…`) and
+tag `v6.2.10` (`a5a8f25`), extracted in [`FINDINGS.md`](FINDINGS.md) → "Slice 24":
+
+- **Six ore blocks, not two.** The brief (and slice 22's row) named
+  `powah:uraninite_ore` + `powah:deepslate_uraninite_ore`; the jar ships three
+  grades — poor, regular, dense — in stone and deepslate hosts
+  (`block/Blcks.java:64-75`: stone `Properties.rock` 3.0/3.2/4.0 with 8.0
+  resistance, deepslate `Properties.deepslate()` 4.5/3.0, all
+  `requiresCorrectToolForDrops`, stone/deepslate sounds), each grade with its
+  own configured feature (size 5/4/3, discard 0.0, tag_match targets on
+  `stone_ore_replaceables`/`deepslate_ore_replaceables`), placed feature
+  (poor 8 attempts, uniform above_bottom 0..absolute 64; regular 6,
+  ..absolute 20; dense 3, ..absolute 0) and biome modifier
+  (`neoforge:add_features`, `#minecraft:is_overworld`, `underground_ores`).
+  Carrying only the regular grade would leave the poor/dense features
+  referencing uncarried blocks, so all six are carried (jar wins over the
+  brief's "two"; recorded as deviation 1).
+- Loot: silk touch → the ore block; otherwise `powah:uraninite_raw` ×1/2/4 by
+  grade (fortune `ore_drops`). `powah:uraninite_raw` and `powah:uraninite`
+  are plain items (`item/Itms.java:74-77`); raw smelts/blasts into uraninite;
+  the orb energizes an ore block (poor 3 @25,000 FE, regular 5 @50,000, dense
+  10 @100,000) or raw (2 @2,000).
+
+**Pin verdicts per file kind (11cd443, measured before coding):** configured
+features load from the 26.3 `data/<ns>/worldgen/feature/` path with no
+`config` wrapper and plain-string `state` (pin test
+`configured_features_load_from_the_26_3_path`,
+`mod_content_biome_modifier_tests.rs:228`); placed features load from
+`worldgen/placed_feature/`; `neoforge:add_features` biome modifiers in
+`data/<ns>/neoforge/biome_modifier/` apply to vanilla biomes (pin tests
+`:130` and `:633`, the latter generating a mod ore in a fresh world);
+`minecraft:ore` decodes (`feature_graph.rs:562`). Oritech 0.2.22 proved this
+route in game. **Carryable; no `blocked(...)` was needed.** Class **content**,
+tier **machines** (ledger) — the ore data half of the `machines` mod, feeding
+the reactor family behind it.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `tools/carry_slice24.py` | 76 carried/written files and 2 lists, `--check` reproducible: six blockstates/models (block + item)/item definitions/textures, the two plain items (declarations, models, item definitions, textures), six authored loot tables, smelting + blasting recipes and advancements, three authored 26.3 configured features, three placed features and three biome modifiers carried byte-for-byte, thirteen `c:` ore/raw-materials tags, six authored block declarations, and the pickaxe/needs-iron tag lists |
+| `src/runtime.rs` | four energizing rows (`uraninite_from_ore_poor/_ore/_dense/_raw`); the test extended with the rows and their ingredient members |
+| `horizon-mod.toml`, `Cargo.toml`, `README.md` | version 0.2.25; packed docs finalised **before** the builds |
+
+No earlier `/powah info` line changed.
+
+### TDD: the red proofs, quoted
+
+1. **The energizing rows** (`cargo test`, **139 passed / 1 failed**;
+   `evidence/powah/uraninite-slice24/slice24-test-red.log`): the extended
+   `every_energizing_recipe_is_the_jars_own_row` failed on the four missing
+   `powah:uraninite` rows (left 7 rows, right 11).
+2. **The carry census** (`python3 tools/carry_slice24.py --check` → exit 1,
+   `slice24-census-red.log`): every ore id, feature, modifier and loot file
+   absent.
+3. **The dialect checker** on the first package (18 offenders in the six
+   carry loot tables: bare-string silk-touch condition, `bonus_rolls`,
+   `rolls: 1.0`) — the loot tables are authored in the generator in the
+   package's own 26.3 form since (deviation 2).
+
+After the implementation: **140 passed, 0 failed** (`sdk-test.log`).
+
+### The pre-stated band vs the measured counts
+
+Stated **before playing** (script header): scan volume the 5×5 chunks
+x/z −32..47 around spawn at seed **20261211**, y −64..20 (regular/dense) and
+−64..64 (poor); placed math (attempts × vein size, most attempts in a
+matching host at discard 0.0) → regular 6×4 → **300..600**, poor 8×5 →
+**500..1000**, dense 3×3 → **100..225** over 25 chunks.
+
+Measured, identically on three separate launches (main, selftest and the
+first probe): **regular 245** (stone 55, deepslate 190), **poor 551**,
+**dense 26**. Poor lands inside its band; regular and dense fall below it —
+the vein random walk revisits cells and steps into non-host blocks, and
+veins clip at chunk borders, so effective yield is a fraction of
+attempts × size (worst for the size-3 dense veins). The band is recorded as
+stated; the harness asserts ≥1 per id plus the readback, and the counts are
+reported as measured — not fitted after the fact.
+
+### Ladder (0.2.25, pin `11cd443`)
+
+Every compile step ran in `ports/powah`, `CARGO_INCREMENTAL=0`, through
+`ports/tools/build-slot.sh run --job uraninite-powah --port ports/powah --step …`
+(forwarded — no `BUILD_LOCAL=1`; the scoped-local steps are `fits`, with the
+pin-built tool in `ports/_shared/bin/horizon-11cd443/`, and
+`verify-sdk-package.py`, run locally from the campaign root, plus the local
+launcher build whose cache is local-only, as slices 22–23 did). Logs in
+`ports/_shared/evidence/powah/uraninite-slice24/`.
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **140 passed, 0 failed** (canonical `evidence/powah/sdk-test.log` refreshed from this slice's run) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0`, 0 warnings |
+| `cargo fmt --check` | `FMT_EXIT:0`, clean (the two forwarded diffs applied locally, slice 22's finding 1) |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **731,360 B**, sha256 `aecd1bc00bd8d31720cb76be4672c53a00c973da6aa3693f613fc992395637f6`, 1,142 entries (`sdk-build-twice.log`) |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.25 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (scoped local, pin tool) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local, campaign root) | **1/1**, exit 0, 140 tests (`sdk-verify.log`) |
+| `python3 ports/tools/check_261_dialect.py ports/powah/powah.hmod` | exit 0 (`dialect.log`; the first package's 18 loot offenders are the authored-form fix above) |
+| `python3 tools/carry_slice24.py --check` | `76 carried/written files and 2 lists match`; slices 22/23 still match |
+
+### In game (parity rule)
+
+Launcher build `native-11cd443-021a095f74be` (`launcher-build-0.2.25.log`),
+`Compiling powah (1 of 1)`. The slice's scenario is its own bounded leg
+(`tools/e2e-uraninite.sh`); the thermo, magmator and wrench
+(CONFIG/ROTATE/LINK) legs were re-run in full on 0.2.25 because this slice
+touches the shared energizing table and the use-hook dispatch is unchanged
+but the package is new.
+
+| Leg | Result |
+|---|---|
+| uraninite main | **`PASS` + `EXIT:0`** (`e2e-uraninite-0.2.25.log`) |
+| control (same seed 20261211, no package) | `find-block` count 0, every fill count 0 → `FAIL: no natural powah:uraninite_ore found…` + `EXIT:1` (`e2e-uraninite-control-0.2.25.log`) |
+| `SELFTEST=uraninite` | `FAIL: SELFTEST flipped: natural generation wrote 245 regular uraninite ore into the scan volume, as it should` + `EXIT:1` |
+| thermo main | **`PASS` + `EXIT:0`** (`e2e-thermo-0.2.25.log`) |
+| magmator main | **`PASS` + `EXIT:0`** (`e2e-magmator-0.2.25.log`) |
+| wrench CONFIG / ROTATE / LINK mains | **`PASS` + `EXIT:0`** each (`e2e-wrench-0.2.25.log`, `e2e-rotate-0.2.25.log`, `e2e-link-0.2.25.log`) |
+| log gate | `check-e2e-logs.py powah-e2e --strict` — see the slice report |
+
+Quoted from `e2e-uraninite-0.2.25.log` (`{"ok":true}` acknowledgements dropped):
+
+```text
+  find-block powah:uraninite_ore 96 -> {"block":"powah:uraninite_ore","count":138,"nearest":[{"distance":9.948…,"pos":[-1,17,7]},…]}
+  first natural ore at: -1,17,7
+  ctl block(-1,17,7) = powah:uraninite_ore
+  natural counts over x/z -32..47: regular stone=55 deepslate=190 (band 300..600)
+  poor total=551 (band 500..1000), dense total=26 (band 100..225)
+  stone cube vein: stone-form=9 deepslate-form=0
+  air cube vein: 0
+  tag #c:ores/uraninite_regular on a regular ore -> {"chat":["Test passed"],"ok":true}
+  {"scenario":"loot","block":"minecraft:air","drops":{"powah:uraninite_raw":1}}
+  {"scenario":"loot","block":"minecraft:air","drops":{"powah:uraninite_raw":2}}
+  {"scenario":"loot","block":"minecraft:air","drops":{"powah:uraninite_raw":4}}
+  {"scenario":"loot","block":"minecraft:air","drops":{"powah:uraninite_raw":2}}
+  minecraft:furnace output: … [{count: 1, Slot: 2b, id: "powah:uraninite"}]
+  minecraft:blast_furnace output: … [{count: 1, Slot: 2b, id: "powah:uraninite"}]
+  orb: Energizing Orb at 48,100,60: 0/50000 FE (recipe powah:uraninite x5, inputs 1, t=1428)
+  orb output slot: {"count":5,"item":"powah:uraninite"}
+  rod after: Energizing Rod at 48,101,60: 150000/20000000 FE (200000 FE/t a side, orb 48,100,60, t=1448)
+```
+
+Every number is parsed: the natural ore's position and id come from
+`find-block` + `ctl block` before any destructive count; the per-grade
+counts are the server's own fill replies summed over the stated volume; the
+same seed unmodded reads 0 by the same two reads; the loot drops are the
+`ctl break` scenario JSON per grade; the furnace outputs are the block
+entity's own `Items` list (`Slot: 2b`); the orb's output slot and the rod's
+exact 50,000 fall are the slice-5 reads.
+
+### Coverage (parity rule, the families this slice touches)
+
+| Family (from the jar) | Status |
+|---|---|
+| the six ore blocks + items (`uraninite_ore{,_poor,_dense}` × stone/deepslate) | **tested** — all six give-able, all six mined in survival (four in the loot leg's parsed drops, the deepslate poor/dense sharing their grade's table shape); the regular stone ore is read out of generated terrain |
+| configured features (3, `minecraft:ore` 26.3 shape) | **tested** — `/place feature` writes the stone form (9) and no deepslate form in stone; natural generation writes both forms by height |
+| placed features (3: count/in_square/height_range/biome) | **tested** — natural counts per grade over the stated volume at the stated seed; poor's band (y to 64) and dense's (y to 0) both read > 0 |
+| biome modifiers (3, `neoforge:add_features` overworld underground_ores) | **tested** — the differential is the same-seed unmodded control (0 everywhere) plus the modded counts; no per-biome subset is asserted (the modifier targets `#minecraft:is_overworld`, carried byte-for-byte) |
+| loot tables (6) | **tested** — silk-touch alternative is validated by `check`/dialect only; the non-silk counts (1/2/4) are asserted in game per grade |
+| `powah:uraninite_raw` item + `c:raw_materials/uraninite` | **tested** — mined drops, smelt input, orb input candidate |
+| smelting + blasting recipes (raw → uraninite) | **tested** — furnace and blast furnace outputs read `Slot: 2b, id: "powah:uraninite"` from the block entity's own Items |
+| energizing rows (ore ×3 grades, raw) | **tested** — the regular row in game (1 ore block → 5 uraninite, rod −50,000 exactly); all four rows unit-pinned (counts, energies, tag members) |
+| `c:ores/uraninite*` + `c:ores_in_ground/*` tags (block + item) | **tested in game** (regular tag via `execute if block`); the rest are carried byte-for-byte and validated by `check` |
+| mineable/pickaxe + needs_iron_tool membership | **tested** — the loot leg's iron pickaxe is the correct tool the tags declare (a bare hand would drop nothing) |
+| `powah:uraninite_block` + its 2 crafting recipes | **not ported** — a storage block outside this slice's ore scope (deviation 1) |
+| the `uraninite_from_uranium` energizing row | **not carried** — its `c:ingots/uranium` tag is empty in this world (the jar conditions the recipe on exactly that) |
+| dry-ice worldgen | `not ported` — the same feature shape, a different family (recorded since slice 22) |
+| reactors | **not ported** — see `## Next slice`; their fuel (`powah:uraninite`) now has a survival source chain (ore → raw → smelt/energize) |
+
+### Deviations this slice records
+
+1. **Six ore blocks, not the brief's two.** The jar's poor and dense grades
+   have their own features, modifiers, loot counts and energizing rows; the
+   regular-only slice the brief described would have left those features
+   uncarried or dangling. All six are carried; every other part of the
+   brief (loot, features, modifiers, seed proof) is as written.
+2. **The loot tables are authored, not carried.** The carry's tables are
+   still 1.21.1-shaped (bare-string condition, `bonus_rolls`, float rolls —
+   18 dialect offenders measured on this slice's first package). The
+   generated form is this package's own shipped loot shape with the jar's
+   alternatives, counts and modifiers.
+3. **No creative-tab membership for the ores or the two items.** The jar's
+   Powah tab is code; no ore's membership is readable from the artefact
+   (oritech 0.2.22's deviation). They are gotten by worldgen (and `/give`
+   in the harness), like vanilla's ores.
+4. **`needs_iron_tool` spells the jar's `#c:ores/uraninite` out.** Upstream's
+   file is only that tag reference; the membership is written directly, as
+   slice 6 did for its tiers.
+5. **The energizing rows' ingredients are the grade's two ore blocks** (the
+   slice-5 tag-to-members precedent, applied to this port's own blocks
+   rather than vanilla ids). A foreign uraninite ore from another mod
+   would not match; in this world there is none.
+
+**Upstream defects fixed: none.** The grade sizes, counts, heights, loot
+counts and energizing rows are internally consistent across the jar's
+feature, loot and recipe files and `Blcks`/`Itms`. The only first-package
+defects were this port's carry shapes (deviation 2) and harness reads
+(below), not the mod's.
+
+### Harness findings this slice measured (for the next port)
+
+1. **`ctl find-block` answers `{"block":…, "count":N, "nearest":[{distance, pos:[x,y,z]}, …]}`**
+   over loaded chunks — the readback route for generated terrain: parse
+   `.nearest[0].pos`, then `ctl block` at it. It searches around the player,
+   so stand inside the volume first.
+2. **A vanilla furnace's `Items` list holds only non-empty slots** (`Slot:`
+   byte tags each entry): `Items[2]` need not exist. Poll the whole list
+   for `Slot: 2b, id: "…"` instead. The fuel stack is consumed at ignition,
+   so a slot-1 dump right after insertion showing only the input is the
+   furnace working, not a failed insert (both `item replace` commands
+   answered success here).
+3. **The stance matters underground-adjacent**: at the spawn hillside the
+   natural terrain puts a stone at eye level between player and block
+   (`no face of block … is visible from here: minecraft:stone at [0, 101, 57]
+   is in the way`). Clear a 1×3×5 air pocket at the stance before breaking.
+4. **Same-seed generation is deterministic here**: three launches at seed
+   20261211 read identical counts (55/190 regular). The tour + forceload
+   makes the volume generate before counting; the fill counts are
+   server-side, so the client-view lag oritech measured for `/place
+   feature` writes does not affect them, and the `ctl block` readback of a
+   generated (not placed) ore agrees with the server.
+5. `build-slot.sh e2e` on this leg printed a trailing wrapper syntax error
+   (`line 791: syntax error near unexpected token ';;'`) **after** the
+   release on one probe run while the log's own verdict was `EXIT:0`; the
+   following full runs exited cleanly. Recorded because a slot exit that
+   disagrees with the log's last `EXIT:` line should be re-read, not
+   trusted either way.
+
+Version: **0.2.24 → 0.2.25**. The published `[[versions]]` record keeps
+0.2.24 and gains 0.2.25 at publish time — this port does not touch the
+registry entry. Title: `Update powah 0.2.25` (the entry is ours on `main`;
+0.2.24 is staged on PR #1850).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the **reactors** — the last `machines` family behind the blockers
+this slice removed. Gap lines: slice 24's coverage row ("reactors — not
+ported; their fuel (`powah:uraninite`) now has a survival source chain") and
+every earlier row's `blocked(uraninite-worldgen)`, refreshed above: the ore
+surface exists *and* generates, so the block is gone. **First gate:** re-derive
+the reactor ladder from the jar (the seven `reactor_*` tiers in
+`block/reactor/`, the fuel/coolant rules in `ReactorTile.java`, the
+`reactorProduction` row at `FINDINGS.md:34` — 250…500,000) and stop with
+`blocked(<symbol>)` if a rule has no home at this pin (a coolant tank would
+reuse slice 22's `block_fluids` surface; a per-fluid map would follow slice
+23's table precedent). **Why it fits `machines`:** a block entity with a
+declared energy buffer, a fuel slot and a tick burning `powah:uraninite` —
+the shape slices 1, 22 and 23 already run; no renderer, GUI or new hook
+family expected. **In-game assertion:** place the starter reactor, insert one
+`powah:uraninite` gained from a mined natural ore (or the orb), and read
+`/powah info`'s FE rising at exactly the jar's starter production rate over
+the replies' own `t=` clocks, with an empty reactor beside it reading 0;
+`SELFTEST=reactor` must invert the made-FE half and end `EXIT:1`. The
+`powah:uraninite_block` storage block (9↔1) is the natural companion carry if
+the reactor recipes name it. The GUIs, client renderers, particles, the Lens
+of Ender and dry-ice worldgen remain outside this order.
+

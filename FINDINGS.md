@@ -424,3 +424,53 @@ Same clone, tag `v6.2.10` (commit `a5a8f25`). Files read:
 Both maps are finite single-/two-entry tables over vanilla ids, so all of it carries
 as the pure rule's tables (the slice-22 precedent): gate verdict **carryable**, no
 `blocked(thermo-data-maps)`.
+
+## Slice 24 — the uraninite ores (worldgen data), read 2026-12-11
+
+From the jar (`Powah-6.2.10.jar`) and upstream tag `v6.2.10` (`a5a8f25`):
+
+- Six ore blocks, three grades × two hosts (`block/Blcks.java:64-75`):
+  stone-host `Properties.rock(h, 8.0)` — poor `uraninite_ore_poor` 3.0, regular
+  `uraninite_ore` 3.2, dense `uraninite_ore_dense` 4.0; deepslate-host
+  `Properties.deepslate()` 4.5/3.0 for all three grades. All
+  `requiresCorrectToolForDrops`, all `DropExperienceBlock(ConstantInt.of(0))`.
+  `Properties` is `lib/block/Properties.java` (rock: STONE map colour/sound,
+  BASEDRUM; deepslate: DEEPSLATE map colour/sound).
+- Configured features (`worldgen/configured_feature/*.json`, all
+  `minecraft:ore`, discard 0.0): poor size 5, regular size 4, dense size 3;
+  targets `minecraft:stone_ore_replaceables` → the stone block,
+  `minecraft:deepslate_ore_replaceables` → the deepslate block.
+- Placed features: poor count 8, uniform above_bottom 0 .. absolute 64;
+  regular count 6, above_bottom 0 .. absolute 20; dense count 3,
+  above_bottom 0 .. absolute 0. All `count → in_square → height_range →
+  biome`.
+- Biome modifiers (`neoforge/biome_modifier/*.json`): all three grades
+  `neoforge:add_features`, biomes `#minecraft:is_overworld`, step
+  `underground_ores`.
+- Loot (`loot_table/blocks/*uraninite_ore*.json`): silk-touch alternative
+  drops the ore block; otherwise `powah:uraninite_raw` at set_count
+  1 (poor) / 2 (regular) / 4 (dense) with fortune `ore_drops` and
+  explosion decay.
+- Tags: jar `minecraft:mineable/pickaxe` lists all six ores (+ the storage
+  block); `minecraft:needs_iron_tool` is `#c:ores/uraninite`; `c:ores/
+  uraninite{,_regular,_poor,_dense}`, `c:ores_in_ground/{stone,deepslate}`
+  (block + item) and `c:raw_materials/uraninite` (the raw item).
+- Items (`item/Itms.java:74-77`): `powah:uraninite_raw` and `powah:uraninite`
+  are plain `UraniniteItem`s (default 64 stack). Smelting/blasting
+  (`recipe/smelting/uraninite_from_raw{,_blasting}.json`): raw → uraninite,
+  200/100 ticks, 0.7 XP. Energizing (`recipe/energizing/uraninite_from_*.json`):
+  poor ore → 3 @ 25,000 FE; regular ore → 5 @ 50,000; dense ore → 10 @ 100,000;
+  raw → 2 @ 2,000; uranium ingot → 1 @ 30,000 (conditioned on
+  `c:ingots/uranium` non-empty upstream — empty in this world, so that row is
+  not carried).
+- Not in this slice: `powah:uraninite_block` (`Blcks.java:63`, metal 2.0/20.0,
+  9↔1 with uraninite) and the dry-ice worldgen pair.
+
+Gate verdict at pin 11cd443 (measured before coding): **carryable as data** —
+configured features load from the 26.3 `worldgen/feature/` path in the
+no-`config`-wrapper shape, placed features and `neoforge:add_features`
+biome modifiers apply to vanilla biomes, and `minecraft:ore` decodes (pin
+tests `configured_features_load_from_the_26_3_path`,
+`biome_modifiers_place_mod_features_in_vanilla_biomes`,
+`content_root_generates_a_biome_modifier_ore`; oritech 0.2.22 in-game
+precedent). No `blocked(uraninite-worldgen)` remains for the ore data.

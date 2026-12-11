@@ -78,6 +78,12 @@
     "powah:thermo_generator_niotic",
     "powah:thermo_generator_spirited",
     "powah:thermo_generator_nitro",
-    "powah:thermoelectric_plate"
+    "powah:thermoelectric_plate",
+    "powah:uraninite_ore_poor",
+    "powah:deepslate_uraninite_ore_poor",
+    "powah:uraninite_ore",
+    "powah:deepslate_uraninite_ore",
+    "powah:uraninite_ore_dense",
+    "powah:deepslate_uraninite_ore_dense"
   ]
 }

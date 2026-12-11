@@ -5,7 +5,7 @@
 # until the maintainer approves publishing (ARCHITECTURE.md §8).
 id = "powah"
 name = "Powah"
-version = "0.2.24"
+version = "0.2.25"
 description = """A port of Powah! (Rearchitected) for Horizon, slice 1: the starter tier of the energy
 chain. The Furnator burns a furnace fuel into carbon and makes 20 FE/t into a 20,000 FE buffer
 (one coal is 48,000 FE); the Energy Cell is a 1,000,000 FE capacitor that takes and gives 1,000
@@ -120,7 +120,12 @@ face. Every tick whose lava buffer is empty the magmator drains 100 mB of lava i
 at the jar's fuel-map rate, so a bucket is 100,000 FE) and produces its tier's generation a tick
 while the buffer lasts, charging its one item slot and giving FE on every face. A broken
 magmator's item carries its buffer and its tank.
-Not yet ported: the thermo generators, the reactors, the Lens of Ender, the
+Slice 24 carries the uraninite ores as worldgen data: the poor, regular and dense
+grades in stone and deepslate hosts (six blocks), their loot (1/2/4 raw uraninite),
+their configured and placed features and their biome modifiers, so raw uraninite
+generates in fresh overworld terrain; smelting or energizing raw uraninite (or an
+ore block in the orb) makes uraninite itself.
+Not yet ported: the reactors, the Lens of Ender, the
 dimensional binding card and the GUIs."""
 authors = ["owmii", "Technici4n", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins,
