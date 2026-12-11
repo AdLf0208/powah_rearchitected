@@ -253,7 +253,7 @@ export LC_ALL=C
 
 CLONE=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
 PORT=$CLONE/ports/powah
-CTL=${CTL:-$CLONE/ports/_shared/bin/horizon-1d63e0a5/horizon-ctl}   # pin-matched shared ctl
+CTL=${CTL:-$CLONE/ports/_shared/bin/horizon-11cd443/horizon-ctl}   # pin-matched shared ctl
 GAME=${GAME:-}                       # a launcher build carrying this package
 CONTROL_GAME=${CONTROL_GAME:-}       # a launcher build without it, for the control leg
 HMOD=${HMOD:-$PORT/powah.hmod}       # the delivered package this run is about

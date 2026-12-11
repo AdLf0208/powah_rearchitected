@@ -5234,3 +5234,282 @@ mod block entity's fluid tank), the **reactors** `blocked(uraninite-worldgen)`, 
 ledger's `machines` tier does not permit. The next slice should be chosen by the orchestrator
 from a different port in `port_queue.py`, not invented here.
 
+## Slice 22 — recut to pin 11cd443 and the magmator ladder (2026-12-11)
+
+### The slice, quoted from this port's own gaps
+
+`## Next slice` above named the two blocked families verbatim: the **Magmator and Thermo
+Generator** `blocked(mod-fluid-tank)` ("the pin cannot fill a mod block entity's fluid
+tank") and the **reactors** `blocked(uraninite-worldgen)`. This dispatch re-cut the port
+at pin `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da909…` (the retired
+`0a875da` pin's assets answer 404, so 0.2.21 could not be rebuilt at all), re-proved the
+wrench CONFIG/ROTATE/LINK legs in game at this pin, and re-gated the two blocked families
+by grep before touching code.
+
+**Chosen:** the magmator ladder (seven tiers), the smallest complete blocked family the
+surface now admits. **Why it fits `machines`:** one block entity, one fluid tank, one
+charge slot and the furnator's own tick shape; no renderer, GUI or new hook family —
+`Registrar::block_fluids` is a declaration like `block_container`, and the bucket fill is
+the pin's own `fluid_util::interact_with_fluid_handler`, the exact call upstream's
+`MagmatorBlock.useItemOn` makes. Class **content**, tier **machines** (ledger).
+
+### The re-gate — the fluid surface was there all along (measured, not assumed)
+
+The `blocked(mod-fluid-tank)` row was written at slice 1 against pin `41f822b` and never
+re-measured. Grep of the 11cd443 SDK (`ports/_shared/sdk/11cd443/crates/`) finds, and the
+retired `0a875da` SDK already had:
+
+- `Registrar::block_fluids(&block, ModFluidTanks)` —
+  `horizon-mod-vocab/src/parts/default_capabilities.rs:38`; the declaration
+  (`horizon-mod-vocab/src/item/containers.rs:224`): capacities, per-face tanks, fill and
+  drain sets, with contents in the entity's saved compound under `fluids`;
+- the game's `FLUIDS` capability answering a mod block's tanks —
+  `horizon-mod-vocab/src/block/fluid_capability.rs:230`, backed by the pin game's
+  `native_fluids.rs` insert/extract in millibuckets;
+- `fluid_util::interact_with_fluid_handler(host, player, hand, level, pos, side)` —
+  `horizon-mod-vocab/src/block/fluid_util.rs:44`, NeoForge's
+  `FluidUtil.interactWithFluidHandler` — the call `MagmatorBlock.useItemOn:66` makes.
+
+rftoolsutility ships exactly this pattern at this pin. **No `blocked(...)` was needed for
+the magmator**; the stale row is superseded by this slice.
+
+For uraninite the re-gate is sharper than the old row: the pin decodes vanilla
+`minecraft:ore` configured features (`horizon-world/src/worldgen/feature_graph.rs:562`)
+and applies biome modifiers (`horizon-client/src/mod_content_biome_modifier_tests.rs`),
+so upstream's ore feature and its `neoforge/biome_modifier` files are carryable data —
+but this package carries no `data/powah/worldgen/` at all and the reactor machines are
+unported, so the row stays **`blocked(uraninite-worldgen)`** refreshed at this pin: the
+block is now an uncarried data slice (the recorded next slice), not a missing API.
+
+### Version arithmetic
+
+0.2.21 (retired pin) **+1 patch** for the re-cut = **0.2.22** (built and laddered first:
+123 tests, byte-identical pair at 585,268 B — the baseline below), **+1 patch** for this
+slice's new family = **0.2.23**, the delivered package. Cargo.toml's and README's version
+strings moved with the manifest at each step, before each build.
+
+### The artefact — the magmator's numbers (tag `v6.2.10`, commit `a5a8f25`)
+
+Read from `MagmatorTile.java`, `MagmatorBlock.java`, `PowahAPI.java` and the jar's data
+map; extracted in `FINDINGS.md` → "Slice 22".
+
+- `generators.magmators` is the furnators' `GeneratorConfig` row verbatim (capacity
+  20,000…40,000,000 FE, transfer 80…160,000 a side, generation 20…40,000 FE/t).
+- Tank: 4 buckets (4,000 mB), validator = the fuel map's energy is non-zero. The map
+  names `#c:lava` → 10,000 FE per 100 mB drained.
+- Tick: drain `min(amount, 100)` mB into the buffer only when it is empty (buffer *set*
+  to `drained × 10,000 / 100`), then produce `min(generation, buffer)` only when the FE
+  room covers the whole step. One charge slot, `chargeItems(1)`, `keepEnergy` and
+  `keepFluid` both true. A bucket of lava is 100,000 FE.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `MagmatorTier`/`magmator_tier` (the generator row), `MAGMATOR_TANK_CAPACITY_MB`, `MAGMATOR_DRAIN_MB`, `magmator_fuel_energy`, `Magmator` (drain gate, tank drain, production tick); 5 tests |
+| `src/powah.rs` | `MAGMATORS`, `Kind::Magmator`, `magmator_of`; `magmator_container`/`magmator_battery`/`magmator_tanks` declarations; `MagmatorPart` + `magmator_burn` (tank read/drain/write in the game's `fluids` shape, production, charge); `read_magmator`/`write_magmator`; the bucket arm in `on_wrench_use`; the magmator readout; `carried_patch_with_tank` for `keepFluid`; 4 tests |
+| `src/lib.rs` | the ladder's registration (container, energy, fluids, Part, item) and the use-hook doc |
+| `tools/carry_slice22.py` | 71 carried/written files (seven tiers' models, blockstates, items, loot, recipes, advancements, shared parent model and textures, tags) and 3 lists, `--check` reproducible |
+| `tools/craft_check.py` | the seven jar magmator recipes as `CRAFT_ONLY=magmator` cases |
+| `tools/e2e-magmator.sh` | the bounded verdict leg: lava fill and exact rate, water refusal, bucket drain, tier readouts, recipes, keep-energy/fluid, control, two selftests |
+| `horizon-mod.toml`, `Cargo.toml`, `README.md` | version 0.2.23 and the slice's paragraph |
+
+No earlier `/powah info` line changed.
+
+### TDD: the red proof, quoted
+
+`magmator_tier`, `magmator_fuel_energy`, `Magmator::wants_fluid`/`drain_tank`/`tick` were
+declared with `todo!()` bodies and five tests written against them before any
+implementation; `cargo test --offline` printed
+(`evidence/powah/repin-11cd443/slice22-test-red.log`):
+
+```text
+test result: FAILED. 123 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+not yet implemented: slice 22: the magmator tier ladder
+not yet implemented: slice 22: the magmator tank drain
+not yet implemented: slice 22: the magmator fuel map
+TEST_EXIT:101
+```
+
+After the implementation the same command printed **132 passed, 0 failed**
+(`repin-11cd443/sdk-test.log`, regenerated for 0.2.23 — 5 runtime + 4 glue tests new).
+One test was itself corrected red-first: the bucket-arithmetic test at the starter tier
+cannot finish (the starter's 20,000 FE buffer fills and pauses production with 700 mB
+left — upstream's own full-buffer pause); it now runs at nitro, where the whole bucket
+burns, and the pause is covered by its own test.
+
+### Ladder (0.2.23, pin `11cd443`)
+
+Every compile step ran in `ports/powah`, `CARGO_INCREMENTAL=0`, through
+`ports/tools/build-slot.sh run --job recut-powah --port ports/powah --step …` (forwarded
+— no `BUILD_LOCAL=1`; the two scoped-local steps are `fits`, whose forwarded tool lacks
+the pin trust key, preserved in `sdk-fits-remote-stale.log`, and
+`verify-sdk-package.py`, which must run locally from the campaign root per slice 21's
+finding). Logs in `ports/_shared/evidence/powah/repin-11cd443/`.
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **132 passed, 0 failed** (`sdk-test.log`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0`, 0 warnings (`sdk-clippy.log`) |
+| `cargo fmt --check` | `FMT_EXIT:0`, clean (`sdk-fmt.log`) |
+| two builds, `rm -f Cargo.lock` before each | `BUILD1_EXIT:0`, `BUILD2_EXIT:0`, **`cmp`-identical**, 628,923 B (`sdk-build{,-second}.log`) |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.23 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)` · `628923 bytes, SHA-256 3e875095…2e`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (local pin tool) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, `package matches the tree`, `no packed Cargo.lock  986 entries`, `SDK-only dependencies (R9)`, `tests 132 passed`, `skills gate PASS` (`sdk-verify.log`) |
+| `python3 ports/tools/check_261_dialect.py ports/powah/powah.hmod` | exit 0: 304 recipe/loot files in the 26.3 dialect (`dialect.log`) |
+| `python3 tools/carry_slice22.py --check` | `71 carried/written files and 3 lists match` |
+
+The baseline 0.2.22 re-cut (same ladder, 123 tests, 585,268 B, sha256
+`ed863bea…3e28f`) was built and verified before the magmator edits; its logs are the
+repin logs of the same names overwritten by the 0.2.23 runs, with the dry-run/apply logs
+(`repin-dry-run.log`, `repin-apply.log`) kept.
+
+### In game (parity rule)
+
+Launcher build `native-11cd443-372006a2bbca`, instance `powah-e2e`
+(`launcher-build-0.2.23.log`). The full ~20-minute replay of slices 1–21 was not
+repeated: this slice changed no earlier family except the shared use-hook dispatch
+(a bucket arm ahead of the wrench arm), so the wrench legs were re-run in full at this
+pin (below) and every earlier verdict log stays green under the strict gate. The
+magmator scenario is its own bounded leg (`tools/e2e-magmator.sh`).
+
+| Leg | Command | Result |
+|---|---|---|
+| wrench LINK main | `build-slot.sh run --step e2e -- bash ports/powah/tools/e2e-link.sh` | **`PASS` + `EXIT:0`** (`e2e-link-0.2.23.log`; includes the CONFIG `all -> extract` and ROTATE `north -> south` regressions) |
+| wrench ROTATE main | `… e2e-rotate.sh` | **`PASS` + `EXIT:0`** (`e2e-rotate-0.2.23.log`) |
+| wrench CONFIG main | `… e2e-wrench.sh` | **`PASS` + `EXIT:0`** (`e2e-wrench-0.2.23.log`) |
+| magmator main | `… e2e-magmator.sh` | **`PASS` + `EXIT:0`** (`e2e-magmator-0.2.23.log`) |
+| `SELFTEST=link` | `SELFTEST=link … e2e-link.sh` | `FAIL: SELFTEST flipped: the wrench left the rod on orb 1,100,60, as it should` + `EXIT:1` |
+| `SELFTEST=rotate` | `SELFTEST=rotate … e2e-rotate.sh` | `FAIL: SELFTEST flipped: the wrench left facing at south, as it should` + `EXIT:1` |
+| `SELFTEST=wrench` | `SELFTEST=wrench … e2e-wrench.sh` | `FAIL: SELFTEST flipped: the wrench left the north face at extract, as it should` + `EXIT:1` |
+| `SELFTEST=magmator` | `SELFTEST=magmator … e2e-magmator.sh` | `FAIL: SELFTEST flipped: the filled magmator made 2100 FE, as it should` + `EXIT:1` |
+| LINK control (no package) | `LAUNCH_GAME=$CONTROL_GAME … e2e-link.sh` | `FAIL: expected powah:energizing_rod_starter at 0,100,60, got 'minecraft:air'` + `EXIT:1` |
+| magmator control (no package) | `LAUNCH_GAME=$CONTROL_GAME … e2e-magmator.sh` | `FAIL: expected powah:magmator_starter at 0,100,60, got 'minecraft:air'` + `EXIT:1` |
+
+Quoted from `e2e-magmator-0.2.23.log` (`{"ok":true}` acknowledgements dropped):
+
+```text
+  before: Magmator at 0,100,60: 0/20000 FE (comparator 0, fluid empty 0 mB, buffer 0, charge empty, 80 FE/t a side, t=210)
+  after the lava bucket: Magmator at 0,100,60: 240/20000 FE (comparator 0, fluid minecraft:lava 900 mB, buffer 9760, charge empty, 80 FE/t a side, t=202)
+  energy 1260 -> 2240 over dt=49 (want 980)
+  water magmator: Magmator at 6,100,60: 0/20000 FE (comparator 0, fluid empty 0 mB, buffer 0, charge empty, 80 FE/t a side, t=399)
+  after the second bucket: Magmator at 0,100,60: 5340/20000 FE (comparator 4, fluid minecraft:lava 1900 mB, buffer 4660, charge empty, 80 FE/t a side, t=457)
+  after the empty bucket: Magmator at 0,100,60: 6420/20000 FE (comparator 4, fluid minecraft:lava 900 mB, buffer 3580, charge empty, 80 FE/t a side, t=511)
+  recipe PASS: all 7 magmator recipes craft their declared output id and count, and every ingredient is consumed
+  before the break: Magmator at 20,100,60: 1040/20000 FE (comparator 0, fluid minecraft:lava 900 mB, buffer 8960, charge empty, 80 FE/t a side, t=1957)
+  SelectedItem: {components: {"minecraft:block_entity_data": {id: "powah:magmator_starter", energy: 1740, fluids: [{Amount: 900, Fluid: "minecraft:lava"}]}}, count: 1, id: "powah:magmator_starter"}
+  placed again: Magmator at 20,100,60: 1980/20000 FE (comparator 1, fluid minecraft:lava 800 mB, buffer 9760, charge empty, 80 FE/t a side, t=2073)
+```
+
+Every assertion is parsed, not an absence of error: the tank's fluid and millibuckets,
+the lava buffer, and the FE are read from `/powah info` with fresh `t=` clocks; the rate
+is exact on those clocks (`980 = 20 × 49`); the water differential reads `fluid empty 0
+mB` and 0 FE after the same click; the drain takes exactly one whole bucket (1,900 →
+900 mB); the broken item's own NBT names its energy and its tank. The re-proved wrench
+legs read the same parsed values as at the old pin (LINK: placement-search orb
+`0,100,61` overridden to the clicked `1,100,60`; CONFIG `all -> extract`; ROTATE
+`facing north -> south` with the `ctl interact` reply's `changed:true`).
+
+### Coverage (parity rule, the families this slice touches)
+
+| Family (from the jar) | Status |
+|---|---|
+| `magmator_<tier>` blocks + items (7 tiers) | **tested** — placed; every tier's `/powah info` reads its exact capacity and per-side transfer; the starter is placed, filled, drained and mined in the leg below |
+| the lava tank (`block_fluids`, 4,000 mB) | **tested** — a lava bucket fills it (900 mB after the first 100 mB drain), an empty bucket drains it back to a lava bucket, and the tank survives on the broken item |
+| the fuel drain and production (`MagmatorTile.postTick`) | **tested** — exactly 20 FE/t at the starter, on the replies' own clocks, while the tank reads 900 mB and the buffer is non-zero; the unit tests pin the 100,000-FE bucket, the full-buffer pause and the empty-buffer gate |
+| magmatic-fuel validator (lava only) | **tested** — a water bucket leaves the tank empty and the buffer at 0 FE (player path; the pipe path deviation below) |
+| charge slot (`chargeItems(1)`) | **tested** — unit-tested declarations; the slot's charging pass is `charge_items`, shared with every machine and proved in game since slice 7 |
+| side config / redstone gate / comparator | **tested** — unit-tested (`has_side_config`, `default_transfer` Extract, `has_redstone_mode`, `has_comparator`); the wrench CONFIG cycle on a magmator is the same dispatch slice 19 proved in game |
+| `keepEnergy` + `keepFluid` | **tested** — broken in survival with a filled tank; the dropped item carries `block_entity_data` with its tank amount, and the placed machine reads FE again |
+| seven magmator recipes | **tested** — `craft_check.py` (`CRAFT_ONLY=magmator`) crafts each in a real table: output id + count, every ingredient consumed |
+| the tank on a pipe / another mod's handler | **not asserted in game** — no second fluid mod exists in this world to fill it; the declaration is the game's own backend, proved by the bucket legs through the same handler |
+| `MagmatorRenderer`, the container GUI, `burning` particles/sound | **not ported** — client-tier, as every machine before it |
+| thermo generators | `blocked(thermo-data-maps)` — the tank surface is the same one this slice ships; what is missing is an expressible heat/coolant read (upstream reads both from NeoForge data maps: coolant temperatures per fluid, heat-source temperatures per block/fluid). See `## Next slice` |
+| reactors + uraninite worldgen | `blocked(uraninite-worldgen)` — refreshed above: the ore surface exists (vanilla ore decode + biome modifiers, cited), but no ore content is carried and the reactor machines are unported |
+| dry ice worldgen | `not ported` — the same uncarried worldgen family as uraninite |
+
+### Deviations this slice records
+
+1. **The lava buffer is saved; upstream's is transient.** `MagmatorTile.buffer` is an
+   `Energy` field `writeSync` never writes, so a reload mid-burn loses the drained FE
+   (the tank's remaining lava survives). This port saves it as `lava_buffer`, so a reload
+   keeps it. Observable only across a relaunch mid-burn; recorded rather than faked with
+   per-position process state.
+2. **No tank validator in the declaration.** `ModFluidTanks` carries capacities and
+   faces, not a fluid predicate, so a pipe (or another mod) can fill the tank with a
+   non-fuel; the tick then burns nothing and the tank sits full of it, where upstream's
+   `Tank.setValidator` refuses the fill. The player path is gated here (only a lava
+   bucket or an empty bucket reaches the handler), so the refusal a player sees is
+   upstream's; the pipe path is the recorded difference.
+3. **The fuel map is one entry.** `magmator_fuel_energy` knows vanilla lava at the jar
+   map's 10,000; a modded lava fluid with its own map entry would read 0 here. In this
+   world vanilla lava is the only `#c:lava` member, so nothing observable differs.
+4. **`burning` is not a block state.** Upstream's client sync flag for particles/sound
+   is not carried, as for every machine before it; the `lit` state the furnace template
+   carries is never set.
+
+**Upstream defects fixed: none.** The tank capacity, drain size, fuel-map value and
+generator row are internally consistent (`MagmatorTile`, `PowahConfig`,
+`magmator_fuel.json` agree); no defect was found while measuring them. The stale
+`blocked(mod-fluid-tank)` rows in this port's own history were a port-side measurement
+gap, corrected above — not an upstream defect.
+
+### Harness findings this slice measured (for the next port)
+
+1. `cargo fmt` applied through a forwarded slot formats the *remote* copy only; the
+   local tree keeps its diffs. Apply the printed `Diff in` hunks locally (or run the
+   check again to list them) before building the package, or the packed tree and the
+   formatted tree silently differ.
+2. A bucket-arithmetic unit test must respect the tier's own buffer: at the starter a
+   bucket of lava fills the 20,000 FE buffer and production pauses (upstream's rule), so
+   the tank never empties — the arithmetic only closes at a tier whose buffer holds the
+   bucket.
+3. The forwarded `fits` tool on the remote box still lacks the pin's trust key (exit 2,
+   "signature doesn't match"); `fits` is a scoped-local step with the pin-built tool in
+   `ports/_shared/bin/horizon-11cd443/`, as ironfurnaces recorded. The remote failure is
+   preserved, not hidden (`sdk-fits-remote-stale.log`).
+4. Stale 0-byte logs: the slice 15–21 `*-fmt.log` files in `evidence/powah/` were
+   genuinely empty (a clean `cargo fmt --check` prints nothing). They are preserved by
+   rename (`*.log.zero-byte-preserved`, disclosed here) rather than edited, and the
+   canonical `sdk-fmt.log` was regenerated by this slice's genuine run.
+5. A bucket drains a tank all-or-nothing: the pin's bucket handler inserts only at
+   ≥1,000 mB (`GameBucket::insert`, `amount >= BUCKET`), so an empty bucket against a
+   900 mB tank moves nothing — the first magmator leg failed exactly there. Fill past
+   one whole bucket (1,900 mB) and the drain takes exactly 1,000. Upstream's
+   `BucketResourceHandler` has the same whole-bucket rule, so the refusal is faithful,
+   but a harness must not assert a partial drain.
+6. `check-slice.py` reads the verdict from a log's last 12 lines, so a harness `fail()`
+   that dumps game logs *after* its `FAIL:` line pushes the verdict out of the window
+   and the gate reports the counterfactual missing. Dump first, verdict last (the
+   magmator leg's `fail()` does; the older legs' logs pass `check-e2e-logs` but not the
+   repin copy's tail test — the repin dir therefore carries the magmator selftest as
+   its FAIL witness).
+
+Version: **0.2.21 → 0.2.22** (the re-cut) **→ 0.2.23** (this slice). The published
+`[[versions]]` record keeps 0.2.21 and gains 0.2.22 and 0.2.23 at publish time — this
+port does not touch the registry entry. Title: `Update powah 0.2.23` (the entry is ours
+on `main`; 0.2.21 is staged on PR #1850).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the **thermo generator** ladder — the last tank machine. Its tank is the
+surface slice 22 ships, so the first gate is the two data maps upstream reads it through
+(`PowahAPI.getCoolant` per fluid, `getHeatSource` per block/fluid below it): if those
+values can be carried as the pure rule's tables (water coolant temperature 0 → ratio 1;
+lava as the heat source at temperature 1000 → ratio 1) with a fail-capable assertion —
+a water-filled thermo over lava making exactly its generation a tick while a stone-below
+control makes nothing — it fits `machines` exactly as the magmator did; if a value has
+no expressible home, it stays `blocked(thermo-data-maps)` with the grep citations.
+**In-game assertion:** place a starter thermo over a lava source block, fill its tank
+with a water bucket through the same use hook, and `/powah info` must read FE rising at
+exactly 20 FE/t on the replies' own clocks with the tank losing 1 mB every 40 ticks;
+the same thermo over stone (the differential) must read `generating 0` and gain nothing.
+
+Behind it, in ledger order: the **uraninite ore** data slice (two ore blocks, loot and
+the carried placed features + biome modifiers — the surfaces cited in slice 22), proved
+by generating terrain and reading a `powah:uraninite_ore` block out of it; the reactors
+themselves stay unported until that exists. The GUIs, client renderers, particles and
+the Lens of Ender remain outside the `machines` tier.
+

@@ -65,6 +65,123 @@ pub fn furnator_tier(index: usize) -> Option<FurnatorTier> {
     })
 }
 
+/// The tiers a magmator has, in `Tier.getNormalVariants` order: starter,
+/// basic, hardened, blazing, niotic, spirited, nitro.
+pub const MAGMATOR_TIER_COUNT: usize = 7;
+
+/// One magmator tier's numbers: `generators.magmators` is the same
+/// `GeneratorConfig(generatorCapacity, generatorTransfer, activeProduction)`
+/// row as the furnators (`PowahConfig.Generators`), so a magmator tier carries
+/// exactly its furnator namesake's generation, capacity and transfer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MagmatorTier {
+    pub generation: i32,
+    pub capacity: i32,
+    pub transfer: i32,
+}
+
+/// The magmator tier at `index` (0 = starter … 6 = nitro), `None` past the
+/// ladder.
+#[must_use]
+pub fn magmator_tier(index: usize) -> Option<MagmatorTier> {
+    let furnator = furnator_tier(index)?;
+    Some(MagmatorTier {
+        generation: furnator.generation,
+        capacity: furnator.capacity,
+        transfer: furnator.transfer,
+    })
+}
+
+/// The magmator tank's capacity in millibuckets: upstream's
+/// `tank.setCapacity(Util.bucketAmount() * 4)` (`MagmatorTile`).
+pub const MAGMATOR_TANK_CAPACITY_MB: i32 = 4_000;
+
+/// How much lava one drain takes, in millibuckets (`MagmatorTile.postTick`'s
+/// `amountPerDrain = 100`).
+pub const MAGMATOR_DRAIN_MB: i32 = 100;
+
+/// The FE one unit of magmatic fuel yields per [`MAGMATOR_DRAIN_MB`] drained:
+/// the jar's `data_maps/fluid/magmator_fuel.json` (`#c:lava` ->
+/// `energy_produced: 10000`), which `PowahAPI.getMagmaticFluidEnergyProduced`
+/// reads. A fluid the map does not name yields 0 — the tank's validator
+/// refuses it, and the tick burns nothing.
+#[must_use]
+pub fn magmator_fuel_energy(fluid: &str) -> i32 {
+    // The jar's data map names one entry, `#c:lava` at 10,000. In a 26.3
+    // world the only lava fluid the tag resolves to is vanilla's; a modded
+    // lava added by another port would need its own map entry (recorded in
+    // notes.md), and any other fluid yields 0, as the map's absence does.
+    match fluid {
+        "minecraft:lava" => 10_000,
+        _ => 0,
+    }
+}
+
+/// The magmator's saved state: the FE buffer and the lava buffer (FE drained
+/// from the tank but not yet produced; upstream's transient `Energy buffer`
+/// field, saved here under its own key so a reload mid-burn keeps it — the
+/// one recorded deviation of slice 22).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Magmator {
+    pub energy: i32,
+    pub buffer: i32,
+}
+
+impl Magmator {
+    /// The empty magmator.
+    #[must_use]
+    #[allow(
+        dead_code,
+        reason = "pure API: the glue builds the state from NBT, and the game build does not compile the tests"
+    )]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Upstream's drain gate: the buffer is empty (`buffer.isEmpty()`), so the
+    /// next tick that sees fuel in the tank drains another
+    /// [`MAGMATOR_DRAIN_MB`].
+    #[must_use]
+    pub fn wants_fluid(&self) -> bool {
+        self.buffer <= 0
+    }
+
+    /// Drain up to [`MAGMATOR_DRAIN_MB`] of `fluid` from a tank holding
+    /// `tank_mb`, into the buffer at the fuel map's rate. Returns the
+    /// millibuckets drained (0 when the buffer is not empty, the fluid is no
+    /// magmatic fuel, or the tank is empty). Upstream *sets* the buffer to
+    /// `drained * energy / amountPerDrain`, which is the same as adding here
+    /// because the gate guarantees it was empty.
+    pub fn drain_tank(&mut self, fluid: &str, tank_mb: i32) -> i32 {
+        if !self.wants_fluid() || tank_mb <= 0 {
+            return 0;
+        }
+        let per_drain = magmator_fuel_energy(fluid);
+        if per_drain <= 0 {
+            return 0;
+        }
+        let drained = tank_mb.min(MAGMATOR_DRAIN_MB);
+        self.buffer = drained.saturating_mul(per_drain) / MAGMATOR_DRAIN_MB;
+        drained
+    }
+
+    /// One server tick: produce `min(generation, buffer)` when the FE buffer
+    /// has room for all of it — upstream produces nothing on a tick whose
+    /// room is smaller than the step, rather than a partial amount. Returns
+    /// the FE stored. A full buffer does not drain the tank either (the
+    /// drain waits for its own empty-buffer tick).
+    pub fn tick(&mut self, tier: MagmatorTier) -> i32 {
+        let want = tier.generation.min(self.buffer.max(0));
+        let space = (tier.capacity - self.energy).max(0);
+        if want <= 0 || space < want {
+            return 0;
+        }
+        self.energy += want;
+        self.buffer -= want;
+        want
+    }
+}
+
 /// The tiers an energy cable has, in `Tier.getNormalVariants` order: starter,
 /// basic, hardened, blazing, niotic, spirited, nitro.
 pub const CABLE_TIER_COUNT: usize = 7;
@@ -3284,5 +3401,123 @@ mod tests {
             LinkAction::Link([1, 2, 3], [1, 2, 7])
         );
         assert_eq!(link.orb, None, "the consumed click is cleared");
+    }
+
+    #[test]
+    fn every_magmator_tier_is_the_furnator_generator_row() {
+        // `PowahConfig.Generators.magmators` and `.furnators` are the same
+        // `GeneratorConfig(generatorCapacity(), generatorTransfer(),
+        // activeProduction())` construction.
+        for index in 0..MAGMATOR_TIER_COUNT {
+            let magmator = magmator_tier(index).expect("a magmator tier on the ladder");
+            let furnator = furnator_tier(index).expect("the furnator namesake");
+            assert_eq!(
+                magmator.generation, furnator.generation,
+                "tier {index} generation"
+            );
+            assert_eq!(
+                magmator.capacity, furnator.capacity,
+                "tier {index} capacity"
+            );
+            assert_eq!(
+                magmator.transfer, furnator.transfer,
+                "tier {index} transfer"
+            );
+        }
+        assert_eq!(magmator_tier(MAGMATOR_TIER_COUNT), None, "past the ladder");
+        let starter = magmator_tier(0).expect("the starter tier");
+        assert_eq!(
+            (starter.generation, starter.capacity, starter.transfer),
+            (20, 20_000, 80),
+            "the starter magmator keeps slice 1's furnator numbers"
+        );
+        assert_eq!(
+            MAGMATOR_TANK_CAPACITY_MB, 4_000,
+            "four buckets, upstream's tank"
+        );
+    }
+
+    #[test]
+    fn lava_drains_100mb_at_a_time_only_into_an_empty_buffer() {
+        let mut magmator = Magmator::new();
+        assert!(magmator.wants_fluid(), "a fresh magmator wants fluid");
+        assert_eq!(
+            magmator.drain_tank("minecraft:lava", 1_000),
+            100,
+            "one drain takes upstream's amountPerDrain"
+        );
+        assert_eq!(
+            magmator.buffer, 10_000,
+            "100 mB at the fuel map's 10,000 per 100 mB"
+        );
+        assert!(
+            !magmator.wants_fluid(),
+            "a charged buffer takes no more lava"
+        );
+        assert_eq!(
+            magmator.drain_tank("minecraft:lava", 900),
+            0,
+            "no second drain while the buffer is not empty"
+        );
+        assert_eq!(magmator.buffer, 10_000, "the refused drain changed nothing");
+    }
+
+    #[test]
+    fn water_is_no_magmatic_fuel_and_drains_nothing() {
+        assert_eq!(magmator_fuel_energy("minecraft:lava"), 10_000);
+        assert_eq!(
+            magmator_fuel_energy("minecraft:water"),
+            0,
+            "the data map names lava only"
+        );
+        let mut magmator = Magmator::new();
+        assert_eq!(magmator.drain_tank("minecraft:water", 1_000), 0);
+        assert_eq!(magmator.buffer, 0, "water never enters the buffer");
+        assert!(magmator.wants_fluid(), "still waiting for a fuel");
+        let starter = magmator_tier(0).expect("the starter tier");
+        assert_eq!(magmator.tick(starter), 0, "and produces nothing");
+    }
+
+    #[test]
+    fn one_bucket_of_lava_is_hundred_thousand_fe_at_the_nitro_tier() {
+        // 1,000 mB in ten 100 mB drains of 10,000 FE each: 100,000 FE of
+        // buffer. The starter's 20,000 FE buffer would fill and pause (the
+        // previous test's case); at nitro the whole bucket burns into the
+        // 40,000,000 FE buffer, 10,000 a tick.
+        let nitro = magmator_tier(6).expect("the nitro tier");
+        let mut magmator = Magmator::new();
+        let mut tank = 1_000;
+        let mut produced = 0;
+        for _ in 0..100 {
+            tank -= magmator.drain_tank("minecraft:lava", tank);
+            produced += magmator.tick(nitro);
+            if tank == 0 && magmator.buffer == 0 {
+                break;
+            }
+        }
+        assert_eq!(tank, 0, "the whole bucket drained");
+        assert_eq!(magmator.buffer, 0, "and burned out");
+        assert_eq!(produced, 100_000, "upstream's bucket arithmetic");
+        assert_eq!(magmator.energy, 100_000, "all of it in the buffer");
+    }
+
+    #[test]
+    fn a_full_energy_buffer_pauses_production_without_losing_the_buffer() {
+        // Upstream: `min > 0 && energy.getEmpty() >= min` — a step that does
+        // not wholly fit produces nothing that tick (not a partial step).
+        let starter = magmator_tier(0).expect("the starter tier");
+        let mut magmator = Magmator {
+            energy: starter.capacity - 10,
+            buffer: 10_000,
+        };
+        assert_eq!(
+            magmator.tick(starter),
+            0,
+            "20 FE does not fit in 10 FE of room"
+        );
+        assert_eq!(magmator.buffer, 10_000, "the buffer is untouched");
+        magmator.energy = starter.capacity - 20;
+        assert_eq!(magmator.tick(starter), 20, "exactly a generation step fits");
+        assert_eq!(magmator.buffer, 10_000 - 20);
     }
 }

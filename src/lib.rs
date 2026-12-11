@@ -126,6 +126,24 @@ impl Hooks for Mod {
             }
             declare_item(registrar, block);
         }
+        // Every magmator tier: one charge slot, one buffer with the tier's own
+        // generation capacity and per-side transfer (the furnator row), and
+        // one lava tank every face reaches (`Registrar::block_fluids` —
+        // upstream's `ITankHolder` tank, filled by bucket through the use
+        // hook and by neighbours through the `FLUIDS` capability).
+        for (index, (block, name)) in powah::MAGMATORS.into_iter().enumerate() {
+            let tier = runtime::magmator_tier(index).expect("every magmator id is on the ladder");
+            let magmator = registrar.block_key(block);
+            registrar.block_container(&magmator, powah::magmator_container());
+            registrar.block_energy(&magmator, powah::magmator_battery(tier));
+            registrar.block_fluids(&magmator, powah::magmator_tanks());
+            let kind = powah::declare(registrar, name);
+            let part = powah::MagmatorPart::new(Arc::clone(&self.queue), tier);
+            if let Err(error) = registrar.block_entity_part(&kind, part) {
+                context.refuse(&error.to_string());
+            }
+            declare_item(registrar, block);
+        }
         // Every energy cell tier: two charge slots and one buffer with the tier's
         // own capacity and per-side transfer (upstream's `AbstractEnergyStorage`
         // over `EnergyConfig`).
@@ -363,7 +381,9 @@ impl Hooks for Mod {
         powah::on_block_drops(level, event)
     }
 
-    /// The wrench's right-click action. CONFIG cycles the clicked face's transfer type
+    /// The magmator's bucket (slice 22) rides the same hook first: a lava bucket
+    /// fills its tank and an empty bucket drains it, upstream's
+    /// `MagmatorBlock.useItemOn`. Then the wrench's right-click action. CONFIG cycles the clicked face's transfer type
     /// (slice 19), ROTATE steps the machine's own `facing` state (slice 20) and LINK is the
     /// two-click rod↔orb link (slice 21). The mode is chosen with the operator-only
     /// `/powah wrench mode <mode>` command, since the hook carries no shift-key state. Only

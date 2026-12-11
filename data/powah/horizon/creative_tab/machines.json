@@ -105,6 +105,13 @@
     "powah:battery_niotic",
     "powah:battery_spirited",
     "powah:battery_nitro",
-    "powah:wrench"
+    "powah:wrench",
+    "powah:magmator_starter",
+    "powah:magmator_basic",
+    "powah:magmator_hardened",
+    "powah:magmator_blazing",
+    "powah:magmator_niotic",
+    "powah:magmator_spirited",
+    "powah:magmator_nitro"
   ]
 }

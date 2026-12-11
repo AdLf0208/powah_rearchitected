@@ -350,3 +350,37 @@ one `min(rate, budget, room)` step a slot; the card test (a card with no bound p
 nothing); the same-level test; `keepEnergy`; the recipe chain (`blank_card` from two horizontal
 rods, the card from a blank card + redstone + rotten flesh, the starter transmitter's `p` from an
 aerial pearl on a zombie, each tier from the one below).
+
+## Slice 22 — the Magmator, read 2026-12-11
+
+Same clone, tag `v6.2.10` (commit `a5a8f25`). Files read:
+
+| Area | Files |
+|---|---|
+| magmator | `block/magmator/MagmatorTile.java`, `MagmatorBlock.java` |
+| fuel API | `api/PowahAPI.java` (`getMagmaticFluidEnergyProduced`), `api/MagmatorFuelValue.java`, the jar's `data/powah/data_maps/fluid/magmator_fuel.json` |
+| numbers | `config/v2/PowahConfig.java` (`generators.magmators`) |
+| core | `lib/block/AbstractEnergyProvider.java` (the buffer and its faces), `lib/logistics/fluid/Tank.java` via `ITankHolder` |
+| content | the jar's `magmator_<tier>.json` recipes/blockstates/models (raw carry) |
+
+**Behaviour extracted.**
+
+- `generators.magmators = new GeneratorConfig(generatorCapacity(), generatorTransfer(),
+  activeProduction())` — the furnators' exact row: starter 20,000 FE / 80 a side at
+  20 FE/t, up to nitro 40,000,000 FE / 160,000 a side at 40,000 FE/t.
+- The tank (`MagmatorTile` constructor): capacity `Util.bucketAmount() * 4` = 4,000 mB,
+  validator `PowahAPI.getMagmaticFluidEnergyProduced(fluid) != 0`. The jar's data map names
+  one entry, `#c:lava` -> `energy_produced: 10,000` (FE per 100 mB drained).
+- `postTick`, behind `checkRedstone()`: when the transient `buffer` is empty and the tank
+  is not, drain `min(amount, 100)` mB and *set* the buffer to
+  `drained * energyProduced / 100`. Then produce `min(generation, buffer)` only when the
+  FE buffer's room covers the whole step (`energy.getEmpty() >= min`); a full buffer
+  pauses production without touching the buffer. `chargeItems(1)` and
+  `extractFromSides` run outside the gate. One slot (`inv.add(1)`, limit 1, chargeables
+  only); `keepEnergy()` and `keepFluid()` are both true.
+- The block (`MagmatorBlock.useItemOn`): when the tile is a magmator,
+  `FluidUtil.interactWithFluidHandler(player, hand, tank)` — a lava bucket fills, an
+  empty bucket drains — and `SUCCESS` when it moved fluid.
+- The buffer `Energy` field is not in `writeSync` (only `energy_buffer` and `burning`
+  are): a reload loses a mid-burn buffer while the tank (synced by the tank holder)
+  survives. Slice 22 saves it under its own key instead — the recorded deviation.

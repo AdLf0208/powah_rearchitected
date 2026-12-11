@@ -72,6 +72,13 @@
     "powah:player_transmitter_niotic",
     "powah:player_transmitter_spirited",
     "powah:player_transmitter_nitro",
-    "powah:energy_cell_creative"
+    "powah:energy_cell_creative",
+    "powah:magmator_starter",
+    "powah:magmator_basic",
+    "powah:magmator_hardened",
+    "powah:magmator_blazing",
+    "powah:magmator_niotic",
+    "powah:magmator_spirited",
+    "powah:magmator_nitro"
   ]
 }

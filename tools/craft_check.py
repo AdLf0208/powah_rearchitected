@@ -549,6 +549,31 @@ CASES = [
            {"minecraft:iron_ingot": [101, 105],
             "powah:dielectric_paste": [102, 104, 106]},
            "powah:wrench", 1),
+
+    # --- slice 22: the seven magmators (the jar's ring shape, as the furnators) --
+    # `ggg/cdc/gfg`: the tier's material round the ring, its capacitor beside the
+    # casing, and the bucket (starter) or the previous tier's magmator below.
+    shaped("paste + tiny capacitor + bucket -> a starter magmator",
+           furnator("powah:dielectric_paste", "powah:capacitor_basic_tiny",
+                    "minecraft:bucket"), "powah:magmator_starter", 1),
+    shaped("iron + basic capacitor + starter magmator -> a basic magmator",
+           furnator("minecraft:iron_ingot", "powah:capacitor_basic",
+                    "powah:magmator_starter"), "powah:magmator_basic", 1),
+    shaped("steel + hardened capacitor + basic magmator -> a hardened magmator",
+           furnator("powah:steel_energized", "powah:capacitor_hardened",
+                    "powah:magmator_basic"), "powah:magmator_hardened", 1),
+    shaped("blazing crystal + blazing capacitor + hardened magmator -> a blazing magmator",
+           furnator("powah:crystal_blazing", "powah:capacitor_blazing",
+                    "powah:magmator_hardened"), "powah:magmator_blazing", 1),
+    shaped("niotic crystal + niotic capacitor + blazing magmator -> a niotic magmator",
+           furnator("powah:crystal_niotic", "powah:capacitor_niotic",
+                    "powah:magmator_blazing"), "powah:magmator_niotic", 1),
+    shaped("spirited crystal + spirited capacitor + niotic magmator -> a spirited magmator",
+           furnator("powah:crystal_spirited", "powah:capacitor_spirited",
+                    "powah:magmator_niotic"), "powah:magmator_spirited", 1),
+    shaped("nitro crystal + nitro capacitor + spirited magmator -> a nitro magmator",
+           furnator("powah:crystal_nitro", "powah:capacitor_nitro",
+                    "powah:magmator_spirited"), "powah:magmator_nitro", 1),
 ]
 
 

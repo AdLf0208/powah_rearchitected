@@ -23,21 +23,22 @@ use mod_api::{
     ComponentId, Compound, Direction, ENERGY, EnergyHandler, Flow, Hand, HasAnalogOutputEvent,
     Holder, Host, HostSide, HostTransaction, Identifier, InteractionResult, ItemComponentHandler,
     ItemInteractMobEvent, ItemKey, ItemPart, ItemPlace, LevelDimension, LevelHost, LevelKey,
-    LevelRef, ModContainer, ModEnergyBuffer, NeighbourUpdate, OnBlockPlacedByEvent, PlayerRef,
-    Registrar, ServerHost, Tag, Transaction, UseItemEvent, UseItemOnBlockEvent, move_energy,
+    LevelRef, ModContainer, ModEnergyBuffer, ModFluidTanks, NeighbourUpdate, OnBlockPlacedByEvent,
+    PlayerRef, Registrar, ServerHost, Tag, Transaction, UseItemEvent, UseItemOnBlockEvent,
+    move_energy,
 };
 
 use crate::runtime::{
     BATTERY_TIER_COUNT, BatteryTier, CABLE_TIER_COUNT, CELL_TIER_COUNT, CableTier, CellTier,
     Channel, CreativeCellTier, DISCHARGER_TIER_COUNT, DischargerTier, ENDER_TIER_COUNT, EnderTier,
     EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier, HOPPER_TIER_COUNT, HopperTier,
-    LinkAction, MAX_CHANNELS, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS,
-    ROD_TIER_COUNT, RedstoneMode, RodTier, SOLAR_TIER_COUNT, Sky, SolarTier,
-    TRANSMITTER_TIER_COUNT, TransferType, WrenchLink, WrenchMode, battery_tier, cable_tier,
-    cell_tier, check_redstone, clamp_energy, comparator_strength, creative_after_give,
-    creative_cell_tier, default_sides, discharger_tier, ender_cell_tier, ender_gate_tier,
-    furnator_tier, link_in_range, network_moves, push_amount, rod_tier, rotate_facing,
-    wrench_next_face,
+    LinkAction, MAGMATOR_TANK_CAPACITY_MB, MAGMATOR_TIER_COUNT, MAX_CHANNELS, Magmator,
+    MagmatorTier, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS, ROD_TIER_COUNT,
+    RedstoneMode, RodTier, SOLAR_TIER_COUNT, Sky, SolarTier, TRANSMITTER_TIER_COUNT, TransferType,
+    WrenchLink, WrenchMode, battery_tier, cable_tier, cell_tier, check_redstone, clamp_energy,
+    comparator_strength, creative_after_give, creative_cell_tier, default_sides, discharger_tier,
+    ender_cell_tier, ender_gate_tier, furnator_tier, link_in_range, magmator_tier, network_moves,
+    push_amount, rod_tier, rotate_facing, wrench_next_face,
 };
 
 /// The energizing orb block and its item.
@@ -226,6 +227,18 @@ pub(crate) const TRANSMITTERS: [(&str, &str); TRANSMITTER_TIER_COUNT] = [
     ("powah:player_transmitter_nitro", "player_transmitter_nitro"),
 ];
 
+/// Every magmator tier's block id and block entity type name, in the ladder's order (the index
+/// [`magmator_tier`] takes).
+pub(crate) const MAGMATORS: [(&str, &str); MAGMATOR_TIER_COUNT] = [
+    ("powah:magmator_starter", "magmator_starter"),
+    ("powah:magmator_basic", "magmator_basic"),
+    ("powah:magmator_hardened", "magmator_hardened"),
+    ("powah:magmator_blazing", "magmator_blazing"),
+    ("powah:magmator_niotic", "magmator_niotic"),
+    ("powah:magmator_spirited", "magmator_spirited"),
+    ("powah:magmator_nitro", "magmator_nitro"),
+];
+
 /// The binding card a transmitter's one slot takes (`Itms.BINDING_CARD`).
 pub(crate) const BINDING_CARD: &str = "powah:binding_card";
 /// The aerial pearl, and the pearl an `AerialPearlItem` makes of a zombie (`Itms.PLAYER_AERIAL_PEARL`):
@@ -310,6 +323,13 @@ pub(crate) fn item_buffer(block: &str) -> Option<ItemBuffer> {
             max_insert: 0,
             max_extract: tier.transfer,
         }),
+        // A magmator is an `AbstractEnergyProvider` too (`MagmatorTile`): its
+        // own item gives and never takes.
+        Kind::Magmator(tier) => Some(ItemBuffer {
+            capacity: tier.capacity,
+            max_insert: 0,
+            max_extract: tier.transfer,
+        }),
         // An ender cell and an ender gate keep nothing in their own item (upstream's `keepEnergy`
         // is false): the FE is in the owner's channel, which the channel store keeps.
         Kind::EnderCell(_) | Kind::EnderGate(_) => None,
@@ -356,6 +376,8 @@ pub(crate) fn kind_item_slots(kind: Kind) -> usize {
         Kind::Hopper(_) => 0,
         // `SolarTile`'s one charge slot (`inv.add(1)`, `chargeItems(1)`).
         Kind::Solar(_) => SOLAR_SLOTS,
+        // `MagmatorTile`'s one charge slot (`inv.add(1)`, `chargeItems(1)`).
+        Kind::Magmator(_) => 1,
         // `AbstractEnderTile.postTick`'s `chargeItems(1, 3)`: an ender cell and an ender gate each
         // charge the two slots after the extender.
         Kind::EnderCell(_) | Kind::EnderGate(_) => ENDER_CHARGE_SLOTS,
@@ -384,6 +406,9 @@ pub(crate) fn keep_capacity(block: &str) -> Option<i32> {
         Kind::CreativeCell(_) => None,
         Kind::Hopper(tier) => Some(tier.capacity),
         Kind::Solar(tier) => Some(tier.capacity),
+        // `MagmatorTile.keepEnergy()` is true (and `keepFluid()` too, in
+        // `on_block_drops`): the buffer and the tank ride the block item.
+        Kind::Magmator(tier) => Some(tier.capacity),
         Kind::Rod(tier) => Some(tier.capacity),
         // `PlayerTransmitterTile.keepEnergy()` is true: the buffer rides the block item.
         Kind::Transmitter(tier) => Some(tier.capacity),
@@ -485,6 +510,27 @@ pub(crate) fn carried_patch(energy: i32, capacity: i32, type_id: &str) -> Option
     Some(patch)
 }
 
+/// [`carried_patch`] with the tank beside the buffer: a magmator's
+/// `keepFluid()` makes its item carry the `fluids` list too, in the game's
+/// own shape, so placing the item puts the tank back (the engine applies
+/// the whole payload to the new block entity).
+#[must_use]
+pub(crate) fn carried_patch_with_tank(
+    energy: i32,
+    capacity: i32,
+    type_id: &str,
+    fluids: &Tag,
+) -> Option<Compound> {
+    let energy = crate::runtime::carried_energy(energy, capacity)?;
+    let mut payload = Compound::new();
+    payload.insert("id".into(), Tag::String(type_id.into()));
+    payload.insert(KEY_ENERGY.into(), Tag::Int(energy));
+    payload.insert(KEY_FLUIDS.into(), fluids.clone());
+    let mut patch = Compound::new();
+    patch.insert(BLOCK_ENTITY_DATA.into(), Tag::Compound(payload));
+    Some(patch)
+}
+
 /// The buffer a stack's `minecraft:block_entity_data` payload asks a placed
 /// machine to hold, exactly as the payload states it (a `/give`d item may name
 /// any amount); `None` when the payload carries none at all.
@@ -539,6 +585,17 @@ fn with_payload_energy(
 /// Upstream's saved keys (`saveAdditional`).
 const KEY_ENERGY: &str = "energy";
 const KEY_CARBON: &str = "carbon";
+/// The magmator's lava buffer (FE drained from the tank, not yet produced).
+/// Upstream's `MagmatorTile.buffer` is a transient `Energy` field its sync
+/// compound never writes, so a reload loses it; this port saves it under its
+/// own key, the one recorded deviation of slice 22 — a mid-burn reload keeps
+/// the buffer here and loses it upstream.
+const KEY_LAVA_BUFFER: &str = "lava_buffer";
+/// The fluid tanks' saved key: the game's own shape (`native_fluids`'s
+/// `write_tanks`), a list of `{Fluid, Amount}` compounds in millibuckets,
+/// one per declared tank. The magmator's tick reads and drains tank 0 there,
+/// exactly where the `FLUIDS` capability's fills land.
+const KEY_FLUIDS: &str = "fluids";
 /// The orb's matched recipe (its output id) and the rod's linked orb position.
 const KEY_RECIPE: &str = "recipe";
 const KEY_ORB: &str = "orb";
@@ -586,6 +643,8 @@ pub(crate) enum Kind {
     EnderGate(EnderTier),
     /// A player transmitter, carrying its tier's capacity, transfer and charging rate.
     Transmitter(crate::runtime::TransmitterTier),
+    /// A magmator, carrying its tier's generation, capacity and transfer.
+    Magmator(MagmatorTier),
 }
 
 impl Kind {
@@ -604,7 +663,8 @@ impl Kind {
                 .or_else(|| solar_of(block).map(Kind::Solar))
                 .or_else(|| ender_cell_of(block).map(Kind::EnderCell))
                 .or_else(|| ender_gate_of(block).map(Kind::EnderGate))
-                .or_else(|| transmitter_of(block).map(Kind::Transmitter)),
+                .or_else(|| transmitter_of(block).map(Kind::Transmitter))
+                .or_else(|| magmator_of(block).map(Kind::Magmator)),
         }
     }
 }
@@ -690,6 +750,13 @@ pub(crate) fn transmitter_of(block: &str) -> Option<crate::runtime::TransmitterT
     crate::runtime::transmitter_tier(index)
 }
 
+/// The magmator a block id names, with its tier's numbers; `None` for any other block. The ids
+/// are the content's own (`data/powah/horizon/block/magmator_*`).
+pub(crate) fn magmator_of(block: &str) -> Option<MagmatorTier> {
+    let index = MAGMATORS.iter().position(|(id, _)| *id == block)?;
+    magmator_tier(index)
+}
+
 // ---------------------------------------------------------------------------
 // The redstone gate: `AbstractTileEntity.checkRedstone`
 // ---------------------------------------------------------------------------
@@ -711,6 +778,7 @@ pub(crate) fn has_redstone_mode(block: &str) -> bool {
                 | Kind::EnderCell(_)
                 | Kind::EnderGate(_)
                 | Kind::Transmitter(_)
+                | Kind::Magmator(_)
         )
     )
 }
@@ -731,6 +799,7 @@ pub(crate) fn has_comparator(kind: Kind) -> bool {
             | Kind::Transmitter(_)
             | Kind::EnderCell(_)
             | Kind::EnderGate(_)
+            | Kind::Magmator(_)
     )
 }
 
@@ -869,6 +938,7 @@ pub(crate) fn has_side_config(block: &str) -> bool {
                 | Kind::EnderGate(_)
                 | Kind::Transmitter(_)
                 | Kind::Rod(_)
+                | Kind::Magmator(_)
         )
     )
 }
@@ -882,9 +952,11 @@ pub(crate) fn default_transfer(kind: Kind) -> TransferType {
     match kind {
         // Upstream's `EnergyCellTile.getTransferType()` is
         // `isCreative() ? Transfer.EXTRACT : super`: a creative cell gives only.
-        Kind::Furnator(_) | Kind::Solar(_) | Kind::Discharger(_) | Kind::CreativeCell(_) => {
-            TransferType::Extract
-        }
+        Kind::Furnator(_)
+        | Kind::Solar(_)
+        | Kind::Discharger(_)
+        | Kind::CreativeCell(_)
+        | Kind::Magmator(_) => TransferType::Extract,
         _ => TransferType::All,
     }
 }
@@ -1073,6 +1145,45 @@ pub(crate) fn furnator_battery(tier: FurnatorTier) -> ModEnergyBuffer {
     }
 }
 
+/// A magmator's buffer (`AbstractEnergyProvider` over `generators.magmators`):
+/// the tier's capacity, filled by its own lava only, given out at the tier's
+/// transfer a side — the furnator buffer's exact shape, as the config row is.
+pub(crate) fn magmator_battery(tier: MagmatorTier) -> ModEnergyBuffer {
+    ModEnergyBuffer {
+        capacity: tier.capacity,
+        max_insert: 0,
+        max_extract: tier.transfer,
+        insert_faces: [false; 6],
+        extract_faces: [true; 6],
+    }
+}
+
+/// A magmator's container: upstream's one charge slot (`MagmatorTile`'s
+/// `inv.add(1)`, chargeables only, slot limit 1), every face reaching it, no
+/// menu (this port has no GUI).
+pub(crate) fn magmator_container() -> ModContainer {
+    ModContainer {
+        slots: 1,
+        faces: std::array::from_fn(|_| vec![0]),
+        inputs: vec![0],
+        outputs: vec![0],
+        menu: None,
+    }
+}
+
+/// A magmator's tank (`MagmatorTile`'s `Tank`, capacity four buckets): one
+/// tank every face reaches, a fill may reach and a drain may take — pipes
+/// and buckets both, as upstream's `ITankHolder.getTank()` answers.
+#[must_use]
+pub(crate) fn magmator_tanks() -> ModFluidTanks {
+    let mut tanks = ModFluidTanks::default();
+    tanks.tanks = vec![MAGMATOR_TANK_CAPACITY_MB];
+    tanks.faces = std::array::from_fn(|_| vec![0]);
+    tanks.inputs = vec![0];
+    tanks.outputs = vec![0];
+    tanks
+}
+
 /// The cell's buffer (`AbstractEnergyStorage`): the tier's capacity, its transfer a
 /// side both ways.
 pub(crate) fn cell_battery(tier: CellTier) -> ModEnergyBuffer {
@@ -1124,6 +1235,7 @@ pub(crate) fn battery_of(block: &str) -> Option<ModEnergyBuffer> {
         Some(Kind::Discharger(tier)) => Some(discharger_battery(tier)),
         Some(Kind::Hopper(tier)) => Some(hopper_battery(tier)),
         Some(Kind::Solar(tier)) => Some(solar_battery(tier)),
+        Some(Kind::Magmator(tier)) => Some(magmator_battery(tier)),
         Some(Kind::Orb) => Some(orb_battery()),
         Some(Kind::Rod(tier)) => Some(rod_battery(tier)),
         Some(Kind::Transmitter(tier)) => Some(transmitter_battery(tier)),
@@ -1790,6 +1902,68 @@ pub(crate) fn write(saved: &mut Tag, state: &Furnator) {
     nbt.insert(KEY_CARBON.into(), Tag::Int(state.carbon));
 }
 
+/// The magmator saved in a block entity's compound, clamped into its tier;
+/// a fresh one is empty.
+pub(crate) fn read_magmator(saved: &Tag, tier: MagmatorTier) -> Magmator {
+    Magmator {
+        energy: clamp_energy(int(saved, KEY_ENERGY), tier.capacity),
+        buffer: int(saved, KEY_LAVA_BUFFER).max(0),
+    }
+}
+
+/// Write the magmator tick's result back: the FE buffer (`energy`) and the
+/// lava buffer left to burn.
+pub(crate) fn write_magmator(saved: &mut Tag, state: &Magmator) {
+    let Tag::Compound(nbt) = saved else {
+        return;
+    };
+    nbt.insert(KEY_ENERGY.into(), Tag::Int(state.energy));
+    nbt.insert(KEY_LAVA_BUFFER.into(), Tag::Int(state.buffer));
+}
+
+/// Tank 0 as the magmator's tick reads it: the fluid id (`None` for an empty
+/// tank) and its millibuckets, clamped into the declared capacity so a
+/// doctored compound cannot overfill the drain arithmetic.
+fn read_tank(saved: &Tag) -> (Option<String>, i32) {
+    let (id, amount) = read_tank_entry(saved);
+    let amount = amount.clamp(0, MAGMATOR_TANK_CAPACITY_MB);
+    (id, amount)
+}
+
+/// The raw first tank entry, unclamped (the readout and the keep payload
+/// show what the tank actually holds).
+fn read_tank_entry(saved: &Tag) -> (Option<String>, i32) {
+    let Some(Tag::List(entries)) = saved.get(KEY_FLUIDS) else {
+        return (None, 0);
+    };
+    let Some(Tag::Compound(entry)) = entries.first() else {
+        return (None, 0);
+    };
+    let id = match entry.get(&"Fluid".into()) {
+        Some(Tag::String(fluid)) => {
+            let fluid = fluid.to_string_lossy();
+            (!fluid.is_empty() && fluid != "minecraft:empty").then_some(fluid)
+        }
+        _ => None,
+    };
+    (id, int(&Tag::Compound(entry.clone()), "Amount").max(0))
+}
+
+/// Write tank 0 back in the game's own shape: one `{Fluid, Amount}` entry,
+/// an empty tank as `minecraft:empty`/0 so the tank numbers stay in place.
+fn write_tank(saved: &mut Tag, fluid: Option<&str>, amount: i32) {
+    let Tag::Compound(nbt) = saved else {
+        return;
+    };
+    let mut entry = Compound::new();
+    entry.insert(
+        "Fluid".into(),
+        Tag::String(fluid.unwrap_or("minecraft:empty").into()),
+    );
+    entry.insert("Amount".into(), Tag::Int(amount.max(0)));
+    nbt.insert(KEY_FLUIDS.into(), Tag::List(vec![Tag::Compound(entry)]));
+}
+
 /// A saved int, 0 when absent or of another type.
 fn int(saved: &Tag, key: &str) -> i32 {
     match saved.get(key) {
@@ -2081,6 +2255,22 @@ pub(crate) fn status_line(
                 tier.transfer,
             )
         }
+        // A magmator's readout names its tank and buffer, which only
+        // [`info_line`] can read from the compound; this arm is the type's
+        // exhaustiveness (the buffer rides in `carbon`'s place, the tank empty).
+        Kind::Magmator(tier) => magmator_line(
+            pos,
+            energy,
+            tier,
+            MagmatorTank {
+                fluid: None,
+                amount: 0,
+                buffer: carbon,
+            },
+            charge,
+            redstone,
+            time,
+        ),
         Kind::Cell(tier) => format!(
             "Energy Cell at {x},{y},{z}: {energy}/{} FE (comparator {}, charge {}, {} FE/t a \
              side{redstone}, t={time})",
@@ -2149,6 +2339,43 @@ pub(crate) fn creative_cell_line(
     format!(
         "Energy Cell at {x},{y},{z}: {energy}/{} FE (comparator {}, charge {}, {} FE/t a \
          side{redstone}, creative, t={time})",
+        tier.capacity,
+        comparator_strength(energy, tier.capacity),
+        charge_text(charge),
+        tier.transfer,
+    )
+}
+
+/// A magmator tank as its readout names it: the fluid (`None` for a tank
+/// holding nothing), its millibuckets, and the lava buffer left to burn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct MagmatorTank<'a> {
+    pub fluid: Option<&'a str>,
+    pub amount: i32,
+    pub buffer: i32,
+}
+
+/// A magmator's readout: its buffer, its tank, its one charge slot and its
+/// tier's per-side transfer.
+pub(crate) fn magmator_line(
+    pos: [i32; 3],
+    energy: i32,
+    tier: MagmatorTier,
+    tank: MagmatorTank<'_>,
+    charge: &[ChargeReadout<'_>],
+    redstone: &str,
+    time: i64,
+) -> String {
+    let [x, y, z] = pos;
+    let MagmatorTank {
+        fluid,
+        amount,
+        buffer,
+    } = tank;
+    let fluid = fluid.unwrap_or("empty");
+    format!(
+        "Magmator at {x},{y},{z}: {energy}/{} FE (comparator {}, fluid {fluid} {amount} mB, \
+         buffer {buffer}, charge {}, {} FE/t a side{redstone}, t={time})",
         tier.capacity,
         comparator_strength(energy, tier.capacity),
         charge_text(charge),
@@ -2881,6 +3108,33 @@ pub(crate) fn on_wrench_use(host: HostSide, event: &mut UseItemOnBlockEvent<'_>)
     let Some(stack) = click.stack else {
         return Flow::Continue;
     };
+    // Slice 22: a magmator's bucket. Upstream's `MagmatorBlock.useItemOn`
+    // answers `FluidUtil.interactWithFluidHandler` before its container —
+    // a lava bucket fills the tank, an empty bucket drains it. The tank's
+    // validator (magmatic fuels only) is the port's own gate on this path:
+    // a water bucket never reaches the handler and keeps vanilla's use.
+    // A fill from a pipe or another mod reaches the same handler, where the
+    // game's tank accepts any fluid; the tick then burns only a fuel.
+    {
+        let held = stack.item().id(&*host);
+        if held == "minecraft:lava_bucket" || held == "minecraft:bucket" {
+            if let Some(level) = level_now(host)
+                && let Some(block) = block_at(&*host, level, click.pos)
+                && matches!(Kind::of(&block), Some(Kind::Magmator(_)))
+                && let Some(player) = host.player(click.player)
+            {
+                let side = Direction::ALL
+                    .into_iter()
+                    .find(|direction| direction.normal() == click.hit.face);
+                if mod_api::fluid_util::interact_with_fluid_handler(
+                    host, player, click.hand, level, click.pos, side,
+                ) {
+                    return Flow::Cancel;
+                }
+            }
+            return Flow::Continue;
+        }
+    }
     if stack.item().id(&*host) != WRENCH {
         return Flow::Continue;
     }
@@ -2993,6 +3247,33 @@ pub(crate) fn info_line(host: &mut dyn ServerHost, pos: [i32; 3]) -> Option<Stri
                 .map(|stack| (stack.item().id(&*host), stack.count()));
             let charge = charge_readout(host, entity, slots);
             (state.energy, state.carbon, fuel, charge)
+        }
+        Kind::Magmator(tier) => {
+            let entity = host.block_entity(level, pos)?;
+            let saved = Tag::Compound(entity.data(&*host)?);
+            let state = read_magmator(&saved, tier);
+            let (fluid, amount) = read_tank_entry(&saved);
+            let charge = charge_readout(host, entity, slots);
+            let charge: Vec<ChargeReadout<'_>> = charge
+                .iter()
+                .map(|slot| {
+                    slot.as_ref()
+                        .map(|(item, held, capacity)| (item.as_str(), *held, *capacity))
+                })
+                .collect();
+            return Some(magmator_line(
+                pos,
+                state.energy,
+                tier,
+                MagmatorTank {
+                    fluid: fluid.as_deref(),
+                    amount,
+                    buffer: state.buffer,
+                },
+                &charge,
+                &redstone,
+                time,
+            ));
         }
         Kind::Cell(tier) | Kind::Discharger(tier) => {
             let entity = host.block_entity(level, pos)?;
@@ -3188,6 +3469,7 @@ pub(crate) fn set_energy(host: &mut dyn ServerHost, pos: [i32; 3], amount: i32) 
         Some(Kind::Discharger(tier)) => tier.capacity,
         Some(Kind::Hopper(tier)) => tier.capacity,
         Some(Kind::Solar(tier)) => tier.capacity,
+        Some(Kind::Magmator(tier)) => tier.capacity,
         Some(Kind::Rod(tier)) => tier.capacity,
         Some(Kind::Transmitter(tier)) => tier.capacity,
         // The orb's buffer is the recipe's own energy: with no recipe it stores
@@ -3291,6 +3573,100 @@ impl FurnatorPart {
                 .push(level, pos);
         }
     }
+}
+
+/// A magmator tier: a block entity that drains its lava tank into a buffer
+/// and burns that buffer into FE at its tier's generation.
+pub(crate) struct MagmatorPart {
+    queue: Arc<Mutex<Queue>>,
+    tier: MagmatorTier,
+}
+
+impl MagmatorPart {
+    pub(crate) fn new(queue: Arc<Mutex<Queue>>, tier: MagmatorTier) -> MagmatorPart {
+        MagmatorPart { queue, tier }
+    }
+}
+
+#[mod_api::horizon_part]
+impl BlockPart for MagmatorPart {
+    /// A comparator beside this block gets the machine's reading, as a
+    /// furnator's does (its buffer fraction).
+    fn has_analog_output(&self, _level: &dyn LevelHost, event: &mut HasAnalogOutputEvent) {
+        event.output = true;
+    }
+    fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
+        event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
+    }
+}
+
+#[mod_api::horizon_part]
+impl BlockEntityPart for MagmatorPart {
+    /// `EntityBlock.getTicker`: it ticks. Never clear a value an earlier mod set.
+    fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
+        event.ticks = true;
+    }
+
+    /// One server tick: drain the tank when the buffer is empty, produce one
+    /// tick, charge the one slot, then queue this position for the level's
+    /// move phase. `MagmatorTile.postTick` runs the drain and production
+    /// behind `checkRedstone()` and its `extractFromSides` (this port's move
+    /// phase) outside it.
+    fn block_entity_tick(&self, host: &mut dyn ServerHost, event: &mut BlockEntityTickEvent<'_>) {
+        let open = level_now(host)
+            .is_none_or(|level| gate_open(&*host, level, event.pos, &event.entity.nbt));
+        let changed = open && magmator_burn(host, event, self.tier);
+        if let Some(level) = level_now(host) {
+            self.queue
+                .lock()
+                .expect("the powah queue lock is held for one insert")
+                .push(level, event.pos);
+        }
+        if !changed {
+            *event.reply = BlockEntityTickReply::Unchanged;
+        }
+    }
+}
+
+/// The magmator's tick: `postTick`'s drain (`buffer.isEmpty()` and a
+/// magmatic fluid in the tank), one tick of production, the item charge
+/// (`chargeItems(1)`) and the state written back — energy, lava buffer and
+/// the tank's remaining millibuckets. Answers whether anything changed.
+fn magmator_burn(
+    host: &mut dyn ServerHost,
+    event: &mut BlockEntityTickEvent<'_>,
+    tier: MagmatorTier,
+) -> bool {
+    let resized = event.entity.items.len() != 1;
+    if resized {
+        event.entity.items.resize(1, None);
+    }
+    let mut saved = Tag::Compound(std::mem::take(&mut event.entity.nbt));
+    let mut state = read_magmator(&saved, tier);
+    let (fluid, amount) = read_tank(&saved);
+    let mut drained = false;
+    if let Some(fluid_id) = fluid.as_deref() {
+        let took = state.drain_tank(fluid_id, amount);
+        if took > 0 {
+            drained = true;
+            let left = amount - took;
+            write_tank(&mut saved, (left > 0).then_some(fluid_id), left);
+        }
+    }
+    let produced = state.tick(tier) > 0;
+    let charged = charge_items(
+        &*host,
+        kind_item_slots(Kind::Magmator(tier)),
+        state.energy,
+        tier.transfer,
+        &mut event.entity.items,
+    );
+    state.energy -= charged;
+    write_magmator(&mut saved, &state);
+    if let Tag::Compound(nbt) = saved {
+        event.entity.nbt = nbt;
+    }
+    resized || drained || produced || charged > 0
 }
 
 /// What a stored machine's own tick does besides queue: clamp its buffer into its
@@ -4047,8 +4423,28 @@ pub(crate) fn on_block_drops(level: &dyn LevelHost, event: &mut BlockDropsEvent<
     let Some(saved) = level.block_entity_data(entity) else {
         return Flow::Continue;
     };
-    let energy = int(&Tag::Compound(saved), KEY_ENERGY);
-    let Some(patch) = carried_patch(energy, capacity, block) else {
+    let saved_tag = Tag::Compound(saved);
+    let energy = int(&saved_tag, KEY_ENERGY);
+    // A magmator keeps its tank beside its buffer (`keepFluid()`): the
+    // payload carries the `fluids` list in the game's own shape.
+    let patch = if matches!(Kind::of(block), Some(Kind::Magmator(_))) {
+        let (fluid, amount) = read_tank_entry(&saved_tag);
+        let mut entry = Compound::new();
+        entry.insert(
+            "Fluid".into(),
+            Tag::String(fluid.as_deref().unwrap_or("minecraft:empty").into()),
+        );
+        entry.insert("Amount".into(), Tag::Int(amount));
+        carried_patch_with_tank(
+            energy,
+            capacity,
+            block,
+            &Tag::List(vec![Tag::Compound(entry)]),
+        )
+    } else {
+        carried_patch(energy, capacity, block)
+    };
+    let Some(patch) = patch else {
         return Flow::Continue;
     };
     let Some(item) = item_of(block) else {
@@ -4412,6 +4808,7 @@ fn strength_at(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3]) -> Opt
         Kind::CreativeCell(_) => (saved_energy(host, level, pos)?, i32::MAX, 0),
         Kind::Hopper(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         Kind::Solar(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
+        Kind::Magmator(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         Kind::Transmitter(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         // Slice 15: a rod answers its own buffer fraction, not "no comparator".
         Kind::Rod(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
@@ -4521,6 +4918,9 @@ pub(crate) fn on_level_tick_post(
         };
         match kind {
             Kind::Furnator(tier) => push_out(host, level, pos, tier.transfer),
+            // A magmator gives on every face like a furnator (`extractFromSides`
+            // runs outside its redstone gate, as the furnator's does).
+            Kind::Magmator(tier) => push_out(host, level, pos, tier.transfer),
             // `EnergyCellTile.canExtractEnergy` is `checkRedstone() && super…`: a cell whose gate is
             // shut gives nothing on any face (`faces_open` also keeps a cable from pulling at it).
             Kind::Cell(tier) => {
@@ -6988,5 +7388,145 @@ mod tests {
         assert_eq!(outputs.get(LevelKey::OVERWORLD, [1, 2, 3]), Some(8));
         outputs.clear();
         assert_eq!(outputs.get(LevelKey::OVERWORLD, [1, 2, 3]), None);
+    }
+
+    #[test]
+    fn every_magmator_tier_declares_its_buffer_container_and_tank() {
+        for (index, (block, _)) in MAGMATORS.into_iter().enumerate() {
+            let tier = magmator_tier(index).expect("every magmator id is on the ladder");
+            assert_eq!(
+                battery_of(block),
+                Some(magmator_battery(tier)),
+                "{block} declares the generator-row buffer"
+            );
+            let buffer = battery_of(block).expect("the magmator buffer");
+            assert_eq!(buffer.max_insert, 0, "{block} takes no FE through a face");
+            assert_eq!(buffer.max_extract, tier.transfer);
+            assert_eq!(buffer.insert_faces, [false; 6]);
+            assert_eq!(buffer.extract_faces, [true; 6]);
+
+            let container = magmator_container();
+            assert_eq!(container.slots, 1, "{block} holds one charge slot");
+            assert_eq!(container.faces, std::array::from_fn(|_| vec![0]));
+
+            let tanks = magmator_tanks();
+            assert_eq!(
+                tanks.tanks,
+                vec![MAGMATOR_TANK_CAPACITY_MB],
+                "{block}'s tank is four buckets"
+            );
+            assert_eq!(tanks.faces, std::array::from_fn(|_| vec![0]));
+            assert_eq!(tanks.inputs, vec![0], "a fill may reach the tank");
+            assert_eq!(tanks.outputs, vec![0], "a drain may take from it");
+
+            let item = item_buffer(block).expect("a magmator item keeps a buffer");
+            assert_eq!(
+                (item.capacity, item.max_insert, item.max_extract),
+                (tier.capacity, 0, tier.transfer),
+                "{block}'s item gives only, as an AbstractEnergyProvider's does"
+            );
+            assert_eq!(keep_capacity(block), Some(tier.capacity));
+            assert!(has_side_config(block), "{block} owns a SideConfig");
+            assert_eq!(
+                default_transfer(Kind::Magmator(tier)),
+                TransferType::Extract
+            );
+            assert_eq!(kind_item_slots(Kind::Magmator(tier)), 1);
+            assert!(has_redstone_mode(block), "{block} reads its redstone gate");
+            assert!(has_comparator(Kind::Magmator(tier)));
+        }
+    }
+
+    #[test]
+    fn the_magmator_readout_names_its_tank_buffer_and_tier() {
+        let tier = magmator_tier(0).expect("the starter tier");
+        assert_eq!(
+            magmator_line(
+                [0, 100, 60],
+                320,
+                tier,
+                MagmatorTank {
+                    fluid: Some("minecraft:lava"),
+                    amount: 900,
+                    buffer: 9_680,
+                },
+                &[None],
+                "",
+                256,
+            ),
+            "Magmator at 0,100,60: 320/20000 FE (comparator 0, fluid minecraft:lava 900 mB, \
+             buffer 9680, charge empty, 80 FE/t a side, t=256)"
+        );
+        assert_eq!(
+            magmator_line(
+                [6, 100, 60],
+                0,
+                tier,
+                MagmatorTank {
+                    fluid: None,
+                    amount: 0,
+                    buffer: 0,
+                },
+                &[None],
+                "",
+                90,
+            ),
+            "Magmator at 6,100,60: 0/20000 FE (comparator 0, fluid empty 0 mB, \
+             buffer 0, charge empty, 80 FE/t a side, t=90)"
+        );
+    }
+
+    #[test]
+    fn a_magmator_tank_round_trips_through_the_fluids_compound() {
+        let mut saved = Tag::Compound(Compound::new());
+        assert_eq!(read_tank(&saved), (None, 0), "a fresh tank is empty");
+        write_tank(&mut saved, Some("minecraft:lava"), 900);
+        assert_eq!(
+            read_tank(&saved),
+            (Some("minecraft:lava".to_owned()), 900),
+            "the game's own {{Fluid, Amount}} shape reads back"
+        );
+        write_tank(&mut saved, None, 0);
+        assert_eq!(
+            read_tank(&saved),
+            (None, 0),
+            "an emptied tank reads empty, in minecraft:empty's shape"
+        );
+        // A doctored compound cannot overfill the drain arithmetic.
+        write_tank(&mut saved, Some("minecraft:lava"), 99_999);
+        assert_eq!(
+            read_tank(&saved),
+            (Some("minecraft:lava".to_owned()), MAGMATOR_TANK_CAPACITY_MB)
+        );
+        assert_eq!(
+            read_tank_entry(&saved).1,
+            99_999,
+            "the raw entry keeps what the tank actually holds"
+        );
+    }
+
+    #[test]
+    fn a_broken_magmator_item_carries_its_tank_beside_its_buffer() {
+        let mut entry = Compound::new();
+        entry.insert("Fluid".into(), Tag::String("minecraft:lava".into()));
+        entry.insert("Amount".into(), Tag::Int(900));
+        let fluids = Tag::List(vec![Tag::Compound(entry)]);
+        let patch = carried_patch_with_tank(5_000, 20_000, "powah:magmator_starter", &fluids)
+            .expect("a charged, filled magmator carries both");
+        let Tag::Compound(payload) = patch.get(&BLOCK_ENTITY_DATA.into()).expect("the payload")
+        else {
+            panic!("the payload is a compound");
+        };
+        assert_eq!(asked_energy(Some(payload)), Some(5_000));
+        assert_eq!(
+            read_tank_entry(&Tag::Compound(payload.clone())),
+            (Some("minecraft:lava".to_owned()), 900),
+            "the tank rides the same payload placement restores"
+        );
+        assert_eq!(
+            carried_patch_with_tank(0, 20_000, "powah:magmator_starter", &fluids),
+            None,
+            "an empty buffer carries nothing, as every machine's patch does"
+        );
     }
 }

@@ -179,6 +179,15 @@ only starts a new pair. The pin cannot write a stack component, so the mode and 
 operator-command/process-global harness state, and the opt-in `/powah wrench` readout shows them
 only in LINK mode. CONFIG and ROTATE are unchanged, and no `/powah info` line changed.
 
+Slice 22 adds the **magmator** ladder: seven lava-tank generators on the furnators' generator
+row. Each carries a 4,000 mB tank a lava bucket fills and an empty bucket drains (upstream's
+`FluidUtil.interactWithFluidHandler` on the block's use hook), and a pipe fills through any face.
+When its lava buffer is empty it drains 100 mB of lava into the buffer — 10,000 FE at the jar's
+fuel-map rate, so a bucket is 100,000 FE — then produces its tier's generation a tick while the
+buffer lasts (starter 20 FE/t into 20,000 FE, up to nitro 40,000 FE/t into 40,000,000 FE),
+charging its one item slot and giving FE on every face. A water bucket is refused: only magmatic
+fuels burn. A broken magmator's item carries its buffer and its tank.
+
 Every machine declares a real `Capabilities.Energy.BLOCK` buffer (the amount is the int
 `energy` in the block entity's saved compound), so other machines can fill and drain a
 furnator, a cell, a discharger, a hopper, a solar panel or a transmitter; an ender cell or
@@ -197,7 +206,7 @@ moves FE from the fuller store to the emptier one (a network never takes back wh
 
 ```text
 powah.hmod            the delivered package (horizon-mod.toml + Cargo.toml + src/ + assets/ + data/)
-horizon-mod.toml      the only manifest and identity: id, version 0.2.21, api 0.2, [native] pins
+horizon-mod.toml      the only manifest and identity: id, version 0.2.23, api 0.2, [native] pins
 Cargo.toml            one crate; its only dependency is horizon-mod-api from .horizon/sdk/
 src/lib.rs            the one `#[mod_api::horizon_mod] impl Hooks`
 src/powah.rs          the glue: the block entity Parts, the queue, the tier tables, the buffers, the cable network, the command
