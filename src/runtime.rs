@@ -182,6 +182,188 @@ impl Magmator {
     }
 }
 
+/// The tiers a thermo generator has, in `Tier.getNormalVariants` order: starter,
+/// basic, hardened, blazing, niotic, spirited, nitro.
+pub const THERMO_TIER_COUNT: usize = 7;
+
+/// One thermo generator tier's numbers: `generators.thermo_generators` is
+/// `GeneratorConfig(generatorCapacity(), generatorTransfer(), passiveProduction())`
+/// (`PowahConfig.Generators`), so a thermo tier carries the solar panel's
+/// generation row (the passive production) with the furnator row's capacity
+/// and transfer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ThermoTier {
+    pub generation: i32,
+    pub capacity: i32,
+    pub transfer: i32,
+}
+
+/// The thermo generator tier at `index` (0 = starter … 6 = nitro), `None` past
+/// the ladder.
+#[must_use]
+pub fn thermo_tier(index: usize) -> Option<ThermoTier> {
+    // `passiveProduction` is the solar row's generation; capacity and transfer
+    // are the generator row's, which the solar row also carries.
+    let solar = solar_tier(index)?;
+    Some(ThermoTier {
+        generation: solar.generation,
+        capacity: solar.capacity,
+        transfer: solar.transfer,
+    })
+}
+
+/// The thermo tank's capacity in millibuckets: upstream's
+/// `tank.setCapacity(Util.bucketAmount() * 4)` (`ThermoTile`).
+pub const THERMO_TANK_CAPACITY_MB: i32 = 4_000;
+
+/// How much coolant one drain takes, in millibuckets (`ThermoTile.postTick`'s
+/// `tank.drain(1, …)`), and how often: every tick whose game time is a multiple
+/// of [`THERMO_DRAIN_PERIOD_TICKS`].
+pub const THERMO_DRAIN_MB: i32 = 1;
+
+/// The coolant drain period in ticks (`world.getGameTime() % 40 == 0`).
+pub const THERMO_DRAIN_PERIOD_TICKS: i64 = 40;
+
+/// The coolant temperature of `fluid`°C, as `PowahAPI.getCoolant` reads it from
+/// the jar's `data_maps/fluid/fluid_coolant.json` (`#c:water` ->
+/// `temperature: 0`). `None` for a fluid the map does not name — the tank's
+/// validator refuses it, and the tick generates nothing.
+#[must_use]
+pub fn thermo_coolant_temperature(fluid: &str) -> Option<i32> {
+    // The jar's map names one entry, `#c:water` at 0. In a 26.3 world the only
+    // water fluid the tag resolves to is vanilla's; a modded water with its own
+    // map entry would read `None` here (recorded in notes.md), as any fluid the
+    // map does not name does upstream.
+    match fluid {
+        "minecraft:water" => Some(0),
+        _ => None,
+    }
+}
+
+/// The heat-source temperature of the **block** `block`, as
+/// `PowahAPI.getHeatSource(Block)` reads it from the jar's
+/// `data_maps/block/heat_source.json` (`magma_block` 800,
+/// `blazing_crystal_block` 2800). 0 for a block the map does not name.
+#[must_use]
+pub fn thermo_heat_block_temperature(block: &str) -> i32 {
+    match block {
+        "minecraft:magma_block" => 800,
+        "powah:blazing_crystal_block" => 2_800,
+        _ => 0,
+    }
+}
+
+/// The heat-source temperature of the **fluid** `fluid`, as
+/// `PowahAPI.getHeatSource(Fluid)` reads it from the jar's
+/// `data_maps/fluid/heat_source.json` (`#c:lava` -> `temperature: 1000`).
+/// 0 for a fluid the map does not name.
+#[must_use]
+pub fn thermo_heat_fluid_temperature(fluid: &str) -> i32 {
+    // The jar's map names one entry, `#c:lava` at 1000; vanilla lava is the
+    // only member in a 26.3 world, as with the coolant map above.
+    match fluid {
+        "minecraft:lava" => 1_000,
+        _ => 0,
+    }
+}
+
+/// The heat of the block below a thermo generator, upstream's
+/// `PowahAPI.getHeatSource(BlockState)`: the greater of the block's own heat
+/// and its fluid's heat scaled by the fluid's fill
+/// (`temperature * amount / AMOUNT_FULL`). `fluid` is the block's fluid as
+/// `(id, amount, amount_full)`, `None` for a dry block.
+#[must_use]
+pub fn thermo_heat(block: &str, fluid: Option<(&str, i32, i32)>) -> i32 {
+    let from_block = thermo_heat_block_temperature(block);
+    let from_fluid = match fluid {
+        Some((fluid, amount, amount_full)) if amount_full > 0 => {
+            thermo_heat_fluid_temperature(fluid) * amount.max(0) / amount_full
+        }
+        _ => 0,
+    };
+    from_block.max(from_fluid)
+}
+
+/// The thermo generator's saved state: the FE buffer and the last tick's
+/// `generating` figure, which upstream saves (`ThermoTile.writeSync`'s
+/// `generating` long) and only rewrites on the ticks its generation branch
+/// reaches — an empty tank leaves the stale figure standing, as upstream's
+/// does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Thermo {
+    pub energy: i32,
+    pub generating: i32,
+}
+
+/// What one thermo tick did: the FE stored and the coolant drained.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ThermoTick {
+    pub produced: i32,
+    pub drained_mb: i32,
+}
+
+impl Thermo {
+    /// The empty thermo generator.
+    #[must_use]
+    #[allow(
+        dead_code,
+        reason = "pure API: the glue builds the state from NBT, and the game build does not compile the tests"
+    )]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// One server tick of `ThermoTile.postTick`'s generation half (the caller
+    /// has already applied the redstone gate): with coolant in the tank over a
+    /// heat source, generate `(heat/1000) * max(1, -coolant/2) * generation`
+    /// FE — water (0°C) over lava (1000) is a ratio of 1, so exactly the
+    /// tier's generation — store what fits, and drain 1 mB on every fortieth
+    /// tick. A full buffer or no heat reads `generating 0`; a non-coolant
+    /// fluid reads 0 too; an empty tank changes nothing, as upstream's stale
+    /// field does.
+    pub fn tick(
+        &mut self,
+        tier: ThermoTier,
+        coolant: Option<i32>,
+        heat: i32,
+        tank_mb: i32,
+        game_time: i64,
+    ) -> ThermoTick {
+        if tank_mb <= 0 {
+            // Upstream's outer branch needs a non-empty tank; outside it the
+            // `generating` field is never rewritten, so the stale figure
+            // stands (and nothing is made or drained).
+            return ThermoTick::default();
+        }
+        let Some(coolant_temperature) = coolant else {
+            self.generating = 0;
+            return ThermoTick::default();
+        };
+        let full = self.energy > 0 && self.energy >= tier.capacity;
+        if full || heat == 0 {
+            self.generating = 0;
+            return ThermoTick::default();
+        }
+        let heat_ratio = f64::from(heat) / 1_000.0;
+        let coolant_ratio = (-f64::from(coolant_temperature) / 2.0).max(1.0);
+        self.generating = (heat_ratio * coolant_ratio * f64::from(tier.generation)) as i32;
+        // `Energy.produce` stores what fits of the computed figure.
+        let produced = (tier.capacity - self.energy)
+            .max(0)
+            .min(self.generating.max(0));
+        self.energy += produced;
+        let drained_mb = if game_time.rem_euclid(THERMO_DRAIN_PERIOD_TICKS) == 0 {
+            THERMO_DRAIN_MB
+        } else {
+            0
+        };
+        ThermoTick {
+            produced,
+            drained_mb,
+        }
+    }
+}
+
 /// The tiers an energy cable has, in `Tier.getNormalVariants` order: starter,
 /// basic, hardened, blazing, niotic, spirited, nitro.
 pub const CABLE_TIER_COUNT: usize = 7;
@@ -3519,5 +3701,166 @@ mod tests {
         magmator.energy = starter.capacity - 20;
         assert_eq!(magmator.tick(starter), 20, "exactly a generation step fits");
         assert_eq!(magmator.buffer, 10_000 - 20);
+    }
+
+    #[test]
+    fn every_thermo_tier_is_the_passive_generator_row() {
+        // `PowahConfig.Generators.thermo_generators` is
+        // `GeneratorConfig(generatorCapacity(), generatorTransfer(),
+        // passiveProduction())` — the solar panels' row verbatim.
+        let generations = [20, 60, 100, 200, 400, 800, 2_000];
+        for (index, &expected) in generations.iter().enumerate() {
+            let thermo = thermo_tier(index).expect("a thermo tier on the ladder");
+            let solar = solar_tier(index).expect("the solar namesake");
+            let furnator = furnator_tier(index).expect("the furnator namesake");
+            assert_eq!(
+                thermo.generation, expected,
+                "tier {index} passive generation"
+            );
+            assert_eq!(
+                thermo.generation, solar.generation,
+                "tier {index} generation"
+            );
+            assert_eq!(thermo.capacity, furnator.capacity, "tier {index} capacity");
+            assert_eq!(thermo.transfer, furnator.transfer, "tier {index} transfer");
+        }
+        assert_eq!(thermo_tier(THERMO_TIER_COUNT), None, "past the ladder");
+        assert_eq!(
+            THERMO_TANK_CAPACITY_MB, 4_000,
+            "four buckets, upstream's tank"
+        );
+    }
+
+    #[test]
+    fn the_thermo_maps_carry_the_jars_values() {
+        // `data_maps/fluid/fluid_coolant.json`: `#c:water` -> 0, and nothing else.
+        assert_eq!(thermo_coolant_temperature("minecraft:water"), Some(0));
+        assert_eq!(thermo_coolant_temperature("minecraft:lava"), None);
+        assert_eq!(thermo_coolant_temperature(""), None);
+        // `data_maps/fluid/heat_source.json`: `#c:lava` -> 1000, and nothing else.
+        assert_eq!(thermo_heat_fluid_temperature("minecraft:lava"), 1_000);
+        assert_eq!(thermo_heat_fluid_temperature("minecraft:water"), 0);
+        // `data_maps/block/heat_source.json`: magma block 800, blazing crystal
+        // block 2800, and nothing else (lava's heat is its fluid's, above).
+        assert_eq!(thermo_heat_block_temperature("minecraft:magma_block"), 800);
+        assert_eq!(
+            thermo_heat_block_temperature("powah:blazing_crystal_block"),
+            2_800
+        );
+        assert_eq!(thermo_heat_block_temperature("minecraft:lava"), 0);
+        assert_eq!(thermo_heat_block_temperature("minecraft:stone"), 0);
+        // `getHeatSource(BlockState)`: the greater of the block's heat and its
+        // fluid's heat scaled by the fill.
+        assert_eq!(
+            thermo_heat("minecraft:lava", Some(("minecraft:lava", 8, 8))),
+            1_000,
+            "a source of lava below is heat 1000"
+        );
+        assert_eq!(
+            thermo_heat("minecraft:lava", Some(("minecraft:lava", 4, 8))),
+            500,
+            "half-full flowing lava is half the heat"
+        );
+        assert_eq!(thermo_heat("minecraft:magma_block", None), 800);
+        assert_eq!(
+            thermo_heat(
+                "powah:blazing_crystal_block",
+                Some(("minecraft:lava", 8, 8))
+            ),
+            2_800,
+            "the block's own heat wins the max"
+        );
+        assert_eq!(thermo_heat("minecraft:stone", None), 0);
+    }
+
+    #[test]
+    fn water_over_lava_makes_exactly_the_generation_and_drains_one_mb_every_40_ticks() {
+        let starter = thermo_tier(0).expect("the starter tier");
+        let mut thermo = Thermo::new();
+        let step = thermo.tick(starter, Some(0), 1_000, 1_000, 40);
+        assert_eq!(
+            step,
+            ThermoTick {
+                produced: 20,
+                drained_mb: THERMO_DRAIN_MB
+            },
+            "water at 0C over lava at 1000 is ratio 1: exactly 20 FE, and tick 40 drains"
+        );
+        assert_eq!(thermo.generating, 20, "the readout's generating figure");
+        assert_eq!(thermo.energy, 20);
+        let step = thermo.tick(starter, Some(0), 1_000, 999, 41);
+        assert_eq!(
+            step,
+            ThermoTick {
+                produced: 20,
+                drained_mb: 0
+            },
+            "only every fortieth tick drains"
+        );
+        assert_eq!(thermo.energy, 40);
+        // The heat ratio scales the generation: magma (800) is 4/5, a blazing
+        // crystal block (2800) is 14/5.
+        let mut over_magma = Thermo::new();
+        assert_eq!(
+            over_magma.tick(starter, Some(0), 800, 1_000, 41).produced,
+            16,
+            "0.8 * 20 over magma"
+        );
+        let mut over_crystal = Thermo::new();
+        assert_eq!(
+            over_crystal
+                .tick(starter, Some(0), 2_800, 1_000, 41)
+                .produced,
+            56,
+            "2.8 * 20 over a blazing crystal block"
+        );
+    }
+
+    #[test]
+    fn stone_below_makes_nothing_and_reads_generating_zero() {
+        let starter = thermo_tier(0).expect("the starter tier");
+        let mut thermo = Thermo {
+            energy: 100,
+            generating: 20,
+        };
+        let step = thermo.tick(starter, Some(0), 0, 1_000, 40);
+        assert_eq!(
+            step,
+            ThermoTick::default(),
+            "no heat: nothing produced, nothing drained, even on a drain tick"
+        );
+        assert_eq!(thermo.generating, 0, "the differential reads generating 0");
+        assert_eq!(thermo.energy, 100, "and gains nothing");
+        // A fluid that is no coolant also generates nothing and drains nothing.
+        let step = thermo.tick(starter, None, 1_000, 1_000, 40);
+        assert_eq!(step, ThermoTick::default());
+        assert_eq!(thermo.generating, 0);
+    }
+
+    #[test]
+    fn a_full_buffer_reads_generating_zero_and_an_empty_tank_leaves_the_figure() {
+        let starter = thermo_tier(0).expect("the starter tier");
+        let mut thermo = Thermo {
+            energy: starter.capacity,
+            generating: 20,
+        };
+        let step = thermo.tick(starter, Some(0), 1_000, 1_000, 40);
+        assert_eq!(
+            step,
+            ThermoTick::default(),
+            "a full buffer generates nothing"
+        );
+        assert_eq!(thermo.generating, 0, "upstream zeroes the figure when full");
+        // Upstream's `generating` is only rewritten inside its tank-non-empty
+        // branch: an empty tank leaves the last figure standing (and makes
+        // nothing). The port keeps that field's behaviour.
+        thermo.generating = 20;
+        thermo.energy = 0;
+        let step = thermo.tick(starter, Some(0), 1_000, 0, 40);
+        assert_eq!(step, ThermoTick::default(), "an empty tank makes nothing");
+        assert_eq!(
+            thermo.generating, 20,
+            "the stale figure survives an empty tank, as upstream's does"
+        );
     }
 }

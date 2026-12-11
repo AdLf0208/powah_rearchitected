@@ -144,6 +144,25 @@ impl Hooks for Mod {
             }
             declare_item(registrar, block);
         }
+        // Every thermo generator tier: one charge slot, one buffer with the tier's
+        // passive generation capacity and per-side transfer (the solar row over
+        // the generator row), and one coolant tank every face reaches
+        // (`Registrar::block_fluids` — upstream's `ITankHolder` tank, filled by
+        // bucket through the use hook and by neighbours through the `FLUIDS`
+        // capability). Its container is the magmator's one charge slot.
+        for (index, (block, name)) in powah::THERMOS.into_iter().enumerate() {
+            let tier = runtime::thermo_tier(index).expect("every thermo id is on the ladder");
+            let thermo = registrar.block_key(block);
+            registrar.block_container(&thermo, powah::magmator_container());
+            registrar.block_energy(&thermo, powah::thermo_battery(tier));
+            registrar.block_fluids(&thermo, powah::thermo_tanks());
+            let kind = powah::declare(registrar, name);
+            let part = powah::ThermoPart::new(Arc::clone(&self.queue), tier);
+            if let Err(error) = registrar.block_entity_part(&kind, part) {
+                context.refuse(&error.to_string());
+            }
+            declare_item(registrar, block);
+        }
         // Every energy cell tier: two charge slots and one buffer with the tier's
         // own capacity and per-side transfer (upstream's `AbstractEnergyStorage`
         // over `EnergyConfig`).

@@ -188,6 +188,16 @@ buffer lasts (starter 20 FE/t into 20,000 FE, up to nitro 40,000 FE/t into 40,00
 charging its one item slot and giving FE on every face. A water bucket is refused: only magmatic
 fuels burn. A broken magmator's item carries its buffer and its tank.
 
+Slice 23 adds the **thermo generator** ladder: seven coolant-tank generators on the solar
+panels' passive row (starter 20 FE/t into 20,000 FE, up to nitro 2,000 FE/t into
+40,000,000 FE). Each carries a 4,000 mB coolant tank a water bucket fills and an empty
+bucket drains. It generates `(heat/1000) × max(1, -coolant/2) × generation` FE a tick
+from the heat of the block below it — water (0°C) over lava (1000) is exactly its tier's
+generation — draining 1 mB of coolant every 40 ticks, charging its one item slot and
+giving FE on every face; over stone it reads `generating 0` and makes nothing. A lava
+bucket is refused: only water is a coolant. A broken thermo's item carries its buffer
+and its tank.
+
 Every machine declares a real `Capabilities.Energy.BLOCK` buffer (the amount is the int
 `energy` in the block entity's saved compound), so other machines can fill and drain a
 furnator, a cell, a discharger, a hopper, a solar panel or a transmitter; an ender cell or
@@ -206,7 +216,7 @@ moves FE from the fuller store to the emptier one (a network never takes back wh
 
 ```text
 powah.hmod            the delivered package (horizon-mod.toml + Cargo.toml + src/ + assets/ + data/)
-horizon-mod.toml      the only manifest and identity: id, version 0.2.23, api 0.2, [native] pins
+horizon-mod.toml      the only manifest and identity: id, version 0.2.24, api 0.2, [native] pins
 Cargo.toml            one crate; its only dependency is horizon-mod-api from .horizon/sdk/
 src/lib.rs            the one `#[mod_api::horizon_mod] impl Hooks`
 src/powah.rs          the glue: the block entity Parts, the queue, the tier tables, the buffers, the cable network, the command

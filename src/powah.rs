@@ -34,11 +34,13 @@ use crate::runtime::{
     EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier, HOPPER_TIER_COUNT, HopperTier,
     LinkAction, MAGMATOR_TANK_CAPACITY_MB, MAGMATOR_TIER_COUNT, MAX_CHANNELS, Magmator,
     MagmatorTier, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS, ROD_TIER_COUNT,
-    RedstoneMode, RodTier, SOLAR_TIER_COUNT, Sky, SolarTier, TRANSMITTER_TIER_COUNT, TransferType,
-    WrenchLink, WrenchMode, battery_tier, cable_tier, cell_tier, check_redstone, clamp_energy,
+    RedstoneMode, RodTier, SOLAR_TIER_COUNT, Sky, SolarTier, THERMO_TANK_CAPACITY_MB,
+    THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchLink,
+    WrenchMode, battery_tier, cable_tier, cell_tier, check_redstone, clamp_energy,
     comparator_strength, creative_after_give, creative_cell_tier, default_sides, discharger_tier,
     ender_cell_tier, ender_gate_tier, furnator_tier, link_in_range, magmator_tier, network_moves,
-    push_amount, rod_tier, rotate_facing, wrench_next_face,
+    push_amount, rod_tier, rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier,
+    wrench_next_face,
 };
 
 /// The energizing orb block and its item.
@@ -239,6 +241,24 @@ pub(crate) const MAGMATORS: [(&str, &str); MAGMATOR_TIER_COUNT] = [
     ("powah:magmator_nitro", "magmator_nitro"),
 ];
 
+/// Every thermo generator tier's block id and block entity type name, in the ladder's order (the index
+/// [`thermo_tier`] takes).
+pub(crate) const THERMOS: [(&str, &str); THERMO_TIER_COUNT] = [
+    ("powah:thermo_generator_starter", "thermo_generator_starter"),
+    ("powah:thermo_generator_basic", "thermo_generator_basic"),
+    (
+        "powah:thermo_generator_hardened",
+        "thermo_generator_hardened",
+    ),
+    ("powah:thermo_generator_blazing", "thermo_generator_blazing"),
+    ("powah:thermo_generator_niotic", "thermo_generator_niotic"),
+    (
+        "powah:thermo_generator_spirited",
+        "thermo_generator_spirited",
+    ),
+    ("powah:thermo_generator_nitro", "thermo_generator_nitro"),
+];
+
 /// The binding card a transmitter's one slot takes (`Itms.BINDING_CARD`).
 pub(crate) const BINDING_CARD: &str = "powah:binding_card";
 /// The aerial pearl, and the pearl an `AerialPearlItem` makes of a zombie (`Itms.PLAYER_AERIAL_PEARL`):
@@ -330,6 +350,13 @@ pub(crate) fn item_buffer(block: &str) -> Option<ItemBuffer> {
             max_insert: 0,
             max_extract: tier.transfer,
         }),
+        // A thermo generator is an `AbstractEnergyProvider` too (`ThermoTile`):
+        // its own item gives and never takes.
+        Kind::Thermo(tier) => Some(ItemBuffer {
+            capacity: tier.capacity,
+            max_insert: 0,
+            max_extract: tier.transfer,
+        }),
         // An ender cell and an ender gate keep nothing in their own item (upstream's `keepEnergy`
         // is false): the FE is in the owner's channel, which the channel store keeps.
         Kind::EnderCell(_) | Kind::EnderGate(_) => None,
@@ -378,6 +405,8 @@ pub(crate) fn kind_item_slots(kind: Kind) -> usize {
         Kind::Solar(_) => SOLAR_SLOTS,
         // `MagmatorTile`'s one charge slot (`inv.add(1)`, `chargeItems(1)`).
         Kind::Magmator(_) => 1,
+        // `ThermoTile`'s one charge slot (`inv.add(1)`, `chargeItems(1)`).
+        Kind::Thermo(_) => 1,
         // `AbstractEnderTile.postTick`'s `chargeItems(1, 3)`: an ender cell and an ender gate each
         // charge the two slots after the extender.
         Kind::EnderCell(_) | Kind::EnderGate(_) => ENDER_CHARGE_SLOTS,
@@ -409,6 +438,9 @@ pub(crate) fn keep_capacity(block: &str) -> Option<i32> {
         // `MagmatorTile.keepEnergy()` is true (and `keepFluid()` too, in
         // `on_block_drops`): the buffer and the tank ride the block item.
         Kind::Magmator(tier) => Some(tier.capacity),
+        // `ThermoTile.keepEnergy()` is true (and `keepFluid()` too, in
+        // `on_block_drops`): the buffer and the tank ride the block item.
+        Kind::Thermo(tier) => Some(tier.capacity),
         Kind::Rod(tier) => Some(tier.capacity),
         // `PlayerTransmitterTile.keepEnergy()` is true: the buffer rides the block item.
         Kind::Transmitter(tier) => Some(tier.capacity),
@@ -591,6 +623,9 @@ const KEY_CARBON: &str = "carbon";
 /// own key, the one recorded deviation of slice 22 — a mid-burn reload keeps
 /// the buffer here and loses it upstream.
 const KEY_LAVA_BUFFER: &str = "lava_buffer";
+/// The thermo generator's last `generating` figure (`ThermoTile.writeSync`'s
+/// `generating` long — upstream's own key, saved here as an int).
+const KEY_GENERATING: &str = "generating";
 /// The fluid tanks' saved key: the game's own shape (`native_fluids`'s
 /// `write_tanks`), a list of `{Fluid, Amount}` compounds in millibuckets,
 /// one per declared tank. The magmator's tick reads and drains tank 0 there,
@@ -645,6 +680,8 @@ pub(crate) enum Kind {
     Transmitter(crate::runtime::TransmitterTier),
     /// A magmator, carrying its tier's generation, capacity and transfer.
     Magmator(MagmatorTier),
+    /// A thermo generator, carrying its tier's generation, capacity and transfer.
+    Thermo(ThermoTier),
 }
 
 impl Kind {
@@ -664,7 +701,8 @@ impl Kind {
                 .or_else(|| ender_cell_of(block).map(Kind::EnderCell))
                 .or_else(|| ender_gate_of(block).map(Kind::EnderGate))
                 .or_else(|| transmitter_of(block).map(Kind::Transmitter))
-                .or_else(|| magmator_of(block).map(Kind::Magmator)),
+                .or_else(|| magmator_of(block).map(Kind::Magmator))
+                .or_else(|| thermo_of(block).map(Kind::Thermo)),
         }
     }
 }
@@ -757,6 +795,13 @@ pub(crate) fn magmator_of(block: &str) -> Option<MagmatorTier> {
     magmator_tier(index)
 }
 
+/// The thermo generator a block id names, with its tier's numbers; `None` for any other block. The ids
+/// are the content's own (`data/powah/horizon/block/thermo_generator_*`).
+pub(crate) fn thermo_of(block: &str) -> Option<ThermoTier> {
+    let index = THERMOS.iter().position(|(id, _)| *id == block)?;
+    thermo_tier(index)
+}
+
 // ---------------------------------------------------------------------------
 // The redstone gate: `AbstractTileEntity.checkRedstone`
 // ---------------------------------------------------------------------------
@@ -779,6 +824,7 @@ pub(crate) fn has_redstone_mode(block: &str) -> bool {
                 | Kind::EnderGate(_)
                 | Kind::Transmitter(_)
                 | Kind::Magmator(_)
+                | Kind::Thermo(_)
         )
     )
 }
@@ -800,6 +846,7 @@ pub(crate) fn has_comparator(kind: Kind) -> bool {
             | Kind::EnderCell(_)
             | Kind::EnderGate(_)
             | Kind::Magmator(_)
+            | Kind::Thermo(_)
     )
 }
 
@@ -939,6 +986,7 @@ pub(crate) fn has_side_config(block: &str) -> bool {
                 | Kind::Transmitter(_)
                 | Kind::Rod(_)
                 | Kind::Magmator(_)
+                | Kind::Thermo(_)
         )
     )
 }
@@ -956,7 +1004,8 @@ pub(crate) fn default_transfer(kind: Kind) -> TransferType {
         | Kind::Solar(_)
         | Kind::Discharger(_)
         | Kind::CreativeCell(_)
-        | Kind::Magmator(_) => TransferType::Extract,
+        | Kind::Magmator(_)
+        | Kind::Thermo(_) => TransferType::Extract,
         _ => TransferType::All,
     }
 }
@@ -1184,6 +1233,50 @@ pub(crate) fn magmator_tanks() -> ModFluidTanks {
     tanks
 }
 
+/// Whether the bucket `held` may reach `kind`'s tank on the player path: the
+/// tank validator upstream's `FluidUtil.interactWithFluidHandler` stops on —
+/// a magmator takes lava (and an empty bucket out), a thermo generator takes
+/// water (and an empty bucket out), and each refuses the other's fluid.
+pub(crate) fn bucket_reaches_tank(kind: Option<Kind>, held: &str) -> bool {
+    matches!(
+        (kind, held),
+        (
+            Some(Kind::Magmator(_)),
+            "minecraft:lava_bucket" | "minecraft:bucket"
+        ) | (
+            Some(Kind::Thermo(_)),
+            "minecraft:water_bucket" | "minecraft:bucket"
+        )
+    )
+}
+
+/// A thermo generator's buffer (`AbstractEnergyProvider` over
+/// `generators.thermo_generators`): the tier's capacity, filled by its own
+/// generation only, given out at the tier's transfer a side — the magmator
+/// buffer's exact shape, as the config row's capacity and transfer are.
+pub(crate) fn thermo_battery(tier: ThermoTier) -> ModEnergyBuffer {
+    ModEnergyBuffer {
+        capacity: tier.capacity,
+        max_insert: 0,
+        max_extract: tier.transfer,
+        insert_faces: [false; 6],
+        extract_faces: [true; 6],
+    }
+}
+
+/// A thermo generator's tank (`ThermoTile`'s `Tank`, capacity four buckets):
+/// one tank every face reaches, a fill may reach and a drain may take — pipes
+/// and buckets both, as upstream's `ITankHolder.getTank()` answers.
+#[must_use]
+pub(crate) fn thermo_tanks() -> ModFluidTanks {
+    let mut tanks = ModFluidTanks::default();
+    tanks.tanks = vec![THERMO_TANK_CAPACITY_MB];
+    tanks.faces = std::array::from_fn(|_| vec![0]);
+    tanks.inputs = vec![0];
+    tanks.outputs = vec![0];
+    tanks
+}
+
 /// The cell's buffer (`AbstractEnergyStorage`): the tier's capacity, its transfer a
 /// side both ways.
 pub(crate) fn cell_battery(tier: CellTier) -> ModEnergyBuffer {
@@ -1236,6 +1329,7 @@ pub(crate) fn battery_of(block: &str) -> Option<ModEnergyBuffer> {
         Some(Kind::Hopper(tier)) => Some(hopper_battery(tier)),
         Some(Kind::Solar(tier)) => Some(solar_battery(tier)),
         Some(Kind::Magmator(tier)) => Some(magmator_battery(tier)),
+        Some(Kind::Thermo(tier)) => Some(thermo_battery(tier)),
         Some(Kind::Orb) => Some(orb_battery()),
         Some(Kind::Rod(tier)) => Some(rod_battery(tier)),
         Some(Kind::Transmitter(tier)) => Some(transmitter_battery(tier)),
@@ -1921,12 +2015,37 @@ pub(crate) fn write_magmator(saved: &mut Tag, state: &Magmator) {
     nbt.insert(KEY_LAVA_BUFFER.into(), Tag::Int(state.buffer));
 }
 
+/// The thermo generator saved in a block entity's compound, clamped into its tier;
+/// a fresh one is empty.
+pub(crate) fn read_thermo(saved: &Tag, tier: ThermoTier) -> Thermo {
+    Thermo {
+        energy: clamp_energy(int(saved, KEY_ENERGY), tier.capacity),
+        generating: int(saved, KEY_GENERATING).max(0),
+    }
+}
+
+/// Write the thermo tick's result back: the FE buffer (`energy`) and the last
+/// generation figure (`generating`).
+pub(crate) fn write_thermo(saved: &mut Tag, state: &Thermo) {
+    let Tag::Compound(nbt) = saved else {
+        return;
+    };
+    nbt.insert(KEY_ENERGY.into(), Tag::Int(state.energy));
+    nbt.insert(KEY_GENERATING.into(), Tag::Int(state.generating));
+}
+
 /// Tank 0 as the magmator's tick reads it: the fluid id (`None` for an empty
 /// tank) and its millibuckets, clamped into the declared capacity so a
 /// doctored compound cannot overfill the drain arithmetic.
 fn read_tank(saved: &Tag) -> (Option<String>, i32) {
+    read_tank_capped(saved, MAGMATOR_TANK_CAPACITY_MB)
+}
+
+/// [`read_tank`] at another tank machine's capacity (the thermo generator's
+/// own four buckets).
+fn read_tank_capped(saved: &Tag, capacity_mb: i32) -> (Option<String>, i32) {
     let (id, amount) = read_tank_entry(saved);
-    let amount = amount.clamp(0, MAGMATOR_TANK_CAPACITY_MB);
+    let amount = amount.clamp(0, capacity_mb);
     (id, amount)
 }
 
@@ -2271,6 +2390,22 @@ pub(crate) fn status_line(
             redstone,
             time,
         ),
+        // A thermo generator's readout names its tank and its generating figure,
+        // which only [`info_line`] can read from the compound; the buffer rides
+        // in `carbon`'s place here, the tank empty, as the magmator arm does.
+        Kind::Thermo(tier) => thermo_line(
+            pos,
+            energy,
+            tier,
+            ThermoTank {
+                fluid: None,
+                amount: 0,
+                generating: carbon,
+            },
+            charge,
+            redstone,
+            time,
+        ),
         Kind::Cell(tier) => format!(
             "Energy Cell at {x},{y},{z}: {energy}/{} FE (comparator {}, charge {}, {} FE/t a \
              side{redstone}, t={time})",
@@ -2376,6 +2511,43 @@ pub(crate) fn magmator_line(
     format!(
         "Magmator at {x},{y},{z}: {energy}/{} FE (comparator {}, fluid {fluid} {amount} mB, \
          buffer {buffer}, charge {}, {} FE/t a side{redstone}, t={time})",
+        tier.capacity,
+        comparator_strength(energy, tier.capacity),
+        charge_text(charge),
+        tier.transfer,
+    )
+}
+
+/// A thermo generator tank as its readout names it: the fluid (`None` for a tank
+/// holding nothing), its millibuckets, and the last tick's generating figure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ThermoTank<'a> {
+    pub fluid: Option<&'a str>,
+    pub amount: i32,
+    pub generating: i32,
+}
+
+/// A thermo generator's readout: its buffer, its tank, its generating figure, its
+/// one charge slot and its tier's per-side transfer.
+pub(crate) fn thermo_line(
+    pos: [i32; 3],
+    energy: i32,
+    tier: ThermoTier,
+    tank: ThermoTank<'_>,
+    charge: &[ChargeReadout<'_>],
+    redstone: &str,
+    time: i64,
+) -> String {
+    let [x, y, z] = pos;
+    let ThermoTank {
+        fluid,
+        amount,
+        generating,
+    } = tank;
+    let fluid = fluid.unwrap_or("empty");
+    format!(
+        "Thermo Generator at {x},{y},{z}: {energy}/{} FE (comparator {}, fluid {fluid} {amount} mB, \
+         generating {generating}, charge {}, {} FE/t a side{redstone}, t={time})",
         tier.capacity,
         comparator_strength(energy, tier.capacity),
         charge_text(charge),
@@ -3115,12 +3287,19 @@ pub(crate) fn on_wrench_use(host: HostSide, event: &mut UseItemOnBlockEvent<'_>)
     // a water bucket never reaches the handler and keeps vanilla's use.
     // A fill from a pipe or another mod reaches the same handler, where the
     // game's tank accepts any fluid; the tick then burns only a fuel.
+    // Slice 23: a thermo generator's bucket is the same call on its coolant
+    // tank (`ThermoBlock.useItemOn`) — a water bucket fills it, an empty
+    // bucket drains it; a lava bucket never reaches its handler, as the
+    // coolant validator refuses it upstream.
     {
         let held = stack.item().id(&*host);
-        if held == "minecraft:lava_bucket" || held == "minecraft:bucket" {
+        let bucket_machine = held == "minecraft:lava_bucket"
+            || held == "minecraft:water_bucket"
+            || held == "minecraft:bucket";
+        if bucket_machine {
             if let Some(level) = level_now(host)
                 && let Some(block) = block_at(&*host, level, click.pos)
-                && matches!(Kind::of(&block), Some(Kind::Magmator(_)))
+                && bucket_reaches_tank(Kind::of(&block), &held)
                 && let Some(player) = host.player(click.player)
             {
                 let side = Direction::ALL
@@ -3269,6 +3448,33 @@ pub(crate) fn info_line(host: &mut dyn ServerHost, pos: [i32; 3]) -> Option<Stri
                     fluid: fluid.as_deref(),
                     amount,
                     buffer: state.buffer,
+                },
+                &charge,
+                &redstone,
+                time,
+            ));
+        }
+        Kind::Thermo(tier) => {
+            let entity = host.block_entity(level, pos)?;
+            let saved = Tag::Compound(entity.data(&*host)?);
+            let state = read_thermo(&saved, tier);
+            let (fluid, amount) = read_tank_entry(&saved);
+            let charge = charge_readout(host, entity, slots);
+            let charge: Vec<ChargeReadout<'_>> = charge
+                .iter()
+                .map(|slot| {
+                    slot.as_ref()
+                        .map(|(item, held, capacity)| (item.as_str(), *held, *capacity))
+                })
+                .collect();
+            return Some(thermo_line(
+                pos,
+                state.energy,
+                tier,
+                ThermoTank {
+                    fluid: fluid.as_deref(),
+                    amount,
+                    generating: state.generating,
                 },
                 &charge,
                 &redstone,
@@ -3470,6 +3676,7 @@ pub(crate) fn set_energy(host: &mut dyn ServerHost, pos: [i32; 3], amount: i32) 
         Some(Kind::Hopper(tier)) => tier.capacity,
         Some(Kind::Solar(tier)) => tier.capacity,
         Some(Kind::Magmator(tier)) => tier.capacity,
+        Some(Kind::Thermo(tier)) => tier.capacity,
         Some(Kind::Rod(tier)) => tier.capacity,
         Some(Kind::Transmitter(tier)) => tier.capacity,
         // The orb's buffer is the recipe's own energy: with no recipe it stores
@@ -3667,6 +3874,135 @@ fn magmator_burn(
         event.entity.nbt = nbt;
     }
     resized || drained || produced || charged > 0
+}
+
+/// A thermo generator tier: a block entity that burns its coolant tank's
+/// coldness against the heat of the block below it into FE.
+pub(crate) struct ThermoPart {
+    queue: Arc<Mutex<Queue>>,
+    tier: ThermoTier,
+}
+
+impl ThermoPart {
+    pub(crate) fn new(queue: Arc<Mutex<Queue>>, tier: ThermoTier) -> ThermoPart {
+        ThermoPart { queue, tier }
+    }
+}
+
+#[mod_api::horizon_part]
+impl BlockPart for ThermoPart {
+    /// A comparator beside this block gets the machine's reading, as a
+    /// magmator's does (its buffer fraction).
+    fn has_analog_output(&self, _level: &dyn LevelHost, event: &mut HasAnalogOutputEvent) {
+        event.output = true;
+    }
+    fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
+        event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
+    }
+}
+
+#[mod_api::horizon_part]
+impl BlockEntityPart for ThermoPart {
+    /// `EntityBlock.getTicker`: it ticks. Never clear a value an earlier mod set.
+    fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
+        event.ticks = true;
+    }
+
+    /// One server tick: generate from the tank's coolant over the block below,
+    /// charge the one slot, then queue this position for the level's move
+    /// phase. `ThermoTile.postTick` runs the generation behind
+    /// `checkRedstone()` and its `extractFromSides` (this port's move phase)
+    /// outside it.
+    fn block_entity_tick(&self, host: &mut dyn ServerHost, event: &mut BlockEntityTickEvent<'_>) {
+        let open = level_now(host)
+            .is_none_or(|level| gate_open(&*host, level, event.pos, &event.entity.nbt));
+        let changed = open && thermo_generate(host, event, self.tier);
+        if let Some(level) = level_now(host) {
+            self.queue
+                .lock()
+                .expect("the powah queue lock is held for one insert")
+                .push(level, event.pos);
+        }
+        if !changed {
+            *event.reply = BlockEntityTickReply::Unchanged;
+        }
+    }
+}
+
+/// The heat of the block below `pos`, upstream's `getHeatSource(BlockState)` of
+/// `world.getBlockState(pos.below())`: the block's own map value against its
+/// fluid's, scaled by the fluid's fill. A lava block's fill is 8 − its `level`
+/// at this pin (a source reads level 0), so a source of lava below is the full
+/// 1000; a block this level cannot name is no heat source.
+fn heat_below(host: &dyn Host, level: LevelRef, pos: [i32; 3]) -> i32 {
+    let below = [pos[0], pos[1] - 1, pos[2]];
+    let Some(block) = block_at(host, level, below) else {
+        return 0;
+    };
+    let fluid = (block == "minecraft:lava").then(|| {
+        let level_prop = level
+            .block_state(host, below)
+            .and_then(|state| {
+                state
+                    .property(&host.block_states(), "level")
+                    .ok()
+                    .flatten()
+                    .and_then(|value| value.parse::<i32>().ok())
+            })
+            .unwrap_or(0);
+        ("minecraft:lava", (8 - level_prop).clamp(0, 8), 8)
+    });
+    thermo_heat(&block, fluid)
+}
+
+/// The thermo generator's tick: `postTick`'s generation (coolant over the heat
+/// below, a millibucket every fortieth tick), the item charge (`chargeItems(1)`)
+/// and the state written back — energy, the generating figure and the tank's
+/// remaining millibuckets. Answers whether anything changed.
+fn thermo_generate(
+    host: &mut dyn ServerHost,
+    event: &mut BlockEntityTickEvent<'_>,
+    tier: ThermoTier,
+) -> bool {
+    let resized = event.entity.items.len() != 1;
+    if resized {
+        event.entity.items.resize(1, None);
+    }
+    let mut saved = Tag::Compound(std::mem::take(&mut event.entity.nbt));
+    let mut state = read_thermo(&saved, tier);
+    let before = state;
+    let (fluid, amount) = read_tank_capped(&saved, THERMO_TANK_CAPACITY_MB);
+    let coolant = fluid.as_deref().and_then(thermo_coolant_temperature);
+    let (heat, game_time) = level_now(host).map_or((0, 0), |level| {
+        (
+            heat_below(&*host, level, event.pos),
+            level.game_time(&*host).unwrap_or(0),
+        )
+    });
+    let step = state.tick(tier, coolant, heat, amount, game_time);
+    let mut drained = false;
+    if step.drained_mb > 0 {
+        drained = true;
+        let left = amount - step.drained_mb;
+        write_tank(
+            &mut saved,
+            (left > 0).then_some(fluid.as_deref().unwrap_or("")),
+            left,
+        );
+    }
+    let charged = charge_items(
+        &*host,
+        kind_item_slots(Kind::Thermo(tier)),
+        state.energy,
+        tier.transfer,
+        &mut event.entity.items,
+    );
+    state.energy -= charged;
+    write_thermo(&mut saved, &state);
+    if let Tag::Compound(nbt) = saved {
+        event.entity.nbt = nbt;
+    }
+    resized || drained || state != before || charged > 0
 }
 
 /// What a stored machine's own tick does besides queue: clamp its buffer into its
@@ -4425,9 +4761,12 @@ pub(crate) fn on_block_drops(level: &dyn LevelHost, event: &mut BlockDropsEvent<
     };
     let saved_tag = Tag::Compound(saved);
     let energy = int(&saved_tag, KEY_ENERGY);
-    // A magmator keeps its tank beside its buffer (`keepFluid()`): the
-    // payload carries the `fluids` list in the game's own shape.
-    let patch = if matches!(Kind::of(block), Some(Kind::Magmator(_))) {
+    // A magmator (and a thermo generator) keeps its tank beside its buffer
+    // (`keepFluid()`): the payload carries the `fluids` list in the game's own shape.
+    let patch = if matches!(
+        Kind::of(block),
+        Some(Kind::Magmator(_)) | Some(Kind::Thermo(_))
+    ) {
         let (fluid, amount) = read_tank_entry(&saved_tag);
         let mut entry = Compound::new();
         entry.insert(
@@ -4809,6 +5148,7 @@ fn strength_at(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3]) -> Opt
         Kind::Hopper(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         Kind::Solar(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         Kind::Magmator(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
+        Kind::Thermo(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         Kind::Transmitter(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
         // Slice 15: a rod answers its own buffer fraction, not "no comparator".
         Kind::Rod(tier) => (saved_energy(host, level, pos)?, tier.capacity, 0),
@@ -4921,6 +5261,9 @@ pub(crate) fn on_level_tick_post(
             // A magmator gives on every face like a furnator (`extractFromSides`
             // runs outside its redstone gate, as the furnator's does).
             Kind::Magmator(tier) => push_out(host, level, pos, tier.transfer),
+            // A thermo generator gives on every face like a magmator
+            // (`extractFromSides` runs outside its redstone gate).
+            Kind::Thermo(tier) => push_out(host, level, pos, tier.transfer),
             // `EnergyCellTile.canExtractEnergy` is `checkRedstone() && super…`: a cell whose gate is
             // shut gives nothing on any face (`faces_open` also keeps a cable from pulling at it).
             Kind::Cell(tier) => {
@@ -7528,5 +7871,99 @@ mod tests {
             None,
             "an empty buffer carries nothing, as every machine's patch does"
         );
+    }
+
+    #[test]
+    fn every_thermo_tier_declares_its_buffer_container_and_tank() {
+        for (index, (block, _)) in THERMOS.into_iter().enumerate() {
+            let tier = thermo_tier(index).expect("every thermo id is on the ladder");
+            assert_eq!(
+                battery_of(block),
+                Some(thermo_battery(tier)),
+                "{block} declares the passive-row buffer"
+            );
+            let buffer = battery_of(block).expect("the thermo buffer");
+            assert_eq!(buffer.max_insert, 0, "{block} takes no FE through a face");
+            assert_eq!(buffer.max_extract, tier.transfer);
+            assert_eq!(buffer.insert_faces, [false; 6]);
+            assert_eq!(buffer.extract_faces, [true; 6]);
+
+            let container = magmator_container();
+            assert_eq!(container.slots, 1, "{block} holds one charge slot");
+
+            let tanks = thermo_tanks();
+            assert_eq!(
+                tanks.tanks,
+                vec![THERMO_TANK_CAPACITY_MB],
+                "{block}'s tank is four buckets"
+            );
+            assert_eq!(tanks.inputs, vec![0], "a fill may reach the tank");
+            assert_eq!(tanks.outputs, vec![0], "a drain may take from it");
+
+            let item = item_buffer(block).expect("a thermo item keeps a buffer");
+            assert_eq!(
+                (item.capacity, item.max_insert, item.max_extract),
+                (tier.capacity, 0, tier.transfer),
+                "{block}'s item gives only, as an AbstractEnergyProvider's does"
+            );
+            assert_eq!(keep_capacity(block), Some(tier.capacity));
+            assert!(has_side_config(block), "{block} owns a SideConfig");
+            assert_eq!(default_transfer(Kind::Thermo(tier)), TransferType::Extract);
+            assert_eq!(kind_item_slots(Kind::Thermo(tier)), 1);
+            assert!(has_redstone_mode(block), "{block} reads its redstone gate");
+            assert!(has_comparator(Kind::Thermo(tier)));
+        }
+    }
+
+    #[test]
+    fn the_thermo_readout_names_its_tank_generating_and_tier() {
+        let tier = thermo_tier(0).expect("the starter tier");
+        assert_eq!(
+            thermo_line(
+                [0, 100, 60],
+                320,
+                tier,
+                ThermoTank {
+                    fluid: Some("minecraft:water"),
+                    amount: 999,
+                    generating: 20,
+                },
+                &[None],
+                "",
+                256,
+            ),
+            "Thermo Generator at 0,100,60: 320/20000 FE (comparator 0, fluid \
+             minecraft:water 999 mB, generating 20, charge empty, 80 FE/t a side, t=256)"
+        );
+        assert_eq!(
+            thermo_line(
+                [6, 100, 60],
+                0,
+                tier,
+                ThermoTank {
+                    fluid: Some("minecraft:water"),
+                    amount: 1_000,
+                    generating: 0,
+                },
+                &[None],
+                "",
+                90,
+            ),
+            "Thermo Generator at 6,100,60: 0/20000 FE (comparator 0, fluid \
+             minecraft:water 1000 mB, generating 0, charge empty, 80 FE/t a side, t=90)"
+        );
+    }
+
+    #[test]
+    fn a_bucket_reaches_only_its_own_tank() {
+        let magmator = Some(Kind::Magmator(magmator_tier(0).expect("the starter tier")));
+        let thermo = Some(Kind::Thermo(thermo_tier(0).expect("the starter tier")));
+        assert!(bucket_reaches_tank(magmator, "minecraft:lava_bucket"));
+        assert!(!bucket_reaches_tank(magmator, "minecraft:water_bucket"));
+        assert!(bucket_reaches_tank(magmator, "minecraft:bucket"));
+        assert!(bucket_reaches_tank(thermo, "minecraft:water_bucket"));
+        assert!(!bucket_reaches_tank(thermo, "minecraft:lava_bucket"));
+        assert!(bucket_reaches_tank(thermo, "minecraft:bucket"));
+        assert!(!bucket_reaches_tank(None, "minecraft:water_bucket"));
     }
 }

@@ -384,3 +384,43 @@ Same clone, tag `v6.2.10` (commit `a5a8f25`). Files read:
 - The buffer `Energy` field is not in `writeSync` (only `energy_buffer` and `burning`
   are): a reload loses a mid-burn buffer while the tank (synced by the tank holder)
   survives. Slice 22 saves it under its own key instead — the recorded deviation.
+
+## Slice 23 — the Thermo Generator, read 2026-12-11
+
+Same clone, tag `v6.2.10` (commit `a5a8f25`). Files read:
+
+| Area | Files |
+|---|---|
+| thermo | `block/thermo/ThermoTile.java`, `ThermoBlock.java` |
+| heat/coolant API | `api/PowahAPI.java` (`getCoolant`, `getHeatSource(Block/Fluid/BlockState)`), the jar's `data/powah/data_maps/fluid/fluid_coolant.json`, `data_maps/fluid/heat_source.json`, `data_maps/block/heat_source.json` |
+| numbers | `config/v2/PowahConfig.java` (`generators.thermo_generators`) |
+| core | `lib/block/AbstractEnergyProvider.java`, `lib/logistics/energy/Energy.java` (`produce`, `isFull`), `lib/block/AbstractEnergyBlock.java` (`FACING`) |
+| content | the jar's `thermo_generator_<tier>.json` recipes/blockstates/models, `thermoelectric_plate` |
+
+**Behaviour extracted.**
+
+- `generators.thermo_generators = new GeneratorConfig(generatorCapacity(),
+  generatorTransfer(), passiveProduction())` — the solar panels' row verbatim:
+  starter 20,000 FE / 80 a side at 20 FE/t (the passive row, *not* the furnator's
+  active row), basic 60 FE/t … nitro 2,000 FE/t and 40,000,000 FE.
+- The tank (`ThermoTile` constructor): capacity `Util.bucketAmount() * 4` = 4,000 mB,
+  validator `PowahAPI.getCoolant(fluid).isPresent()`. The jar's coolant map names one
+  entry, `#c:water` -> `temperature: 0`.
+- Heat: `PowahAPI.getHeatSource(BlockState)` is `max(block heat, fluid heat *
+  amount / AMOUNT_FULL)`. The jar's heat maps name: fluid `#c:lava` -> 1000; block
+  `minecraft:magma_block` -> 800, `powah:blazing_crystal_block` -> 2800. Nothing else.
+- `postTick`, behind `checkRedstone()` and `!tank.isEmpty()` with a coolant present:
+  `heatRatio = heat/1000`, `coolantRatio = max(1, -temperature/2)`,
+  `generating = (int)(heatRatio * coolantRatio * getGeneration())`,
+  `energy.produce(generating)` (stores what fits), and on ticks with
+  `gameTime % 40 == 0` drain 1 mB. A full buffer (`energy.isFull()`) or heat 0 reads
+  `generating 0`; a non-coolant fluid reads 0; an empty tank never rewrites the
+  field, so a stale figure stands. `getGeneration()` is the passive row above.
+  One charge slot (`inv.add(1)`, `chargeItems(1)`); `keepEnergy()` and `keepFluid()`
+  both true; `generating` is saved (`writeSync`'s `generating` long).
+- The block (`ThermoBlock.useItemOn`): `FluidUtil.interactWithFluidHandler(player,
+  hand, tank)` before the container — a water bucket fills, an empty bucket drains.
+
+Both maps are finite single-/two-entry tables over vanilla ids, so all of it carries
+as the pure rule's tables (the slice-22 precedent): gate verdict **carryable**, no
+`blocked(thermo-data-maps)`.

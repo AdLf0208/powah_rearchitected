@@ -203,6 +203,26 @@ def shapeless(label, cells, out, out_count, remainder=None):
             "remainder": remainder}
 
 
+# --- slice 23: the thermoelectric plate and the seven thermo generators -------
+# The starter is `iii/cdc/ppp` (three paste, two tiny capacitors, a casing, three
+# plates); the tiers above it are `igi/cdc/ptp` (the tier's material on top, its
+# capacitor beside the casing, two plates and the previous thermo below) — the
+# basic tier's `g` is an iron ingot and its top corners are paste (`eie`).
+
+def thermo(material, capacitor_id, below):
+    return {"powah:dielectric_paste": [100, 102],
+            material: [101],
+            capacitor_id: [103, 105],
+            "powah:dielectric_casing": [104],
+            "powah:thermoelectric_plate": [106, 108],
+            below: [107]}
+
+
+THERMO_STARTER = {"powah:dielectric_paste": [100, 101, 102],
+                  "powah:capacitor_basic_tiny": [103, 105],
+                  "powah:dielectric_casing": [104],
+                  "powah:thermoelectric_plate": [106, 107, 108]}
+
 # --- slice 11: the ender cells and gates --------------------------------------
 
 def ender_cell(material):
@@ -574,6 +594,32 @@ CASES = [
     shaped("nitro crystal + nitro capacitor + spirited magmator -> a nitro magmator",
            furnator("powah:crystal_nitro", "powah:capacitor_nitro",
                     "powah:magmator_spirited"), "powah:magmator_nitro", 1),
+    # --- slice 23: the plate and the thermo generator ladder -------------------
+    shaped("blaze powder + redstone + tiny capacitor -> a thermoelectric plate",
+           {"minecraft:blaze_powder": [100, 102, 106, 108],
+            "minecraft:redstone": [101, 103, 105, 107],
+            "powah:capacitor_basic_tiny": [104]},
+           "powah:thermoelectric_plate", 1),
+    shaped("3 paste + 2 tiny capacitors + casing + 3 plates -> a starter thermo",
+           THERMO_STARTER, "powah:thermo_generator_starter", 1),
+    shaped("paste + iron + basic capacitor + casing + plates + starter -> a basic thermo",
+           thermo("minecraft:iron_ingot", "powah:capacitor_basic",
+                  "powah:thermo_generator_starter"), "powah:thermo_generator_basic", 1),
+    shaped("paste + steel + hardened capacitor + casing + plates + basic -> a hardened thermo",
+           thermo("powah:steel_energized", "powah:capacitor_hardened",
+                  "powah:thermo_generator_basic"), "powah:thermo_generator_hardened", 1),
+    shaped("paste + blazing crystal + blazing capacitor + plates + hardened -> a blazing thermo",
+           thermo("powah:crystal_blazing", "powah:capacitor_blazing",
+                  "powah:thermo_generator_hardened"), "powah:thermo_generator_blazing", 1),
+    shaped("paste + niotic crystal + niotic capacitor + plates + blazing -> a niotic thermo",
+           thermo("powah:crystal_niotic", "powah:capacitor_niotic",
+                  "powah:thermo_generator_blazing"), "powah:thermo_generator_niotic", 1),
+    shaped("paste + spirited crystal + spirited capacitor + plates + niotic -> a spirited thermo",
+           thermo("powah:crystal_spirited", "powah:capacitor_spirited",
+                  "powah:thermo_generator_niotic"), "powah:thermo_generator_spirited", 1),
+    shaped("paste + nitro crystal + nitro capacitor + plates + spirited -> a nitro thermo",
+           thermo("powah:crystal_nitro", "powah:capacitor_nitro",
+                  "powah:thermo_generator_spirited"), "powah:thermo_generator_nitro", 1),
 ]
 
 

@@ -5492,24 +5492,204 @@ on `main`; 0.2.21 is staged on PR #1850).
 
 Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
 
+## Slice 23 — the thermo generator ladder (2026-12-11)
+
+### The gate, measured first (carryable — no `blocked(thermo-data-maps)`)
+
+Slice 22's `## Next slice` named the **thermo generator** ladder and gated it on the
+two data maps upstream reads it through. Re-derived from the jar
+(`Powah-6.2.10.jar`, SHA-1 `f134ab3e…`) and tag `v6.2.10` (`a5a8f25`), extracted in
+[`FINDINGS.md`](FINDINGS.md) → "Slice 23":
+
+- `PowahAPI.getCoolant` reads `data_maps/fluid/fluid_coolant.json`: one entry,
+  `#c:water` → `temperature: 0`. Vanilla water is the tag's only member here.
+- `PowahAPI.getHeatSource` reads `data_maps/fluid/heat_source.json` (`#c:lava` →
+  1000) and `data_maps/block/heat_source.json` (`minecraft:magma_block` → 800,
+  `powah:blazing_crystal_block` → 2800), combined by `getHeatSource(BlockState)` as
+  `max(block, fluid * amount / AMOUNT_FULL)`.
+- `generators.thermo_generators` is the **solar** config row
+  (`GeneratorConfig(generatorCapacity(), generatorTransfer(), passiveProduction())`,
+  `PowahConfig.java:83-86`): starter 20 FE/t, basic 60, hardened 100, blazing 200,
+  niotic 400, spirited 800, nitro 2,000; capacity/transfer the furnator row.
+- `ThermoTile.postTick`: with a coolant in the tank, `generating = (int)((heat/1000)
+  * max(1, -coolantTemp/2) * generation)`, `energy.produce(generating)`, and 1 mB
+  drained whenever `gameTime % 40 == 0`. Tank 4 buckets, one charge slot,
+  `keepEnergy`/`keepFluid` true, `generating` saved.
+
+Both maps are finite tables over ids this package/world already has, so they carry
+as pure tables in `runtime.rs`, exactly the slice-22 generator precedent. **Verdict:
+carryable; implemented below.** Class **content**, tier **machines** (ledger).
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `ThermoTier`/`thermo_tier` (the passive generator row), `THERMO_TANK_CAPACITY_MB`, `THERMO_DRAIN_MB`/`THERMO_DRAIN_PERIOD_TICKS`, `thermo_coolant_temperature`, `thermo_heat_block_temperature`, `thermo_heat_fluid_temperature`, `thermo_heat`, `Thermo`/`ThermoTick` (generation tick with the stale-field rule); 5 tests |
+| `src/powah.rs` | `THERMOS`, `Kind::Thermo`, `thermo_of`; `thermo_battery`/`thermo_tanks` declarations (container is the magmator's one charge slot); `ThermoPart` + `thermo_generate` (tank read/drain/write, coolant lookup, `heat_below`, production, charge); `read_thermo`/`write_thermo` (`generating` key); `bucket_reaches_tank` splitting the slice-22 bucket arm per tank; the thermo readout; `keepFluid` on the block item; 3 tests |
+| `src/lib.rs` | the ladder's registration (container, energy, fluids, Part, item) |
+| `tools/carry_slice23.py` | 80 carried/written files (seven tiers' models, items, loot, recipes, advancements, shared parent model, core/top textures, the thermoelectric plate, tags) and 3 lists, `--check` reproducible |
+| `tools/craft_check.py` | the plate and seven jar thermo recipes as `CRAFT_ONLY=thermo` cases |
+| `tools/e2e-thermo.sh` | the bounded verdict leg: water fill and exact rate/drain, stone differential, lava refusal, tier readouts, recipes, keep-energy/fluid, control, selftest |
+| `horizon-mod.toml`, `Cargo.toml`, `README.md` | version 0.2.24 |
+
+No earlier `/powah info` line changed.
+
+### TDD: the red proof, quoted
+
+`thermo_tier`, the three map lookups, `thermo_heat` and `Thermo::tick` were declared
+with `todo!()` bodies and five tests written against them before any implementation;
+`cargo test --offline` printed (`evidence/powah/thermo-slice23/slice23-test-red.log`):
+
+```text
+test result: FAILED. 132 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+not yet implemented: slice 23: the thermo tier ladder
+not yet implemented: slice 23: the coolant map
+TEST_EXIT:101
+```
+
+After the implementation the same command printed **140 passed, 0 failed**
+(`sdk-test.log` — 5 runtime + 3 glue tests new).
+
+### Ladder (0.2.24, pin `11cd443`)
+
+Every compile step ran in `ports/powah`, `CARGO_INCREMENTAL=0`, through
+`ports/tools/build-slot.sh run --job thermo-powah --port ports/powah --step …`
+(forwarded — no `BUILD_LOCAL=1`; the scoped-local steps are `fits`, whose forwarded
+tool lacks the pin trust key, with the pin-built local tool in
+`ports/_shared/bin/horizon-11cd443/`, and `verify-sdk-package.py`, run locally from
+the campaign root, plus the local launcher build whose cache is local-only, as slice 22
+did). Logs in `ports/_shared/evidence/powah/thermo-slice23/`.
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **140 passed, 0 failed** (`sdk-test.log`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0`, 0 warnings (`sdk-clippy.log`) |
+| `cargo fmt --check` | `FMT_EXIT:0`, clean (`sdk-fmt.log`; remote diffs applied locally, slice 22's finding 1) |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **704,431 B**, sha256 `2ab5f4d3c190a4e2baaf230267adc53fdfb781735dd85c0db0fa3fb2ab335e35` (`sdk-build{,-second}.log`) |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.24 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)` · `704431 bytes`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (local pin tool) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local, campaign root) | **1/1**, exit 0 (`sdk-verify.log`) |
+| `python3 ports/tools/check_261_dialect.py ports/powah/powah.hmod` | exit 0: 327 recipe/loot files in the 26.3 dialect (`dialect.log`) |
+| `python3 tools/carry_slice23.py --check` / `carry_slice22.py --check` | `80 carried/written files and 3 lists match` / slice 22 still matches |
+
+### In game (parity rule)
+
+Launcher build `native-11cd443-327d7f7c22e9` (`launcher-build-0.2.24.log`). The thermo scenario
+is its own bounded leg (`tools/e2e-thermo.sh`); the wrench legs and the magmator leg
+were re-run in full at 0.2.24 because this slice rewired the shared bucket arm.
+
+| Leg | Result |
+|---|---|
+| thermo main | **`PASS` + `EXIT:0`** (`e2e-thermo-0.2.24.log`) |
+| thermo `SELFTEST=thermo` | `FAIL: SELFTEST flipped: the filled thermo made 2800 FE, as it should` + `EXIT:1` |
+| thermo control (no package) | `FAIL: expected powah:thermo_generator_starter at 0,100,60, got 'minecraft:air'` + `EXIT:1` |
+| magmator main | **`PASS` + `EXIT:0`** (`e2e-magmator-0.2.24.log`; the water refusal still holds through the split bucket gate) |
+| magmator `SELFTEST=magmator` | `FAIL: SELFTEST flipped: the filled magmator made 1960 FE, as it should` + `EXIT:1` |
+| wrench LINK main / `SELFTEST=link` | `PASS` + `EXIT:0` / `FAIL` + `EXIT:1` |
+| wrench ROTATE main / `SELFTEST=rotate` | `PASS` + `EXIT:0` / `FAIL` + `EXIT:1` |
+| wrench CONFIG main / `SELFTEST=wrench` | `PASS` + `EXIT:0` / `FAIL` + `EXIT:1` |
+
+Quoted from `e2e-thermo-0.2.24.log` (`{"ok":true}` acknowledgements dropped):
+
+```text
+  after the water bucket: Thermo Generator at 0,100,60: 160/20000 FE (comparator 0, fluid minecraft:water 1000 mB, generating 20, charge empty, 80 FE/t a side, t=150)
+  rate1: Thermo Generator at 0,100,60: 1080/20000 FE (comparator 0, fluid minecraft:water 999 mB, generating 20, charge empty, 80 FE/t a side, t=184)
+  rate2: Thermo Generator at 0,100,60: 2760/20000 FE (comparator 2, fluid minecraft:water 997 mB, generating 20, charge empty, 80 FE/t a side, t=268)
+  energy 1080 -> 2760 over dt=84 (want 1680); tank 999 -> 997 mB
+  stone thermo: Thermo Generator at 6,100,60: 0/20000 FE (comparator 0, fluid minecraft:water 1000 mB, generating 0, charge empty, 80 FE/t a side, t=571)
+  lava bucket on the stone thermo: Thermo Generator at 6,100,60: 0/20000 FE (comparator 0, fluid minecraft:water 1000 mB, generating 0, charge empty, 80 FE/t a side, t=637)
+  recipe PASS: all 8 thermo recipes craft their declared output id and count, and every ingredient is consumed
+  SelectedItem: {components: {"minecraft:block_entity_data": {id: "powah:thermo_generator_starter", energy: 1140, fluids: [{Amount: 998, Fluid: "minecraft:water"}]}}, count: 1, id: "powah:thermo_generator_starter"}
+  placed again: Thermo Generator at 20,100,60: 1140/20000 FE (comparator 0, fluid minecraft:water 998 mB, generating 0, charge empty, 80 FE/t a side, t=1391)
+```
+
+Every assertion is parsed: FE and tank before/after over the replies' own clocks
+(`1680 = 20 × 84`; the tank loses 2 mB over the two multiples of 40 strictly between
+t=184 and t=268 — window endpoints are kept off drain ticks, see harness finding 1
+below); the stone differential reads `generating 0`, 0 FE and an undrained
+1,000 mB; a lava bucket leaves the water tank at the same amount; the broken item's
+own NBT names its energy and its tank.
+
+### Coverage (parity rule, the families this slice touches)
+
+| Family (from the jar) | Status |
+|---|---|
+| `thermo_generator_<tier>` blocks + items (7 tiers) | **tested** — placed; every tier's `/powah info` reads its exact capacity and per-side transfer; the starter is placed, filled, drained and mined in the leg below |
+| the coolant tank (`block_fluids`, 4,000 mB) | **tested** — a water bucket fills it (1,000 mB), an empty bucket is the same handler, the tank survives on the broken item |
+| generation (`ThermoTile.postTick`) | **tested** — exactly 20 FE/t at the starter over lava on the replies' clocks, 1 mB drained per 40 ticks, `generating 20`; magma (800 → 16 FE/t) and blazing crystal block (2800 → 56 FE/t) ratios are unit-tested, the other tiers' rates are not asserted in game (scope stated in the leg header) |
+| heat-below read (block/fluid maps, fill scaling) | **tested** — lava source below gives heat 1000; stone below is the differential (`generating 0`); flowing-lava fill scaling and the magma/crystal block values are unit-tested |
+| coolant validator (water only) | **tested** — a lava bucket leaves the tank's fluid and amount unchanged (player path; the pipe path deviation below) |
+| charge slot (`chargeItems(1)`) | **tested** — unit-tested declarations; the slot's charging pass is `charge_items`, shared with every machine and proved in game since slice 7 |
+| side config / redstone gate / comparator | **tested** — unit-tested (`has_side_config`, `default_transfer` Extract, `has_redstone_mode`, `has_comparator`); the wrench CONFIG cycle on a thermo is the same dispatch slice 19 proved in game |
+| `keepEnergy` + `keepFluid` | **tested** — broken in survival with a filled tank; the dropped item carries `block_entity_data` with its tank amount, and the placed machine reads FE and water again |
+| the plate + seven thermo recipes | **tested** — `craft_check.py` (`CRAFT_ONLY=thermo`) crafts each in a real table: output id + count, every ingredient consumed |
+| the tank on a pipe / another mod's handler | **not asserted in game** — no second fluid mod exists in this world to fill it; same recorded deviation as the magmator's |
+| `ThermoScreen`/container GUI, `burning` particles/sound | **not ported** — client-tier, as every machine before it |
+| reactors + uraninite worldgen | `blocked(uraninite-worldgen)` — unchanged from slice 22; the ore data slice is the recorded next slice |
+| dry ice worldgen | `not ported` — the same uncarried worldgen family as uraninite |
+
+### Deviations this slice records
+
+1. **No tank validator in the declaration.** As slice 22's deviation 2: `ModFluidTanks`
+   carries capacities and faces, not a fluid predicate, so a pipe can put a non-coolant
+   in the tank (the tick then generates nothing and drains nothing, where upstream's
+   `Tank.setValidator` refuses the fill). The player path is gated here — only a water
+   bucket or an empty bucket reaches a thermo's handler (`bucket_reaches_tank`) — so
+   the refusal a player sees is upstream's.
+2. **The three maps are the jar's entries over this world's ids.** A modded coolant
+   water, a modded heat-source fluid, or another mod's hot block would read 0/`None`
+   here where upstream's data maps would name it. In this world the maps resolve to
+   vanilla water, vanilla lava, the magma block and this port's own blazing crystal
+   block, so nothing observable differs.
+3. **A flowing lava block's heat is scaled by `8 − level`.** Upstream scales by the
+   fluid state's amount; the pin exposes the amount only as the block's `level`
+   property, so a source (level 0) is the full 1000 and each flowing step is 1/8 less.
+4. **`burning` is not a block state**, as for every machine before it; the furnace
+   template's `lit` is never set. The `generating` figure *is* carried (saved), and
+   its stale-on-empty-tank behaviour is upstream's own field semantics, mirrored and
+   unit-tested, not a deviation.
+
+**Upstream defects fixed: none.** The passive row, both heat maps, the coolant map,
+the 1-per-40 drain and the tank capacity are internally consistent (`ThermoTile`,
+`PowahConfig`, the three data-map files agree); no defect was found while measuring
+them. The stale `blocked(thermo-data-maps)` row in slice 22's coverage table was a
+port-side measurement gap (the surface question was never re-gated), corrected above.
+
+### Harness findings this slice measured (for the next port)
+
+1. **A drain-window endpoint on a drain tick shifts the count.** The first thermo run
+   read `999 -> 997 mB over t=196..280` and demanded 3 drains: a reply stamped
+   `t=280` (a multiple of 40) precedes tick 280's drain, so only 200 and 240 had
+   drained. Keep both endpoints off the drain period (`t % 40 != 0`) before counting
+   multiples between them.
+2. **A drop over its own heat source burns.** The keep leg first failed with the
+   broken thermo's item never reaching the inventory (`{minecraft:iron_pickaxe: 1}`
+   only): the item fell into the lava block the thermo stood over. Swap the block
+   below to stone after the pre-break read, before breaking.
+3. The forwarded `fmt` diffs were again applied locally by hand (slice 22's finding 1);
+   `FMT_EXIT:0` is the re-check after applying them.
+
+Version: **0.2.23 → 0.2.24**. The published `[[versions]]` record keeps 0.2.23 and
+gains 0.2.24 at publish time — this port does not touch the registry entry. Title:
+`Update powah 0.2.24` (the entry is ours on `main`; 0.2.23 is staged on PR #1850).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
 ## Next slice
 
-**Family:** the **thermo generator** ladder — the last tank machine. Its tank is the
-surface slice 22 ships, so the first gate is the two data maps upstream reads it through
-(`PowahAPI.getCoolant` per fluid, `getHeatSource` per block/fluid below it): if those
-values can be carried as the pure rule's tables (water coolant temperature 0 → ratio 1;
-lava as the heat source at temperature 1000 → ratio 1) with a fail-capable assertion —
-a water-filled thermo over lava making exactly its generation a tick while a stone-below
-control makes nothing — it fits `machines` exactly as the magmator did; if a value has
-no expressible home, it stays `blocked(thermo-data-maps)` with the grep citations.
-**In-game assertion:** place a starter thermo over a lava source block, fill its tank
-with a water bucket through the same use hook, and `/powah info` must read FE rising at
-exactly 20 FE/t on the replies' own clocks with the tank losing 1 mB every 40 ticks;
-the same thermo over stone (the differential) must read `generating 0` and gain nothing.
-
-Behind it, in ledger order: the **uraninite ore** data slice (two ore blocks, loot and
-the carried placed features + biome modifiers — the surfaces cited in slice 22), proved
-by generating terrain and reading a `powah:uraninite_ore` block out of it; the reactors
+**Family:** the **uraninite ore** data slice — the recorded order behind the thermo
+ladder (slice 22: "the ore carry is the recorded next slice, not this one"). Two ore
+blocks (`powah:uraninite_ore`, `powah:deepslate_uraninite_ore`), their loot, and the
+jar's carried placed features + biome modifiers: slice 22 already measured the
+surface (the pin decodes vanilla `minecraft:ore` configured features,
+`crates/horizon-world/src/worldgen/feature_graph.rs:562`, and applies biome modifiers,
+`crates/horizon-client/src/mod_content_biome_modifier_tests.rs`), so the first gate is
+whether the jar's `worldgen/` config for the two ores carries as data at 26.3; if a
+value has no expressible home it stays `blocked(uraninite-worldgen)` with citations.
+**In-game assertion:** launch a fresh seeded world on the delivered package and read
+a `powah:uraninite_ore` block out of generated terrain (`ctl block` at a placed-feature
+site inside the ore's biome/height band), with the same seed on the unmodded control
+game reading none — a differential that fails without the carry. The reactors
 themselves stay unported until that exists. The GUIs, client renderers, particles and
 the Lens of Ender remain outside the `machines` tier.
 
