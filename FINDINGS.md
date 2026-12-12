@@ -621,3 +621,43 @@ the vanilla freezing-temperature biomes (neither `#c:icy` nor
 `#forge:is_cold/overworld` exists in the prepared 26.3 bundle); plus the
 twelfth runtime energizing row (two `minecraft:blue_ice` slots, the
 `c:ices/blue` resolution).
+
+## Slice 30 — charged snowball, read 2026-12-12
+
+Jar `Powah-6.2.10.jar` (sha256 `0e604a73…`), tag `v6.2.10` (`a5a8f25`).
+
+- Registration (`item/Itms.java:72-73`): `CHARGED_SNOWBALL` is a
+  `ChargedSnowballItem` with `stacksTo(16)`; the creative tab accepts
+  it (`item/CreativeTabs.java:55`).
+- Use (`item/ChargedSnowballItem.java:22-36`): shrink 1 unless
+  instabuild; snowball-throw sound at 0.5 with pitch
+  `0.4 / (random * 0.4 + 0.8)`; server-side, spawn the entity at the
+  player with `shootFromRotation(pitch, yaw, 0.0, 1.5, 1.0)`, award
+  the used stat.
+- Entity (`entity/Entities.java:13-15`,
+  `entity/ChargedSnowballEntity.java:18-53`): `ThrowableItemProjectile`
+  typed `powah:charged_snowball`, MISC, sized 0.25/0.25, update
+  interval 10, tracking range 64; drawn by `ThrownItemRenderer`.
+  `onHit`: an entity hit takes `damageSources().thrown(this, owner)`
+  for `entity instanceof Blaze ? 3 : 0` — vanilla's own
+  `Snowball.onHitEntity` rule copied; on the server a lightning bolt
+  is summoned at `Vec3.atBottomCenterOf(blockPosition())` with the
+  owner player as cause; then broadcast event 3 and discard.
+- Energizing (`data/RecipeProvider.java:1908-1909` +
+  `recipe/energizing/charged_snowball.json`): one
+  `minecraft:snowball` -> 1 charged snowball at 500,000 FE.
+- Data: `item/generated` model, animated texture
+  (`charged_snowball.png.mcmeta`, frame_time 2); lang entry already
+  carried by this package.
+
+Carried in slice 30 (`tools/carry_slice30.py`): model, 26.3 item
+definition, texture and mcmeta byte-for-byte from the raw carry;
+authored — the item declaration (snowball template, explicit
+`max_stack_size: 16`), the thrown entity-type declaration (snowball
+template, `damage: 0` so the blaze-only 3 stays the impact hook's),
+the creative-tab entry, runtime energizing row 13, and the
+`projectile_impact` answer (hurt the blaze for 3 as `minecraft:thrown`,
+strike real lightning at the impact block's bottom centre on every
+hit). Noted for later slices: `energizing/uraninite_from_uranium.json`
+(one `c:ingots/uranium` -> 1 uraninite at 30,000 FE, present only when
+that tag is non-empty) has no 26.3 member to resolve to.

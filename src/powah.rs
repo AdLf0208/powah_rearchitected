@@ -21,11 +21,12 @@ use mod_api::{
     BlockEntityPart, BlockEntityTickEvent, BlockEntityTickReply, BlockEntityTicksEvent,
     BlockEntityTypeKey, BlockFace, BlockPart, BlockSide, BlockUpdateFlags, Command,
     CommandArgumentValue, Component, ComponentId, Compound, Direction, ENERGY, EnergyHandler, Flow,
-    Hand, HasAnalogOutputEvent, Holder, Host, HostSide, HostTransaction, Identifier,
-    InteractionResult, ItemComponentHandler, ItemInteractMobEvent, ItemKey, ItemPart, ItemPlace,
-    ItemStack, LevelDimension, LevelHost, LevelKey, LevelRef, ModContainer, ModEnergyBuffer,
-    ModFluidTanks, NeighbourUpdate, OnBlockPlacedByEvent, PlayerRef, Registrar, ServerHost, Tag,
-    Transaction, UseItemEvent, UseItemOnBlockEvent, move_energy,
+    Hand, HasAnalogOutputEvent, HearsProjectileImpactsEvent, Holder, Host, HostSide,
+    HostTransaction, Identifier, InteractionResult, ItemComponentHandler, ItemInteractMobEvent,
+    ItemKey, ItemPart, ItemPlace, ItemStack, LevelDimension, LevelHost, LevelKey, LevelRef,
+    ModContainer, ModEnergyBuffer, ModFluidTanks, NeighbourUpdate, OnBlockPlacedByEvent, PlayerRef,
+    ProjectileImpactEvent, Registrar, ServerHost, Tag, Transaction, UseItemEvent,
+    UseItemOnBlockEvent, move_energy,
 };
 
 use crate::runtime::{
@@ -37,11 +38,12 @@ use crate::runtime::{
     REACTOR_TIER_COUNT, ROD_TIER_COUNT, Reactor, ReactorInputs, ReactorTier, RedstoneMode, RodTier,
     SOLAR_TIER_COUNT, ScopedLinks, Sky, SolarTier, StoredClick, THERMO_TANK_CAPACITY_MB,
     THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchMode,
-    battery_tier, cable_tier, cell_tier, check_redstone, clamp_energy, comparator_strength,
-    creative_after_give, creative_cell_tier, default_sides, discharger_tier, ender_cell_tier,
-    ender_gate_tier, furnator_tier, link_in_range, magmator_tier, network_moves, push_amount,
-    reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant, reactor_tier, rod_tier,
-    rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier, wrench_next_face,
+    battery_tier, cable_tier, cell_tier, charged_snowball_hit, check_redstone, clamp_energy,
+    comparator_strength, creative_after_give, creative_cell_tier, default_sides, discharger_tier,
+    ender_cell_tier, ender_gate_tier, furnator_tier, lightning_point, link_in_range, magmator_tier,
+    network_moves, push_amount, reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant,
+    reactor_tier, rod_tier, rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier,
+    wrench_next_face,
 };
 
 /// The energizing orb block and its item.
@@ -75,6 +77,10 @@ pub(crate) const CABLE: &str = "powah:energy_cable_starter";
 /// The wrench: a plain item whose CONFIG-mode right-click cycles the clicked face's
 /// transfer type, upstream's `WrenchItem` (slice 19). It has no block, buffer or Part.
 pub(crate) const WRENCH: &str = "powah:wrench";
+/// The charged snowball: a plain throwable item (slice 30, upstream's
+/// `ChargedSnowballItem`, stacks to 16). The engine throws its registered
+/// entity type when it is used; the impact answer is [`on_projectile_impact`].
+pub(crate) const CHARGED_SNOWBALL: &str = "powah:charged_snowball";
 
 /// The block entity type paths, in this mod's namespace.
 pub(crate) const FURNATOR_TYPE: &str = "furnator_starter";
@@ -3687,6 +3693,41 @@ pub(crate) fn on_wrench_rotate(
         return false;
     };
     host.set_block_property(pos, "facing", facing_name(Direction::ALL[next]))
+}
+
+/// Whether this mod hears projectile impacts: always, so the tick keeps its
+/// flying charged snowballs for [`on_projectile_impact`] to answer (slice 30).
+pub(crate) fn on_hears_projectile_impacts(event: &mut HearsProjectileImpactsEvent) {
+    event.hears = true;
+}
+
+/// A charged snowball's hit, upstream's `ChargedSnowballEntity.onHit`
+/// (slice 30): the struck entity takes the jar's hurt amount (3 for a blaze,
+/// 0 otherwise — [`charged_snowball_hit`]), and a real lightning bolt strikes
+/// at the bottom centre of the impact block in every case. The engine then
+/// breaks the thrown projectile as vanilla does. Another projectile's hit
+/// is left alone. The bolt's cause is the pin's `mod`, where upstream names
+/// the thrower; the strike itself is the same bolt.
+pub(crate) fn on_projectile_impact(
+    host: &mut dyn ServerHost,
+    event: &mut ProjectileImpactEvent<'_>,
+) -> Flow {
+    let Some(damage) = charged_snowball_hit(event.kind, event.entity_kind) else {
+        return Flow::Continue;
+    };
+    if damage > 0.0
+        && let Some(entity) = event.entity.and_then(|id| host.entity(id))
+    {
+        let direct = host.entity(event.projectile);
+        let causing = (event.owner != 0)
+            .then(|| host.entity(event.owner))
+            .flatten();
+        let _ = entity.hurt(host, "minecraft:thrown", damage, direct, causing);
+    }
+    if let Some(level) = host.level(event.dimension) {
+        let _ = level.strike_lightning(host, lightning_point(event.at), false);
+    }
+    Flow::Continue
 }
 
 /// The held wrench's right-click action, dispatched by its mode (set with

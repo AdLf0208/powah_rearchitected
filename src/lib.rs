@@ -34,9 +34,10 @@ mod powah;
 use std::sync::{Arc, Mutex};
 
 use mod_api::{
-    self, BlockDropsEvent, CommandSource, ComponentTypesEvent, Flow, Hooks, HostSide, LevelHost,
-    LevelTickPostEvent, RegisterCommandsEvent, Registrar, RegistrationContext, RunModCommandEvent,
-    ServerHost, Text, UseItemOnBlockEvent, WorldLifecycleEvent,
+    self, BlockDropsEvent, CommandSource, ComponentTypesEvent, Flow, HearsProjectileImpactsEvent,
+    Hooks, Host, HostSide, LevelHost, LevelTickPostEvent, ProjectileImpactEvent,
+    RegisterCommandsEvent, Registrar, RegistrationContext, RunModCommandEvent, ServerHost, Text,
+    UseItemOnBlockEvent, WorldLifecycleEvent,
 };
 
 use crate::powah::{Queue, SetOutcome};
@@ -403,6 +404,10 @@ impl Hooks for Mod {
         // The wrench is a plain item: the global `use_item_on_block` hook reads the
         // held stack and the clicked face, so it needs no Part, buffer or block key.
         registrar.item_key(powah::WRENCH);
+        // The charged snowball (slice 30): a plain throwable item. Its thrown
+        // entity type is a content declaration (`horizon/entity_type/`); the
+        // engine throws it on use, and the two hooks below answer its hit.
+        registrar.item_key(powah::CHARGED_SNOWBALL);
     }
 
     /// The components this mod registers: a binding card's bound player (`powah:bound_player`,
@@ -429,6 +434,22 @@ impl Hooks for Mod {
     /// byte-for-byte earlier behaviour in CONFIG mode.
     fn use_item_on_block(&self, host: HostSide, event: &mut UseItemOnBlockEvent<'_>) -> Flow {
         powah::on_wrench_use(host, event)
+    }
+
+    /// Keep this mod's flying projectiles for the impact answer (slice 30):
+    /// without a listener the tick keeps no copy to tell.
+    fn hears_projectile_impacts(&self, _host: &dyn Host, event: &mut HearsProjectileImpactsEvent) {
+        powah::on_hears_projectile_impacts(event);
+    }
+
+    /// A charged snowball's hit strikes lightning — and hurts a blaze for 3 —
+    /// upstream's `ChargedSnowballEntity.onHit` (slice 30).
+    fn projectile_impact(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut ProjectileImpactEvent<'_>,
+    ) -> Flow {
+        powah::on_projectile_impact(host, event)
     }
 
     /// After the level's tick: run the queued moves, where every block entity is

@@ -1451,14 +1451,14 @@ pub struct EnergizingRecipe {
 /// one blaze-powder and the one blaze-rod blazing crystal, niotic, spirited and
 /// the nitro crystal, then the ender core slice 11's recipes are built on, then
 /// slice 24's four uraninite rows (poor ore, ore, dense ore, raw uraninite), then
-/// slice 29's dry-ice row.
+/// slice 29's dry-ice row, then slice 30's charged-snowball row.
 #[must_use]
 pub fn energizing() -> &'static [EnergizingRecipe] {
     /// The jar's `data/powah/recipe/energizing/*.json`. Each jar ingredient is a
     /// NeoForge `c:` tag (or an item); 26.3 has no `c:` tags, so the list is the
     /// vanilla member(s) the tag resolves to (see `notes.md`, slice 5). The
     /// `c:ores/uraninite_*` tags resolve to this port's own ore blocks.
-    static RECIPES: [EnergizingRecipe; 12] = [
+    static RECIPES: [EnergizingRecipe; 13] = [
         EnergizingRecipe {
             output: "powah:steel_energized",
             count: 2,
@@ -1564,6 +1564,14 @@ pub fn energizing() -> &'static [EnergizingRecipe] {
             energy: 10_000,
             ingredients: &[&["minecraft:blue_ice"], &["minecraft:blue_ice"]],
         },
+        EnergizingRecipe {
+            // `charged_snowball.json` (RecipeProvider.java:1908): one
+            // `minecraft:snowball` -> one charged snowball at 500,000 FE.
+            output: "powah:charged_snowball",
+            count: 1,
+            energy: 500_000,
+            ingredients: &[&["minecraft:snowball"]],
+        },
     ];
     &RECIPES
 }
@@ -1600,6 +1608,36 @@ impl EnergizingRecipe {
 #[must_use]
 pub fn energize(inputs: &[&str]) -> Option<&'static EnergizingRecipe> {
     energizing().iter().find(|recipe| recipe.matches(inputs))
+}
+
+/// The charged snowball's thrown entity type (`entity/Entities.java:13`).
+pub const CHARGED_SNOWBALL_ENTITY: &str = "powah:charged_snowball";
+
+/// What a charged snowball's hit deals a blaze (`ChargedSnowballEntity.java:37`).
+pub const CHARGED_SNOWBALL_BLAZE_DAMAGE: f32 = 3.0;
+
+/// What one charged-snowball impact decides: `Some(damage)` for this port's
+/// projectile — the jar's hurt amount for the struck entity (3 for a blaze,
+/// 0 for anything else, block hits included) — and `None` for any other
+/// projectile, whose hit is not ours to answer.
+#[must_use]
+pub fn charged_snowball_hit(kind: &str, entity_kind: &str) -> Option<f32> {
+    if kind != CHARGED_SNOWBALL_ENTITY {
+        return None;
+    }
+    Some(if entity_kind == "minecraft:blaze" {
+        CHARGED_SNOWBALL_BLAZE_DAMAGE
+    } else {
+        0.0
+    })
+}
+
+/// The point the jar's lightning strikes: `Vec3.atBottomCenterOf` the impact
+/// block (`ChargedSnowballEntity.java:44`) — the hit point floored to its
+/// block, centred in x/z, at the block's bottom in y.
+#[must_use]
+pub fn lightning_point(at: [f64; 3]) -> [f64; 3] {
+    [at[0].floor() + 0.5, at[1].floor(), at[2].floor() + 0.5]
 }
 
 /// What one orb tick decides: the recipe its inputs match, the buffer it holds
@@ -2946,11 +2984,13 @@ mod tests {
                 ("powah:uraninite", 10, 100_000),
                 ("powah:uraninite", 2, 2_000),
                 ("powah:dry_ice", 1, 10_000),
+                ("powah:charged_snowball", 1, 500_000),
             ],
             "the jar's five materials, its second blazing variant (one blaze rod), the core \
              slice 11's ender recipes are built on, slice 24's four uraninite rows \
              (poor ore, ore, dense ore, raw: the jar's uraninite_from_* energizing files), \
-             and slice 29's dry-ice row (the jar's energizing/dry_ice file)"
+             slice 29's dry-ice row (the jar's energizing/dry_ice file), \
+             and slice 30's charged-snowball row (its energizing/charged_snowball file)"
         );
         let nitro = energizing()
             .iter()
@@ -3023,6 +3063,55 @@ mod tests {
             None,
             "regular ice is not in c:ices/blue"
         );
+        // Slice 30: the jar's energizing/charged_snowball file feeds ONE
+        // minecraft:snowball slot (RecipeProvider.java:1908-1909).
+        let charged = energizing()
+            .iter()
+            .find(|recipe| recipe.output == "powah:charged_snowball")
+            .expect("the charged snowball energizing row");
+        assert_eq!(
+            charged.ingredients,
+            &[&["minecraft:snowball"][..]],
+            "one snowball slot makes one charged snowball"
+        );
+        assert_eq!(
+            energize(&["minecraft:snowball"]),
+            Some(charged),
+            "one snowball energizes into a charged snowball"
+        );
+        assert_eq!(
+            energize(&["minecraft:snowball", "minecraft:snowball"]),
+            None,
+            "two snowballs are not the jar's recipe"
+        );
+    }
+
+    #[test]
+    fn a_charged_snowball_hit_damages_only_a_blaze() {
+        // ChargedSnowballEntity.java:34-40: the struck entity takes 3 when it
+        // is a blaze and 0 otherwise; a block hit hurts nothing. Another
+        // projectile (a vanilla snowball) is not ours to answer at all.
+        assert_eq!(
+            charged_snowball_hit(CHARGED_SNOWBALL_ENTITY, "minecraft:blaze"),
+            Some(3.0)
+        );
+        assert_eq!(
+            charged_snowball_hit(CHARGED_SNOWBALL_ENTITY, "minecraft:cow"),
+            Some(0.0)
+        );
+        assert_eq!(
+            charged_snowball_hit(CHARGED_SNOWBALL_ENTITY, ""),
+            Some(0.0),
+            "a block hit carries no entity kind and hurts nothing"
+        );
+        assert_eq!(
+            charged_snowball_hit("minecraft:snowball", "minecraft:blaze"),
+            None
+        );
+        // ChargedSnowballEntity.java:44: the bolt lands at the bottom centre
+        // of the impact block.
+        assert_eq!(lightning_point([10.2, 64.9, -3.1]), [10.5, 64.0, -3.5]);
+        assert_eq!(lightning_point([0.0, 100.0, 0.0]), [0.5, 100.0, 0.5]);
     }
 
     #[test]

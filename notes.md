@@ -6748,3 +6748,169 @@ or impact damage, with `SELFTEST=charged-snowball` inverting the FE fall
 to `EXIT:1`. The Lens of Ender (a GUI upgrade slot) stays outside this
 order.
 
+## Slice 30 — the charged snowball (0.2.30, pin `11cd443`)
+
+The behaviour change that makes **0.2.30**: `powah:charged_snowball`
+carried as item, energizing row and throwable. Every part gated green —
+no `blocked(<symbol>)` part. Version **0.2.30** (next patch from
+0.2.29); this slice does not publish.
+
+**Gate first** (`evidence/powah/chargedsnowball-slice30/gate.log`). Jar
+`Powah-6.2.10.jar`, sha256 `0e604a7356111c1dd44a00ea42fc1aa960d9faeb978261349df1138fcee4d0b4`;
+upstream tag `v6.2.10` (`a5a8f25`).
+
+| Piece | Jar verdict |
+|---|---|
+| registration | `item/Itms.java:72-73`: `ChargedSnowballItem`, `stacksTo(16)`; in the creative tab (`CreativeTabs.java:55`) — authored item decl on the `minecraft:snowball` template with explicit `max_stack_size: 16` (the battery override precedent) |
+| model / texture / lang | `item/generated` model, texture + animated `.png.mcmeta`, and the raw carry's 26.3 `items/` definition — carried byte-for-byte; lang already in this package |
+| energizing | `RecipeProvider.java:1908-1909` + jar file: one `minecraft:snowball` -> 1 charged snowball at 500,000 FE. Runtime row 13 (glue generic over the table); no data-side recipe file (this package's energizing recipes live in the runtime table) |
+| entity registration | `entity/Entities.java:13-15`: MISC, sized 0.25, update interval 10, tracking 64 — **authored** content decl `data/powah/horizon/entity_type/charged_snowball.json` (snowball template, `item: powah:charged_snowball`, `damage: 0`); the pin registers it as a thrown type and draws the flying item automatically (the jar's `ThrownItemRenderer` route) |
+| throw | `item/ChargedSnowballItem.java:22-36`: shrink 1 unless instabuild, snowball-throw sound, `shootFromRotation(..., 1.5, 1.0)` — the engine's own `throw_item` for a thrown type does exactly this (speed 1.5, inaccuracy 1.0, snowball sound, one consumed unless creative), so no item Part is attached |
+| blaze damage | `entity/ChargedSnowballEntity.java:34-40`: hurt `thrown(this, owner)`, 3 if a blaze else 0 — the `projectile_impact` hook (with `hears_projectile_impacts` set) hurts the struck blaze for exactly 3 as `minecraft:thrown` with direct = the projectile and causing = the thrower; the decl's `damage: 0` keeps the engine's own thrown damage at the jar's non-blaze 0 |
+| lightning | `ChargedSnowballEntity.java:42-48`: a real bolt at the bottom centre of the impact block on every hit — `LevelRef::strike_lightning(host, point, false)`; deviation: the bolt's cause is the pin's `mod`, where upstream names the owner player (the pin's strike takes no causing player) |
+
+**TDD red then green.** Census red: `tools/carry_slice30.py --check`
+exit 1, 7 paths absent (`slice30-census-red.log`). Runtime red: the
+extended energizing-row test and the new impact-decision test failed
+against `todo!()` stubs (155 passed, 2 failed, `runtime-red.log`).
+Green: the generator writes 6 files and updates 1 list; `--check`
+exit 0, slices 22-25, 28 and 29 still match; the suite is **157
+passed**.
+
+**Harness defects found and fixed in game (this port's harness, not
+the product; red logs kept as `e2e-chargedsnowball-red*.log` and
+`probe-charged*.log`).** (1) Summoning before teleporting: `ctl
+entities <r>` measures from the player, still at spawn. (2) Natural
+dripstone fills (44,100,60) at this seed: a mob summoned there
+suffocates at 1 per ~10 ticks (measured on blaze and cow alike); the
+arena volume is now cleared to y120 — and bolt-set fire in the mob
+cell is cleared before each summon, since a cow summoned into the
+previous bolt's fire decays the same way. (3) `data get entity
+@e[...distance=..3]` without `limit=1` refuses ("Only one entity is
+allowed") even for one match; anchored reads now carry
+`sort=nearest,limit=1`. (4) `ctl state` carries no `lightning` key
+during play (the launch dump does), so bolt evidence is health drops
+and pig conversion, never the `struck` count. (5) A cow is ignited by
+the bolt (`thunderHit` sets 160 fire ticks) and burns down through
+the poll window, so the non-blaze differential is a wither skeleton
+(fire-immune, fixed 20 hp) instead. (6) `ctl select <n>` is a 1-based
+slot number and the inventory `selected` field lags a selection —
+held items are verified from `counts` + the throw's own consumption
+(probe-charged6). (7) The vanilla leg first cleared the inventory
+and the wall leg then threw vanilla for want of a re-give. (8) The
+decisive one: **vanilla snowballs deal 3 to blazes in vanilla
+itself** (the pin engine's `Snowball.onHitEntity` arm) — the jar's
+entity copies that rule and adds the bolt. The vanilla differential
+is therefore settled 17.0 with no sample below (no bolt), against
+the charged snowball's 15.0/10.0.
+
+### Ladder (0.2.30, pin `11cd443`)
+
+Compile steps forwarded to the remote runner; scoped-local only for
+`fits` (full build hash, pin tool), `fmt` write, the local
+campaign-root `verify-sdk-package.py`, and the local launcher build,
+as slices 25-29. E2E legs ran local via `build-slot.sh run --step
+e2e` with the launcher env. Logs in
+`ports/_shared/evidence/powah/chargedsnowball-slice30/` (copies of the
+main, selftest, control and regression legs in
+`ports/_shared/evidence/powah-e2e/`).
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **157 passed, 0 failed** (`TEST_EXIT:0`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` |
+| `cargo fmt --check` | `FMT_EXIT:0` |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **790,007 B**, sha256 `f1f56c2536b07b0e1a3e125210da14ccf317dc8cba4d8bfb8d0facaba2953e1c`, 1,239 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.30 (native-mod, format native-1/11cd443.../e59da90..., for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443...` (scoped local) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0 |
+| `check_261_dialect.py powah.hmod`; `carry_slice30.py --check`; slices 22-25, 28, 29 `--check` | exit 0 (364 recipe/loot files) |
+| launcher build (local) | `native-11cd443-e7c0bf583262`, exit 0 |
+
+### In game (launcher game `native-11cd443-e7c0bf583262`, delivered 0.2.30 bytes)
+
+| Leg | Result |
+|---|---|
+| charged-snowball main | **`PASS` + `EXIT:0`** (`e2e-chargedsnowball-0.2.30.log`): orb matched `0/500000 FE (recipe powah:charged_snowball x1, inputs 1`, produced 1 charged snowball, nitro rod fell 600000 -> **100000** (exactly 500,000 FE); 32 given landed as two stacks of 16 (largest stack 16); blaze samples `20.0 15.0 15.0 15.0 15.0 10.0 ...` settling **10.0** (two bolt series: thrown 3 + bolt excess 2 + 5; other runs settled 15.0 after one series, and two runs caught the intermediate **17.0** step — the thrown 3 before the bolt); wither skeleton samples settling **10.0** by the bolt alone (5 + 5); vanilla snowball settled the blaze at **17.0** minimum 17.0 (vanilla's own blaze-3, no bolt); wall hit converted a pig behind the wall to a zombified piglin and the far blaze stayed 17.0 |
+| `SELFTEST=charged-snowball` | `FAIL: SELFTEST flipped: the nitro rod fell by exactly the recipe's 500,000 FE, as it should` + `EXIT:1` |
+| control (unmodded game) | give probe parsed `unknown item powah:charged_snowball` + `EXIT:1` (`e2e-chargedsnowball-control-0.2.30.log`) |
+| dry-ice main (regression) | **`PASS` + `EXIT:0`** |
+| uraninite main (incl. block) | **`PASS` + `EXIT:0`** |
+| reactor main (incl. carbon/redstone) | **`PASS` + `EXIT:0`** |
+| thermo main (regression) | **`PASS` + `EXIT:0`** |
+| magmator main (regression) | **`PASS` + `EXIT:0`** |
+| link main (regression) | **`PASS` + `EXIT:0`** |
+
+No rendered/screenshot claim is made (headless `--offscreen` launcher
+game with ctl transcripts; no PNG was taken).
+
+**Upstream defects fixed: none. Product defects found: none.** Every
+red run above traces to the harness (teleport/order, suffocation,
+selector shape, held-item state, bolt-set fire) or to a wrong harness
+assumption (vanilla snowballs do hurt blazes). The jar's
+`instanceof Blaze ? 3 : 0` is vanilla's own snowball rule copied —
+not a defect.
+
+### Coverage (parity rule)
+
+| Family (from the jar) | Status |
+|---|---|
+| `powah:charged_snowball` item (stacksTo 16) | **tested** — given 32, landed as two stacks of 16; orb output read back parsed |
+| item model / 26.3 item definition / texture + animated mcmeta | carried byte-for-byte; validated by `check`/dialect (no rendered claim) |
+| energizing (one snowball -> 1 charged snowball, 500,000 FE) | **tested** — orb readout parsed, output x1 parsed, rod fell exactly 500,000 FE; two-snowball and empty inputs refused by the unit test |
+| thrown entity registration + throw (speed 1.5, inaccuracy 1.0, one consumed unless creative) | **tested** — the engine throws the registered type on use in every throw leg; survival single-throw consumption measured in probe-charged3 (4 -> 3) |
+| hit: blaze damage 3 (`thrown`, direct = projectile, causing = thrower) | **tested** — blaze samples show the 17.0 step on two runs (20 -> 17 -> 15 -> 10); unit test pins blaze 3 / non-blaze 0 / other projectiles none |
+| hit: lightning on every impact (entity, wall) | **tested** — bolt damage series on blaze and wither skeleton; pig-to-zombified-piglin conversion behind a wide wall; far blaze untouched |
+| vanilla snowball differential | **tested** — settles a blaze at exactly 17.0 (vanilla's own rule), never below, no conversion |
+| creative tab entry | carried (jar `CreativeTabs.java:55`); not asserted in game (no ctl reads a tab) — `check` validates the tab file |
+| lang entry | already present before this slice; unchanged |
+| `ChargedSnowballEntity` client renderer (`ThrownItemRenderer`) | pin draws a thrown type's flying item automatically; no screenshot claim |
+
+This discharges slice 29's next-slice proposal in full: item carry,
+energizing row and throwable all shipped, no part blocked.
+
+### Changelog 0.2.30 (for the publish record)
+
+Version 0.2.30 carries, on top of published 0.2.27 and the unpublished
+0.2.28-0.2.29: the charged snowball — powah:charged_snowball (stacks
+to 16) with its item model, texture and animated mcmeta, the
+energizing recipe (one snowball to one charged snowball at 500,000
+FE) as runtime row 13, its registered thrown entity type on the
+snowball template, and the hit behaviour: a blaze struck takes the
+jar's thrown 3, every hit strikes real lightning at the impact
+block, and a non-blaze takes the bolt alone. Proven in game: the orb
+energizes one snowball at exactly 500,000 FE, stacks land at 16, a
+blaze settles at 15.0/10.0 through the bolt series (the 17.0 thrown
+step caught on two runs), a wither skeleton falls by the bolt alone,
+a vanilla snowball settles a blaze at its own vanilla 17.0, and a
+wall hit converts a pig behind the wall. Recut at pin
+11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.30** (this slice's behaviour change). Not published by
+this slice.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the four remaining crystal storage blocks —
+`powah:energized_steel_block`, `powah:niotic_crystal_block`,
+`powah:spirited_crystal_block`, `powah:nitro_crystal_block` (gap
+lines: slice 5 carried only `blazing_crystal_block`; `block/Blcks.java:58-62`
+registers all five on the same `Properties.metal(2.0f, 20.0f)` row,
+and the jar carries each block's blockstate, models, textures, loot
+and 9-to-1 shapeless crafting recipe). **Why it fits:** the slice-28
+uraninite-block shape exactly (authored block declarations on the
+metal row, carried byte-for-byte assets/loot/recipes, pickaxe
+membership) — plain data carry, no new hook, and it completes the
+crystal compression family the energizing rows produce. **In-game
+assertion:** each block places by id and reads back, its 9-to-1
+recipe crafts x1 in a real table with nine consumed, survival
+iron-pickaxe mining drops itself x1 parsed; `SELFTEST=crystal-blocks`
+inverts one block's placement/readback to `EXIT:1`. Also audit
+`energizing/uraninite_from_uranium.json` (one `c:ingots/uranium` ->
+1 uraninite at 30,000 FE, gated on the tag being non-empty) — at
+26.3 that tag has no members, so the row is expected
+`blocked(c:ingots/uranium)` unless a member exists. The Lens of
+Ender (a GUI upgrade slot) stays outside this order.
+
