@@ -543,3 +543,43 @@ Gate verdicts at pin 11cd443 are in `notes.md` → "Slice 25": builder via
 tank/container/energy declarations as slices 22/23; part capability
 forwarding and core-break demolish recorded `blocked(...)` with the core's
 own push/validation carrying the observable behaviour instead.
+
+## Slice 28 — the uraninite storage block, read 2026-12-11
+
+Jar `Powah-6.2.10.jar` (sha256 `0e604a73…`), tag `v6.2.10` (`a5a8f25`).
+
+- Registration (`block/Blcks.java:63`): `URANINITE = DR.register(
+  "uraninite_block", () -> new Block(Properties.metal(2.0f, 20.0f)))` — a
+  plain `Block`, the crystal blocks' row (`Blcks.java:59-62`).
+- `lib/block/Properties.java:36-42`: `metal(h, r)` = METAL map colour,
+  METAL sound type, `strength(hardness, resistance)`,
+  `requiresCorrectToolForDrops()`.
+- Data: blockstate (single variant to `powah:block/uraninite_block`),
+  block model `cube_all` with texture `powah:block/uraninite_block`, item
+  model parented on the block model, loot table dropping the block itself
+  under `minecraft:survives_explosion`.
+- Recipes (both **shapeless**, `recipe/crafting/`): `uraninite_block.json`
+  = nine `powah:uraninite` ingredients to 1 block;
+  `uraninite.json` = one `powah:uraninite_block` ingredient to 9
+  uraninite. Both have `advancement/recipes/misc/crafting/` unlock
+  advancements keyed on the counterpart item.
+- Tags: `c:storage_blocks/uraninite` in both `data/c/tags/block/` and
+  `data/c/tags/item/` with the single value `powah:uraninite_block`;
+  `data/minecraft/tags/block/mineable/pickaxe.json` names the block;
+  `data/minecraft/tags/block/needs_iron_tool.json` is the single reference
+  `#c:ores/uraninite`, which resolves to the six ore blocks only (the
+  storage block is not a member) — kept as-is, the crystal blocks'
+  shipped shape.
+- Lang: `block.powah.uraninite_block` = "Block Of Uraninite".
+- `textures/block/raw_uraninite_block.png` ships in the jar with no
+  blockstate, model, item, recipe, loot or registration anywhere
+  (upstream sources searched: zero references) — an orphan texture, not
+  carried.
+- No behaviour code: no block-entity, menu, tick or use hook names the
+  block; the reactor fuel map names only the `powah:uraninite` item.
+
+Carried in slice 28 (`tools/carry_slice28.py`): everything above except
+the orphan texture, byte-for-byte from the raw carry, plus the authored
+block declaration on the crystal row (template `minecraft:stone`,
+hardness 2.0, resistance 20.0, `minecraft:iron_block` sounds,
+`requires_tool`).

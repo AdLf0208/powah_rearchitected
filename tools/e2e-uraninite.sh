@@ -25,6 +25,16 @@
 #   * SELFTEST=uraninite inverts the natural-count assertion -> EXIT:1;
 #     SELFTEST=1 is slice 1's still-live flip; LAUNCH_GAME=$CONTROL_GAME is
 #     the same-seed unmodded control.
+# Slice 28 adds the uraninite storage block leg:
+#   * nine `powah:uraninite` craft one `powah:uraninite_block` in a real
+#     table (output x1 parsed, nine consumed), the block places from the
+#     hand and reads back, `#c:storage_blocks/uraninite` and
+#     `#minecraft:mineable/pickaxe` match it in game, survival + iron
+#     pickaxe mines it for itself x1 (parsed drops), and one block crafts
+#     back to nine uraninite (parsed);
+#   * the unmodded control refuses the block id (parsed reply) right after
+#     launch and this leg fails there;
+#   * SELFTEST=uraninite-block inverts the crafted count -> EXIT:1.
 # Every leg prints EXIT:<status> from its cleanup trap (check-e2e-logs --strict).
 #
 #   GAME=<powah game> CTL=<ctl> RES=<prepared 26.3> E2E_TMP=<scratch root> tools/e2e-uraninite.sh
@@ -119,6 +129,22 @@ ctl launch --game "$LAUNCH_GAME" --world "$WORLD" --seed $SEED \
     --creative --offscreen --wait --resources "$RES" >/dev/null
 ctl wait-ready 120
 ctl wait 40
+
+# Slice 28 control probe: the storage block id must be unknown without the
+# package, and known (placeable, then cleared) with it. Runs before every
+# other section so the control leg states this refusal first.
+probe=$(ctl command "setblock 44 100 64 powah:uraninite_block")
+echo "  setblock powah:uraninite_block probe -> $probe"
+if [ "$LAUNCH_GAME" != "$GAME" ]; then
+    case "$probe" in
+        *"Unknown block"*|*"unknown block"*|*"error"*)
+            echo "  control: the unmodded game refuses powah:uraninite_block (parsed reply above)" ;;
+        *) fail "the control game knew powah:uraninite_block, so the block did not come from this package: $probe" ;;
+    esac
+    fail "control leg: powah:uraninite_block is unknown without the package, as it should be (parsed refusal above)"
+fi
+ctl command "setblock 44 100 64 minecraft:air" >/dev/null
+ctl wait 4
 
 if [ "${U_SKIP:-0}" = 1 ]; then
     echo "  (natural scan skipped by U_SKIP probe guard)"
@@ -310,6 +336,80 @@ echo "  rod after: $rod_line"
 [ "$(energy_of "$rod_line")" = 150000 ] ||
     fail "the nitro rod did not fall by exactly the recipe's 50,000 FE: $rod_line"
 
+echo "== slice 28: uraninite_block storage block (9 uraninite -> 1 block -> 9 uraninite) =="
+ctl command "fill 40 99 56 50 99 70 minecraft:stone" >/dev/null
+ctl command "fill 40 100 56 50 102 70 minecraft:air" >/dev/null
+ctl command "fill 44 100 62 44 100 62 minecraft:air" >/dev/null
+ctl wait 4
+# Craft one block from exactly nine uraninite in a real table: craft_check
+# parses the result slot (powah:uraninite_block x1) and asserts all nine
+# ingredients were consumed. Its off-pattern controls run here too.
+SELFTEST=0 CRAFT_ONLY=powah:uraninite_block CRAFT_SKIP_CONTROLS=1 \
+    python3 "$PORT/tools/craft_check.py" "$SOCK" "$CTL" 44 100 60 ||
+    fail "the 9-uraninite crafting leg failed (output x1, nine consumed)"
+ctl command "setblock 44 100 60 minecraft:air" >/dev/null
+ctl wait 6
+have=$(inv_count powah:uraninite_block)
+echo "  inventory powah:uraninite_block after the craft: $have (uraninite: $(inv_count powah:uraninite))"
+if [ "$SELFTEST" = uraninite-block ]; then
+    [ "$have" = 2 ] ||
+        fail "SELFTEST flipped: nine uraninite crafted $have uraninite_block, as it should (want 1)"
+fi
+[ "$have" = 1 ] || fail "nine uraninite left $have uraninite_block in the inventory, want 1"
+[ "$(inv_count powah:uraninite)" = 0 ] ||
+    fail "the craft left $(inv_count powah:uraninite) uraninite, want 0 (nine consumed)"
+# Place the crafted block from the hand and read it back.
+placed=0
+for _ in 1 2 3; do
+    ctl command "gamemode creative @s" >/dev/null
+    ctl tp 44.5 100 64.5 >/dev/null
+    ctl wait 6
+    ctl place 44 100 62 --item powah:uraninite_block >/dev/null 2>&1 || true
+    ctl wait 8
+    here=$(ctl block 44 100 62 | jq -r '.block // empty')
+    echo "  hand-place attempt: block(44,100,62) = $here"
+    [ "$here" = "powah:uraninite_block" ] && { placed=1; break; }
+    ctl wait 10
+done
+[ "$placed" = 1 ] || fail "the crafted uraninite_block did not place at 44,100,62"
+for tag in "c:storage_blocks/uraninite" "minecraft:mineable/pickaxe"; do
+    tag_reply=$(ctl command "execute if block 44 100 62 #$tag")
+    echo "  tag #$tag on the placed block -> $tag_reply"
+    case "$tag_reply" in
+        *'"Test passed"'*) ;;
+        *) fail "the placed uraninite_block is not in #$tag: $tag_reply" ;;
+    esac
+done
+# Mine it in survival with an iron pickaxe: it drops itself, exactly one.
+ctl command "gamemode survival @s" >/dev/null
+ctl command "clear @s" >/dev/null
+ctl command "item replace entity @s hotbar.0 with minecraft:iron_pickaxe" >/dev/null
+ctl select 1 >/dev/null
+ctl wait 4
+ctl command "fill 44 100 59 44 102 61 minecraft:air" >/dev/null
+ctl command "tp @s 44.5 100 59.5" >/dev/null
+ctl wait 6
+echo "  look-at-block: $(ctl look-at-block 44 100 62)"
+broken=$(ctl break 44 100 62 2>&1) || true
+echo "  break: $broken"
+echo "$broken" | jq -c '{scenario:"uraninite-block-mine", drops}'
+[ "$(jq -r '.block' <<<"$broken")" = "minecraft:air" ] ||
+    fail "the uraninite_block at 44,100,62 did not break: $broken"
+mined=$(jq -r '.drops["powah:uraninite_block"] // 0' <<<"$broken")
+[ "$mined" = 1 ] ||
+    fail "mining the uraninite_block with an iron pickaxe dropped $mined, want itself x1"
+# Craft the block back: one block returns nine uraninite, parsed.
+SELFTEST=0 CRAFT_ONLY="-> 9 uraninite" CRAFT_SKIP_CONTROLS=1 \
+    python3 "$PORT/tools/craft_check.py" "$SOCK" "$CTL" 44 100 60 ||
+    fail "the block -> 9 uraninite crafting leg failed"
+ctl command "setblock 44 100 60 minecraft:air" >/dev/null
+ctl wait 6
+back=$(inv_count powah:uraninite)
+echo "  inventory powah:uraninite after crafting back: $back (block: $(inv_count powah:uraninite_block))"
+[ "$back" = 9 ] || fail "one uraninite_block crafted back to $back uraninite, want 9"
+[ "$(inv_count powah:uraninite_block)" = 0 ] ||
+    fail "the craft-back left $(inv_count powah:uraninite_block) blocks, want 0"
+
 if [ "$SELFTEST" = 1 ]; then
     echo "== slice 1: an unfuelled furnator makes no FE =="
     ctl command "setblock 14 100 60 powah:furnator_starter" >/dev/null
@@ -322,4 +422,4 @@ if [ "$SELFTEST" = 1 ]; then
         fail "SELFTEST flipped: the unfuelled furnator made no FE, as it should"
 fi
 
-echo "PASS: fresh-seed natural generation wrote uraninite ore into the scan volume (find-block + ctl block readback, server fill counts per grade against the placed-feature band), the same seed unmodded reads none, /place feature writes only the matching host form, loot drops each grade's raw count, raw smelts and blasts into uraninite, and the orb energizes one ore block into 5 uraninite at exactly 50,000 FE"
+echo "PASS: fresh-seed natural generation wrote uraninite ore into the scan volume (find-block + ctl block readback, server fill counts per grade against the placed-feature band), the same seed unmodded reads none, /place feature writes only the matching host form, loot drops each grade's raw count, raw smelts and blasts into uraninite, the orb energizes one ore block into 5 uraninite at exactly 50,000 FE, and nine uraninite crafted one uraninite_block in a real table (output x1, nine consumed), the block placed from the hand and read back in #c:storage_blocks/uraninite and #minecraft:mineable/pickaxe, survival mining with an iron pickaxe dropped itself x1, and one block crafted back to nine uraninite"

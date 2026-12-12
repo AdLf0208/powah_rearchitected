@@ -5,7 +5,7 @@
 # until the maintainer approves publishing (ARCHITECTURE.md §8).
 id = "powah"
 name = "Powah"
-version = "0.2.27"
+version = "0.2.28"
 description = """A port of Powah! (Rearchitected) for Horizon, slice 1: the starter tier of the energy
 chain. The Furnator burns a furnace fuel into carbon and makes 20 FE/t into a 20,000 FE buffer
 (one coal is 48,000 FE); the Energy Cell is a 1,000,000 FE capacitor that takes and gives 1,000
@@ -137,6 +137,11 @@ click dimension, and re-checks the server permission (mayUseItemAt) at both the
 clicked and the stored endpoint immediately before the rod write; CONFIG and
 ROTATE ask the same permission at their clicked endpoint. A denied click stores
 nothing, writes nothing and consumes nothing.
+Slice 28 adds the uraninite storage block: `powah:uraninite_block` on the jar's
+metal row (hardness 2.0, resistance 20.0, mineable with a pickaxe and dropping
+itself), with its two shapeless recipes — nine uraninite craft one block and
+one block crafts back to nine uraninite — so the reactor fuel chain gains its
+9-to-1 storage form.
 Not yet ported: the Lens of Ender, the
 dimensional binding card and the GUIs."""
 authors = ["owmii", "Technici4n", "AdLf0208"]

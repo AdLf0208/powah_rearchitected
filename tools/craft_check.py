@@ -659,6 +659,16 @@ CASES = [
             "powah:capacitor_nitro": [101, 103, 105, 107],
             "powah:uraninite": [104]},
            "powah:reactor_nitro", 4),
+    # --- slice 28: the uraninite storage block, both jar recipes --------------
+    # Both are shapeless in the jar (`recipe/crafting/uraninite_block.json`,
+    # `recipe/crafting/uraninite.json`): nine uraninite cells craft one block,
+    # one block crafts back to nine uraninite.
+    shapeless("9 uraninite cells -> 1 uraninite block",
+              [("powah:uraninite", slot) for slot in range(100, 109)],
+              "powah:uraninite_block", 1),
+    shapeless("1 uraninite block -> 9 uraninite",
+              [("powah:uraninite_block", 100)],
+              "powah:uraninite", 9),
 ]
 
 
@@ -767,7 +777,8 @@ def main():
     # `CRAFT_ONLY=battery` limits a bounded verdict leg to the family it adds;
     # with no filter the full replay proves every carried recipe as before.
     only = os.environ.get("CRAFT_ONLY", "")
-    cases = [case for case in CASES if not only or only in case["want"][0]]
+    cases = [case for case in CASES
+             if not only or only in case["want"][0] or only in case["label"]]
     if not cases:
         raise SystemExit(f"CRAFT_ONLY={only!r} matched no recipe")
     for index, case in enumerate(cases):
@@ -828,14 +839,18 @@ def main():
     # The off-pattern controls: the furnator's shape with a stick where the
     # dielectric casing belongs must leave the result empty, and so must the orb's
     # shape with a stick where its casing belongs. The casing is in the inventory
-    # but not in the grid, so only the stick is out of place.
-    for label, pattern, stand_in in (
+    # but not in the grid, so only the stick is out of place. A bounded leg
+    # (`CRAFT_SKIP_CONTROLS=1`) skips them: each control's setup clears the
+    # inventory, which would discard the crafted result the leg goes on to
+    # place and mine. The full battery always runs them.
+    controls = () if os.environ.get("CRAFT_SKIP_CONTROLS") else (
         ("furnator", FURNATOR, (104, "powah:dielectric_casing")),
         ("energizing orb", ENERGIZING_ORB, (104, "powah:dielectric_casing")),
         ("nitro cable", cable("powah:capacitor_nitro", "powah:crystal_nitro"),
          (104, "powah:capacitor_nitro")),
         ("solar panel", PANEL_STARTER, (104, "powah:dielectric_casing")),
-    ):
+    )
+    for label, pattern, stand_in in controls:
         given = {}
         for item, targets in pattern.items():
             if targets == [stand_in[0]]:

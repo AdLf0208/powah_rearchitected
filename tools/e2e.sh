@@ -958,6 +958,13 @@ control_leg() {
         *"Unknown item"*|*"unknown item"*|*"error"*|*"not found"*) ;;
         *) fail "the control game knew powah:ender_core, so the content did not come from this package" ;;
     esac
+    # Slice 28: the uraninite storage block is this package's as well.
+    ublock=$(ctl command "setblock 10 100 1 powah:uraninite_block")
+    echo "  uraninite block setblock reply: $ublock"
+    case "$ublock" in
+        *"Unknown block"*|*"unknown block"*|*"error"*) ;;
+        *) fail "the control game knew powah:uraninite_block, so the content did not come from this package" ;;
+    esac
     name=$(ctl block 4 100 0 | jq -r '.name // .block // "unknown"')
     [ "$name" = "minecraft:air" ] || fail "the control game holds $name, so the block id was known"
     echo "  without the package: no block, no item (block 4,100,0 = $name)"

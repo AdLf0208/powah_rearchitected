@@ -13,6 +13,12 @@
 #   * the coolant differential: water in the one-bucket tank plus packed
 #     ice in the solid slot divides the target temperature by 9, and the
 #     rate rises to the mirrored figure over a second exact window;
+#   * slice 27: coal in slot 2 loads the carbon ticker (temp contribution
+#     180, draining 1 a generating tick) and removes the 1.2 production
+#     divisor — the window FE is exactly the mirror replayed with carbon
+#     aboard; then a redstone block in slot 3 loads 162 mains (rtemp 120),
+#     removing the 1.4 divisor while fuel spends at the x1.4 calc factor —
+#     again the exact mirror, fuel milli included;
 #   * FE leaves through the extractor faces: an energy cell two blocks
 #     east fills, and a cable two blocks west seeds a network into a
 #     second cell;
@@ -21,6 +27,7 @@
 #   * an obstructed build demolishes itself and refunds 36 blocks, and
 #     breaking one part demolishes the built reactor (35 refunded);
 #   * SELFTEST=reactor inverts the made-FE window and must end EXIT:1;
+#     SELFTEST=reactor-carbon inverts the carbon window likewise;
 #     SELFTEST=1 is slice 1's still-live flip; LAUNCH_GAME=$CONTROL_GAME
 #     is the unmodded control, which fails at the first reactor block.
 # Every leg prints EXIT:<status> from its cleanup trap (check-e2e-logs --strict).
@@ -284,6 +291,74 @@ if [ "$SELFTEST" != reactor ]; then
         fail "the cooled fuel spend disagrees with the mirror: milli $cf2 vs $cexp_fuel"
 fi
 
+echo "== slice 27: coal in slot 2 removes the 1.2 divisor, draining 1/tick =="
+# One more uraninite aboard first (the coolant phase's own precedent): the
+# carbon/redstone polls below burn hundreds of ticks on a loaded box, and
+# the leg's extractor tail needs the reactor still producing at its end.
+# The windows derive from their snapshots either way, so the aboard fuel
+# count changes nothing asserted here.
+ctl command "item replace block 0 100 60 container.1 with powah:uraninite 1" >/dev/null
+ctl command "item replace block 0 100 60 container.2 with minecraft:coal 1" >/dev/null
+ctl wait 10
+ksnap1=$(info 0 100 60)
+echo "  carbon aboard: $ksnap1"
+case "$ksnap1" in *"carbonitem empty"*) ;; *) fail "the coal never left the carbon slot: $ksnap1" ;; esac
+case "$ksnap1" in *"ctemp 180,"*) ;; *) fail "the carbon temperature contribution is not 180: $ksnap1" ;; esac
+case "$ksnap1" in *"fuelitem empty"*) ;; *) fail "the added uraninite never loaded: $ksnap1" ;; esac
+ctl wait 80
+ksnap2=$(info 0 100 60)
+echo "  ksnap1: $ksnap1"
+echo "  ksnap2: $ksnap2"
+kdt=$(( $(time_of "$ksnap2") - $(time_of "$ksnap1") ))
+ke1=$(energy_of "$ksnap1"); ke2=$(energy_of "$ksnap2")
+ket1=$(field_num eticks "$ksnap1"); ket2=$(field_num eticks "$ksnap2")
+read kexp_e kexp_fuel <<<"$(mirror_window "$ksnap1" "$kdt" 1 0)"
+kf2=$(sed -nE 's/.*fuel ([0-9]+)\/[0-9]+,.*/\1/p' <<<"$ksnap2")
+kc1=$(sed -nE 's/.*carbon ([0-9]+)\/[0-9]+,.*/\1/p' <<<"$ksnap1")
+kc2=$(sed -nE 's/.*carbon ([0-9]+)\/[0-9]+,.*/\1/p' <<<"$ksnap2")
+echo "  carbon window: energy $ke1 -> $ke2 over dt=$kdt (mirror $kexp_e), fuel milli -> $kf2 (mirror $kexp_fuel), carbon milli $kc1 -> $kc2, eticks $ket1->$ket2"
+[ $((ket2 - ket1)) -eq "$kdt" ] || fail "entity ticks and game clocks disagree: $ket1->$ket2 over dt=$kdt"
+[ $(( kc1 - kc2 )) -eq $(( kdt * 1000 )) ] ||
+    fail "the carbon ticker did not drain 1 a generating tick: $kc1 -> $kc2 milli over dt=$kdt"
+if [ "$SELFTEST" = reactor-carbon ]; then
+    [ "$ke2" = 0 ] ||
+        fail "SELFTEST flipped: the carbon-fed reactor made $ke2 FE over the window, as it should (mirror $kexp_e)"
+else
+    [ "$ke2" = "$kexp_e" ] ||
+        fail "the carbon-fed reactor did not make the mirrored FE (1.2 divisor removed): $ke1 -> $ke2 over $kdt ticks (mirror $kexp_e)"
+    [ $(( kf2 > kexp_fuel ? kf2 - kexp_fuel : kexp_fuel - kf2 )) -le 2 ] ||
+        fail "the carbon-fed fuel spend disagrees with the mirror: milli $kf2 vs $kexp_fuel"
+fi
+
+echo "== slice 27: a redstone block in slot 3 removes the 1.4 divisor (rtemp 120, fuel at x1.4) =="
+ctl command "item replace block 0 100 60 container.3 with minecraft:redstone_block 1" >/dev/null
+ctl wait 10
+rsnap1=$(info 0 100 60)
+echo "  redstone aboard: $rsnap1"
+case "$rsnap1" in *"redstoneitem empty"*) ;; *) fail "the redstone block never left slot 3: $rsnap1" ;; esac
+case "$rsnap1" in *"rtemp 120,"*) ;; *) fail "the redstone temperature contribution is not 120: $rsnap1" ;; esac
+case "$rsnap1" in *"/162000,"*) ;; *) fail "the redstone ticker is not the block's 162 mains: $rsnap1" ;; esac
+case "$rsnap1" in *"ctemp 180,"*) ;; *) fail "the carbon contribution left before the redstone window: $rsnap1" ;; esac
+ctl wait 80
+rsnap2=$(info 0 100 60)
+echo "  rsnap1: $rsnap1"
+echo "  rsnap2: $rsnap2"
+rdt=$(( $(time_of "$rsnap2") - $(time_of "$rsnap1") ))
+re1=$(energy_of "$rsnap1"); re2=$(energy_of "$rsnap2")
+ret1=$(field_num eticks "$rsnap1"); ret2=$(field_num eticks "$rsnap2")
+read rexp_e rexp_fuel <<<"$(mirror_window "$rsnap1" "$rdt" 1 0)"
+rf2=$(sed -nE 's/.*fuel ([0-9]+)\/[0-9]+,.*/\1/p' <<<"$rsnap2")
+rrtemp=$(field_num rtemp "$rsnap1")
+echo "  redstone window: energy $re1 -> $re2 over dt=$rdt (mirror $rexp_e), fuel milli -> $rf2 (mirror $rexp_fuel), rtemp $rrtemp, eticks $ret1->$ret2"
+[ $((ret2 - ret1)) -eq "$rdt" ] || fail "entity ticks and game clocks disagree: $ret1->$ret2 over dt=$rdt"
+[ "$rrtemp" = 120 ] || fail "the redstone temperature left 120 inside the window: $rsnap1"
+if [ "$SELFTEST" != reactor-carbon ]; then
+    [ "$re2" = "$rexp_e" ] ||
+        fail "the redstone-fed reactor did not make the mirrored FE (1.4 divisor removed): $re1 -> $re2 over $rdt ticks (mirror $rexp_e)"
+    [ $(( rf2 > rexp_fuel ? rf2 - rexp_fuel : rexp_fuel - rf2 )) -le 2 ] ||
+        fail "the redstone fuel spend disagrees with the mirror (x1.4 consumption): milli $rf2 vs $rexp_fuel"
+fi
+
 echo "== slice 25: FE leaves through the extractor faces =="
 ctl command "setblock 2 100 60 powah:energy_cell_starter" >/dev/null
 ctl wait 120
@@ -367,4 +442,4 @@ dropped=$(ctl entities 40 item |
 echo "  part-break drop count near the core: $dropped"
 [ "$dropped" = 35 ] || fail "the part-break demolish refunded $dropped blocks, want 35"
 
-echo "PASS: the starter reactor built its 3x4x3 volume, one ore-derived uraninite made FE at exactly the mirrored jar rate with the empty reactor beside it at 0, water and packed ice raised the rate to the mirrored cooled figure, FE left east into a cell and west through a cable into a second cell, all seven tiers read their capacity and transfer, all seven recipes crafted x4, an obstructed build refunded 36 and a broken part demolished the reactor refunding 35"
+echo "PASS: the starter reactor built its 3x4x3 volume, one ore-derived uraninite made FE at exactly the mirrored jar rate with the empty reactor beside it at 0, water and packed ice raised the rate to the mirrored cooled figure, coal in slot 2 drained 1/tick and removed the 1.2 divisor (mirrored window exact), a redstone block in slot 3 stood at rtemp 120, removed the 1.4 divisor and spent fuel at x1.4 (mirrored window exact), FE left east into a cell and west through a cable into a second cell, all seven tiers read their capacity and transfer, all seven recipes crafted x4, an obstructed build refunded 36 and a broken part demolished the reactor refunding 35"

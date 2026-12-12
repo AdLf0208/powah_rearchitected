@@ -6178,3 +6178,424 @@ with an iron pickaxe (drops itself), and craft 1 block back to 9
 `SELFTEST=uraninite-block` must invert the 9-count and end `EXIT:1`. The Lens
 of Ender (a GUI upgrade slot) and dry-ice worldgen stay outside this order.
 
+## Slice 25 — the reactor ladder (0.2.28, pin `11cd443`)
+
+> Sequencing note (tree collision): this slice was dispatched in parallel with
+> slice 26 (wrench-authz) against the same `ports/powah` tree. The two
+> converged on one source tree; slice 26 completed and published that tree as
+> **0.2.27** (772,980 B, sha256 `fdb6b555…6290`), which already contains the
+> reactor implementation below. This slice is therefore rebased onto the
+> published 0.2.27 tree — no wrench change was overwritten (both fix sets are
+> present and hash-stable; LINK legs re-verified green on the merged tree,
+> below) — and bumps to **0.2.28**. Slice 26's section above is untouched.
+
+**Jar ladder** (re-derived with citations in `FINDINGS.md` → "Slice 25" and
+`PLAN-slice25.md`): seven tiers `powah:reactor_<tier>`, capacity
+250,000…500,000,000 FE, transfer 1,000…2,000,000 FE/t a side, nominal
+generation 250…500,000 FE/t (`DefaultEnergies` baseScaling ×250;
+`PowahConfig.java:75-78`). Actual production is dynamic (`ReactorTile.java`):
+`(1-calc)·(fuel/1000)·generation/d/d1` truncated, `calc =
+temp/1000·0.49·(redstone?1.4:1)`, `d=1.2` without carbon, `d1=1.4` without
+redstone; fuel consumption `(1+ordinal·0.25)·calc`/tick gated on the previous
+tick's `running`. Fuel map: `powah:uraninite` → 100 ticks @700 (the only
+entry). Solid-coolant map: blue_ice 568/-17, ice 48/-5, packed_ice 192/-8,
+snow_block 48/-3, snowball 12/-3, dry_ice 712/-32.
+
+**`powah:uraninite_block` verdict: not carried** — no reactor recipe names it
+(they name `powah:uraninite`); the fuel map names only the item. The storage
+block is slice 26's named next slice above, unchanged.
+
+### Gate verdicts per rule (pin `11cd443`)
+
+| Rule | Home | Verdict |
+|---|---|---|
+| Tier rows (capacity/transfer/generation) | `block_energy` declarations | tested (readback + unit) |
+| 3×4×3 builder (place 1/5 ticks, obstructed demolish 36) | `LevelRef::set_block` from core tick | tested in game |
+| Fuel slot + spend, temperature ramp | pure `Reactor::tick` mirror | tested — exact mirrored windows |
+| Coolant tank 1,000 mB + solid coolant divisor | `block_fluids` + bucket use-hook | tested — temp settles 77 (700/9), cooled window exact |
+| Extractor push (2 horizontal / 4 up / 1 down) | `level_tick_post` queue + cable seeding | tested east direct + west through cable |
+| Recipes ×4 (7 tiers) | carried content | tested — real table, ingredients consumed |
+| Part-face capability forwarding to core | none at this pin | `blocked(capability_forwarding_from_parts)` (core-direct paths proven; deviation D2) |
+| Demolish on core break | no server-side block-removal write hook | `blocked(block_removal_write_hook)` (part-break demolish is proven; deviation D3) |
+| GUI toggle, client renderers/particles | client/GUI tier | not ported |
+
+Every earlier `blocked(uraninite-worldgen)` row is discharged: slice 24 gave
+the fuel its survival chain and this slice burns ore-derived `powah:uraninite`
+in game (ore mined → raw ×2 → furnace smelt → fuel slot).
+
+### TDD red → green
+
+- Pure rules red: `slice25-test-red.log` — 140 passed, 9 failed
+  (`todo!("slice 25: …")` stubs). Green at slice end: **153 passed** on the
+  reactor-only tree (156 on the merged 0.2.28 tree with slice 26's tests).
+- Carry census red: `slice25-census-red.log` (65 files + 3 lists absent);
+  green: `carry_slice25.py --check` exit 0 (slices 22–24 still match).
+
+### Defects found in game and fixed (this port, not upstream)
+
+1. **Coolant tank read from the wrong compound.** `reactor_tick` takes
+   `event.entity.nbt` into a local `saved`, but `reactor_inputs` re-read the
+   event's (now empty) compound, so `tank_nonempty` was always false: the
+   coolant divisor never applied and temperature ran to 700 instead of
+   settling at 77. Fix: read the tank from `saved` (the thermo tick's
+   pattern). Proof after fix: `temp 77`, solid 192000→182000 draining,
+   cooled window exact (11741 → 13054 FE, fuel milli exact).
+2. **Discarded write-back on production-free ticks.** `changed` ignored
+   fuel/temp-only state moves, so once production truncated to 0 the tick
+   repeated forever (fuel and temperature froze in the log). Fix: `changed`
+   also when `state != before` (the thermo tick's pattern).
+3. **Demolish refund spawned nothing.** One 36-stack via `spawn_item` is
+   refused outright because the reactor item declares
+   `max_stack_size: 1` (measured: zero item entities). Fix: one entity per
+   item (36 × `powah:reactor_starter` x1 read back in game).
+4. Harness only: `reactor_mirror.py` used an undefined `coolant` (dormant
+   until the tank=1 window was reached); the west cell sat at −4 with air at
+   −3 (unreachable from the cable at −2 — now adjacent at −3); demolish drop
+   reads use radius 40 + id filter + radius-4-around-core count (spawn
+   scatter exceeds the old tight box; the radius-12 read missed items
+   entirely once the player stood >12 blocks away).
+
+**Upstream defects fixed: none.** The jar's ladder, maps and recipes are
+internally consistent; all defects above were this port's glue/harness.
+
+### Ladder (0.2.28, pin `11cd443`)
+
+Every compile step through `ports/tools/build-slot.sh` (forwarded, no
+`BUILD_LOCAL` except the scoped-local `fits` leg, the local campaign-root
+`verify-sdk-package.py`, and the local launcher build, as slices 22–24).
+Logs in `ports/_shared/evidence/powah/reactor-slice25/`.
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **156 passed, 0 failed** (153 reactor-slice + slice 26's) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` |
+| `cargo fmt --check` | `FMT_EXIT:0` |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **772,984 B**, sha256 `be78f1508f729b4a8edc3c2764a3c438417b5ccd7c35cf6f3b0f2000647221e3`, 1,207 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.28 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (scoped local) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local, campaign root) | **1/1**, exit 0, 156 tests |
+| `python3 ports/tools/check_261_dialect.py ports/powah/powah.hmod` | exit 0 (358 files) |
+| `carry_slice25.py --check` / `carry_slice24.py --check` | green (65+3 / 76+2) |
+
+### In game (launcher game `native-11cd443-df8af2dac9f4`, delivered 0.2.28 bytes)
+
+| Leg | Result |
+|---|---|
+| reactor main | **`PASS` + `EXIT:0`** (`e2e-reactor-0.2.28.log`): builder 36 blocks; ore→raw×2→smelt→uraninite in-leg; window **3926 → 4707 FE over dt=108 (mirror 4707)**, fuel milli 53321 exact; cooled settle temp 77, window **11612 → 12821 (mirror 12821)**, fuel milli 81446 exact; east cell 14,591 FE, west cell through cable 1,353 FE; empty reactor beside at 0; all 7 tiers read capacity/transfer; all 7 recipes craft ×4 consumed; obstructed demolish refunds 36; part-break demolishes refunding 35 |
+| `SELFTEST=reactor` | `FAIL: SELFTEST flipped: the fuelled reactor made 4731 FE, as it should` + `EXIT:1` |
+| control (unmodded game) | `FAIL: expected powah:reactor_starter at 0,100,60, got 'minecraft:air'` + `EXIT:1` |
+| thermo main (regression) | **`PASS` + `EXIT:0`** (`e2e-thermo-0.2.28.log`) |
+| magmator main (regression) | **`PASS` + `EXIT:0`** (`e2e-magmator-0.2.28.log`) |
+| uraninite main (regression) | **`PASS` + `EXIT:0`** (`e2e-uraninite-0.2.28.log`) |
+| link main (slice 26 re-verify) | **`PASS` + `EXIT:0`** (`e2e-link-0.2.28.log`) |
+| `SELFTEST=wrench-authz` (slice 26 re-verify) | `FAIL: SELFTEST flipped: adventure clicks were refused at both endpoints…` + `EXIT:1` |
+
+### Coverage (parity rule)
+
+| Family (from the jar) | Status |
+|---|---|
+| seven reactor tiers (blocks, items, capacity/transfer readback) | **tested** — all seven read exact capacity/transfer in game; starter proven burning |
+| builder + obstructed demolish (36) + part-break demolish (35) | **tested** in game |
+| fuel slot, spend, temperature ramp | **tested** — exact mirrored FE + fuel-milli windows on `t=` clocks |
+| coolant tank (bucket fill) + solid-coolant divisor/drain | **tested** — 700/9 settle, solid drain 1/40 ticks, cooled window exact |
+| carbon slot (burnable → divisor 1.0) | **tested in game** (slice 27): coal load, 1/tick drain, exact mirrored window |
+| redstone slot (dust/block → divisor + consumption factor) | **tested in game** (slice 27): block load at rtemp 120, exact mirrored window incl. fuel spend |
+| charge slot (slot 0 `chargeItems(1)`) | carried by the shared machine rule; not separately asserted in game this slice |
+| extractor push east + west-through-cable | **tested** in game |
+| seven reactor recipes ×4 | **tested** — real table, output and consumption parsed |
+| `blocked(capability_forwarding_from_parts)` | recorded — cable/pipe beside a part reaches the part's own empty handlers (D2) |
+| `blocked(block_removal_write_hook)` | recorded — breaking the core leaves orphan parts standing (D3) |
+| GUI gen-mode toggle, client renderers/particles | not ported (GUI/client tier) |
+| `powah:uraninite_block` | not carried — no reactor recipe names it (slice 26's next slice) |
+| dry-ice block | not ported (worldgen family); its solid-coolant map row is carried |
+
+### Deviations this slice records
+
+D1–D6 as in `PLAN-slice25.md` (lit doubles as core flag; parts do not forward
+capabilities; core-break orphans; saved entity-tick counter replaced by the
+world game clock; fixed scan-order builder; dry-ice map row without the
+block), plus: **D7 (collision sequencing)** — implemented concurrently with
+slice 26 on one tree; published as part of 0.2.27 by that slice, rebased and
+re-proven here as 0.2.28 with slice 26's LINK legs re-verified green.
+
+Version: **0.2.27 → 0.2.28**. The registry entry keeps 0.2.27 and gains
+0.2.28 at publish time by the orchestrator (this port does not touch the
+registry). Title: `Update powah 0.2.28`.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the reactor's **carbon and redstone input slots in game** — the
+last two reactor rules proven only by unit tests (`carbon_raises_production_by_removing_the_divisor`,
+the redstone map rows in `the_reactor_maps_carry_the_jars_rows`). Gap line:
+this slice's coverage rows (carbon/redstone "unit-tested only"). **Why it
+fits `machines`:** same ticker, two more slot loads; `reactor_mirror.py`
+already parses slot offers from the snapshot line.
+**In-game assertion:** starter reactor with one ore-derived `powah:uraninite`
+plus coal in slot 2 → `/powah info` window FE exactly the mirror with the
+1.2 divisor removed (and carbon ticker draining 1/tick in the readout);
+then `minecraft:redstone_block` in slot 3 → window exactly the mirror with
+the 1.4 divisor removed, redstone temperature 120 in the readout, and fuel
+spend at the ×1.4 consumption factor; `SELFTEST=reactor-carbon` inverts the
+carbon window and ends `EXIT:1`. Behind it, slice 26's named
+**`powah:uraninite_block`** storage block (9↔1) is queued unchanged.
+
+## Slice 27 — the reactor carbon and redstone input slots in game (0.2.28, pin `11cd443`)
+
+Evidence-only slice on the unpublished **0.2.28** re-cut: the tree, the
+package and the version are unchanged (772,984 B, sha256
+`be78f1508f729b4a8edc3c2764a3c438417b5ccd7c35cf6f3b0f2000647221e3` before and
+after, build ×2 byte-identical). Published 0.2.27 already carries this
+reactor code; 0.2.28 stays unpublished for the orchestrator to publish. No
+behaviour changed, so there is no changelog entry. Logs in
+`ports/_shared/evidence/powah/reactorcarbon-slice27/` (copies in
+`ports/_shared/evidence/powah-e2e/`).
+
+**Verify first (grep log, before playing).** `src/runtime.rs:579-594` —
+carbon loads only into an empty ticker (temp contribution 180), drains 1 a
+generating tick; `src/runtime.rs:599-616` — redstone loads dust/block mains
+into an empty ticker (temp 120), drains 1 per 40 entity ticks while
+generating; `src/runtime.rs:668` — the consumption calc takes the ×1.4
+factor while redstone is aboard; `src/runtime.rs:675-679` — production
+divisors 1.2 (no carbon) and 1.4 (no redstone), each removed while its
+ticker is aboard. Glue: `src/powah.rs:4874-4880` — slot 2 offers its burn
+time only when remainder-free (coal 1600); `src/powah.rs:4881-4885` — slot 3
+maps `minecraft:redstone` to 18 and `minecraft:redstone_block` to 162;
+`src/powah.rs:4815-4820` — the tick shrinks slots 2 and 3 on a take.
+Readout: `src/powah.rs:2864-2893` prints milli tickers, `ctemp`/`rtemp` and
+the four slot texts the mirror parses. Unit oracle:
+`carbon_raises_production_by_removing_the_divisor` (`src/runtime.rs:4670`,
+87,896 FE over 601 ticks, carbon left at 1000).
+
+**Mirror derivations before playing.** `tools/reactor_mirror.py` replayed
+offline first: the fresh-reactor carbon scenario (fuel ×64, coal ×1,
+dt=601, tank 0) prints `87896` — the unit test's exact figure, carbon
+drain included in the replay; slice 25's recorded windows replay exact
+(4707 FE / 53321 fuel milli; cooled 12821 / 81446). Sanity-only synthetics:
+fresh redstone-block dt=601 prints 95284, carbon+redstone 114398. In game
+the windows derive from their own snapshot lines (tank aboard after the
+coolant phase, so tank=1, coolant 0).
+
+### In game (launcher game `native-11cd443-df8af2dac9f4`, delivered 0.2.28 bytes)
+
+| Leg | Result |
+|---|---|
+| reactor main | **`PASS` + `EXIT:0`** (`e2e-reactor-0.2.28.log`): plain window 3845 → 4647 FE dt=107 (mirror 4647); cooled settle temp 77, window 11700 → 13027 (mirror 13027); **carbon window 13521 → 16281 FE dt=89 (mirror 16281)**, fuel milli 183382 (mirror 183383), **carbon milli 1588000 → 1499000 (drain 89000 = 89 × 1000, 1/tick)**, ctemp 180, temp 97 (the divided 880 target); **redstone window 17159 → 20816 FE dt=90 (mirror 20816)**, fuel milli 175069 (mirror 175069, the ×1.4 calc spend replayed), **rtemp 120 throughout**, redstone ticker 162000 → 159000 (3 drains at the eticks multiples of 40 inside 1875–1965), ctemp still 180; east cell 26051 FE, west-through-cable cell 4433 FE; tiers, recipes, demolish 36/35 as slice 25 |
+| `SELFTEST=reactor-carbon` | `FAIL: SELFTEST flipped: the carbon-fed reactor made 16416 FE over the window, as it should (mirror 16416)` + `EXIT:1` |
+| `SELFTEST=reactor` | `FAIL: SELFTEST flipped: the fuelled reactor made 4623 FE, as it should` + `EXIT:1` |
+| control (unmodded game) | `FAIL: expected powah:reactor_starter at 0,100,60, got 'minecraft:air'` + `EXIT:1` |
+| thermo main (regression) | **`PASS` + `EXIT:0`** (`e2e-thermo-0.2.28.log`) |
+| magmator main (regression) | **`PASS` + `EXIT:0`** (`e2e-magmator-0.2.28.log`) |
+| uraninite main (regression) | **`PASS` + `EXIT:0`** (`e2e-uraninite-0.2.28.log`) |
+| link main (slice 26 regression) | **`PASS` + `EXIT:0`** (`e2e-link-0.2.28.log`) |
+| `SELFTEST=wrench-authz` (re-verify) | `FAIL: SELFTEST flipped: adventure clicks were refused at both endpoints…` + `EXIT:1` |
+
+No rendered/screenshot claim is made (headless `--offscreen` launcher game
+with ctl transcripts; no PNG was taken).
+
+### Defects
+
+**Upstream defects fixed: none. Product defects found: none.** One harness
+defect, found and fixed in game: the first carbon/redstone run
+(`e2e-reactor-fuelstarved.log`, kept, `EXIT:1`) proved both windows exact
+(carbon 20015 → 20932 mirror-exact over dt=91, drain 91000 milli;
+redstone 25776 → 26028 mirror-exact over dt=88, fuel exact, rtemp 120) but
+then failed the west-cable cell at 0 FE: the slot-poll loops burned ~900
+ticks on a loaded box, fuel fell to 11388 milli by the redstone window's
+end, and the reactor buffer drained east leaving nothing to produce west.
+Fix (harness only): snapshot directly after the slot load instead of
+polling (the fresh-reply `info` round trip already guarantees the load
+tick has passed; the aboard fields are asserted on the snapshot), and add
+one uraninite before the carbon phase (the coolant phase's own precedent)
+so the extractor tail still has the reactor producing. The windows derive
+from their snapshots either way; no assertion was weakened.
+
+### Ladder (0.2.28, pin `11cd443`)
+
+Compile steps forwarded to the remote runner; scoped-local only for `fits`
+(BUILD_LOCAL), the local campaign-root `verify-sdk-package.py`, and the
+local launcher build, as slices 22–25. E2E legs ran local via
+`build-slot.sh run --step e2e` with the launcher env (slice-25 precedent).
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **156 passed, 0 failed** (`TEST_EXIT:0`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` |
+| `cargo fmt --check` | `FMT_EXIT:0` |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **772,984 B**, sha256 `be78f1508f729b4a8edc3c2764a3c438417b5ccd7c35cf6f3b0f2000647221e3` (unchanged) |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.28 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (scoped local) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0, 156 tests |
+| `check_261_dialect.py powah.hmod`; `carry_slice25.py --check`; `carry_slice24.py --check` | exit 0 (358 files; 65+3; 76+2) |
+| launcher build (local) | `native-11cd443-df8af2dac9f4`, exit 0 |
+
+### Coverage (parity rule)
+
+| Family (from the jar) | Status |
+|---|---|
+| carbon slot (coal → ticker, ctemp 180, divisor removed) | **tested** in game (slice 27) — exact mirrored window + 1/tick drain readout |
+| redstone slot (block → 162 mains, rtemp 120, divisor removed, ×1.4 spend) | **tested** in game (slice 27) — exact mirrored window incl. fuel milli |
+| redstone dust (18 mains) | unit-tested only (glue map); the block row is the in-game proof |
+| charge slot (slot 0 `chargeItems(1)`) | carried by the shared machine rule; not separately asserted in game (unchanged from slice 25) |
+| `powah:uraninite_block` | not carried — slice 26's named next slice below |
+
+Version: **0.2.28 unchanged** (evidence-only; package bytes identical to
+the re-cut). Not published by this slice.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the **`powah:uraninite_block`** storage block (9↔1), slice 26's
+named next slice (its `## Next slice` above; slice 24's coverage row
+`notes.md:5865`: "a storage block outside this slice's ore scope";
+`FINDINGS.md:466`, `Blcks.java:63`, metal 2.0/20.0). **Why it fits
+`machines`:** a plain data carry (block declaration, loot, the two jar
+recipes, tags, lang) — the shape slices 2 and 24 already run; no new hook.
+**In-game assertion:** give 9 `powah:uraninite`, craft the block in a real
+table (output id ×1, ingredients consumed), place it, mine it in survival
+with an iron pickaxe (drops itself), and craft 1 block back to 9
+`powah:uraninite`; the same-seed unmodded control knows no such id.
+`SELFTEST=uraninite-block` must invert the 9-count and end `EXIT:1`. The
+Lens of Ender (a GUI upgrade slot) and dry-ice worldgen stay outside this
+order.
+
+## Slice 28 — the uraninite storage block (0.2.28, pin `11cd443`)
+
+The behaviour change that makes the unpublished **0.2.28** a real version:
+published 0.2.27 already carries the reactor code, slice 27 added in-game
+proof only, and this slice adds `powah:uraninite_block` with its two jar
+recipes. Version stays **0.2.28**; this slice does not publish.
+
+**Jar inventory first** (`Powah-6.2.10.jar`, sha256
+`0e604a7356111c1dd44a00ea42fc1aa960d9faeb978261349df1138fcee4d0b4`; tag
+`v6.2.10` `a5a8f25`):
+
+| Piece | Jar verdict |
+|---|---|
+| registration | `block/Blcks.java:63`: `new Block(Properties.metal(2.0f, 20.0f))`; `lib/block/Properties.java:36-42`: METAL map colour, METAL sound, strength 2.0/20.0, `requiresCorrectToolForDrops` — the crystal blocks' row (`Blcks.java:59-62`) |
+| blockstate / models / item definition | present: `blockstates/uraninite_block.json` (one variant), `models/block/uraninite_block.json` (`cube_all`), `models/item/uraninite_block.json` (parent block model), `items/uraninite_block.json` — carried byte-for-byte |
+| texture | `textures/block/uraninite_block.png` (440 B) — carried byte-for-byte (LGPL carry precedent) |
+| loot | `loot_table/blocks/uraninite_block.json`: drops itself x1 under `survives_explosion` — carried byte-for-byte (already the 26.3 singular shape) |
+| recipe 9 to 1 | `recipe/crafting/uraninite_block.json`: **shapeless**, nine `powah:uraninite` cells to one block — carried byte-for-byte. The brief guessed a 3x3 shaped recipe; the jar wins |
+| recipe 1 to 9 | `recipe/crafting/uraninite.json`: **shapeless**, one block to nine uraninite — carried byte-for-byte |
+| advancements | both recipe advancements present — carried byte-for-byte |
+| tags | `c:storage_blocks/uraninite` (block and item, values `[powah:uraninite_block]`) carried; the jar's `minecraft:mineable/pickaxe` names the block (appended once to this package's list); the jar's `needs_iron_tool` is `#c:ores/uraninite`, which resolves to the six ore blocks only, so the block keeps the crystal blocks' mineable-only membership (recorded in `tools/carry_slice28.py`) |
+| lang | `block.powah.uraninite_block`: "Block Of Uraninite" — already in this package's lang file, unchanged |
+| `raw_uraninite_block` | texture only in the jar; no registration, model, recipe or upstream reference names a raw storage block in 6.2.10 — not carried, cited in the generator |
+
+**TDD red then green.** Census red: `tools/carry_slice28.py --check` exit 1
+(`uraniniteblock-slice28/slice28-census-red.log`, all 13 files and the tag
+list absent). Green: the generator writes 13 files and updates 1 list;
+`--check` exit 0, and slices 22-25 still match. No Rust changed (data
+carry, slices 2/24 shape): the unit count stays **156**.
+
+**Harness defect found and fixed in game (this port's harness, not the
+product).** The first slice-28 run (`e2e-uraninite-red1.log`, kept,
+`EXIT:1`) proved the craft itself exact — result slot
+`powah:uraninite_block x1`, nine consumed — then read 0 blocks in the
+inventory: `craft_check.py`'s off-pattern controls each clear the
+inventory after the cases, discarding the crafted block before the leg
+could place it. Fix: `CRAFT_SKIP_CONTROLS=1` skips the controls in bounded
+legs (the full battery always runs them; no assertion was weakened — the
+controls bind other recipes' shapes, not this block's).
+
+### Ladder (0.2.28, pin `11cd443`)
+
+Compile steps forwarded to the remote runner; scoped-local only for `fits`
+(full build hash, pin tool), the local campaign-root
+`verify-sdk-package.py`, and the local launcher build, as slices 25-27.
+E2E legs ran local via `build-slot.sh run --step e2e` with the launcher
+env. Logs in `ports/_shared/evidence/powah/uraniniteblock-slice28/`
+(copies in `ports/_shared/evidence/powah-e2e/`).
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **156 passed, 0 failed** (`TEST_EXIT:0`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` |
+| `cargo fmt --check` | `FMT_EXIT:0` |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **777,139 B**, sha256 `e5a3bd5bce1d0fbb3480df3ac693bf0884da741ee281b72520ab04ab83171a65`, 1,220 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.28 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (scoped local) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0, 156 tests |
+| `check_261_dialect.py powah.hmod`; `carry_slice28.py --check`; slices 22-25 `--check` | exit 0 (363 recipe/loot files; every `requires_tool` block has a mineable tag) |
+| launcher build (local) | `native-11cd443-db34d44d579e`, exit 0 |
+
+### In game (launcher game `native-11cd443-db34d44d579e`, delivered 0.2.28 bytes)
+
+| Leg | Result |
+|---|---|
+| uraninite main | **`PASS` + `EXIT:0`** (`e2e-uraninite-0.2.28.log`): natural scan regular 245 (stone 55, deepslate 190) as slice 24; **9 uraninite crafted 1 block in a real table (result slot parsed x1, inventory 1 block / 0 uraninite)**; hand-placed at 44,100,62 and read back `powah:uraninite_block`; `execute if block` passed for both `#c:storage_blocks/uraninite` and `#minecraft:mineable/pickaxe`; survival + iron pickaxe broke it with parsed drops `powah:uraninite_block: 1`; 1 block crafted back to **9 uraninite** parsed, 0 blocks left |
+| `SELFTEST=uraninite-block` (scan skipped by the `U_SKIP` guard) | `FAIL: SELFTEST flipped: nine uraninite crafted 1 uraninite_block, as it should (want 1)` + `EXIT:1` |
+| control (unmodded game) | setblock probe parsed `Unknown block type 'powah:uraninite_block'` + `EXIT:1` (`e2e-uraninite-control-0.2.28.log`) |
+| reactor main (incl. slice 27 carbon/redstone) | **`PASS` + `EXIT:0`**: carbon window 13614 → 16295 FE dt=86 (mirror 16295), drain 86000 milli; redstone window 17059 → 20600 (mirror 20600), rtemp 120 |
+| thermo main (regression) | **`PASS` + `EXIT:0`** |
+| magmator main (regression) | **`PASS` + `EXIT:0`** |
+| link main (regression) | **`PASS` + `EXIT:0`** |
+
+No rendered/screenshot claim is made (headless `--offscreen` launcher game
+with ctl transcripts; no PNG was taken).
+
+**Upstream defects fixed: none. Product defects found: none** (the jar is
+internally consistent; the needs_iron_tool membership above is the
+artefact's own shape, kept with the crystal-block precedent).
+
+### Coverage (parity rule)
+
+| Family (from the jar) | Status |
+|---|---|
+| `powah:uraninite_block` declaration (metal 2.0/20.0) | **tested** — placed from the hand, read back by id in game |
+| loot (drops itself) | **tested** — survival iron-pickaxe break, parsed drops x1 |
+| recipe 9 uraninite to 1 block (shapeless) | **tested** — real table, output x1 parsed, nine consumed exact |
+| recipe 1 block to 9 uraninite (shapeless) | **tested** — real table, output x9 parsed, block consumed |
+| both recipe advancements | carried byte-for-byte; validated by `check`/dialect (not asserted in game) |
+| `c:storage_blocks/uraninite` (block) | **tested in game** (`execute if block` Test passed); the item tag is carried byte-for-byte |
+| `minecraft:mineable/pickaxe` membership | **tested in game** (tag Test passed; the mining leg itself is the pickaxe proof) |
+| lang entry | already present before this slice; unchanged |
+| `raw_uraninite_block` texture | not carried — no registration or recipe names it in 6.2.10 |
+
+This discharges the slice-24 coverage row (`notes.md:5865`: "a storage
+block outside this slice's ore scope") and the slice-25/27 rows that kept
+it queued.
+
+### Changelog 0.2.28 (for the publish record)
+
+Version 0.2.28 now carries, on top of published 0.2.27: the reactor ladder
+fixes already in 0.2.27, the reactor carbon and redstone input slots
+proven in game (slice 27), and the uraninite storage block
+powah:uraninite_block with both of its shapeless recipes (nine uraninite
+to one block, one block back to nine uraninite), its loot table, tags and
+lang (slice 28). Recut at pin 11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.28 unchanged** (the unpublished re-cut; this slice's block
+is the behaviour change that makes it publishable). Not published by this
+slice.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the **dry-ice worldgen pair** — `powah:dry_ice` block plus its
+configured/placed features and biome modifier (gap lines: slice 24's
+coverage row "dry-ice worldgen | not ported — the same feature shape,
+a different family (recorded since slice 22)"; `notes.md:5867` and
+`:6310`). Jar facts verified this session: `block/Blcks.java:76`
+`Properties.rock(2.0f, 8.0f)`; jar carries `worldgen/configured_feature/
+dry_ice.json`, `placed_feature/dry_ice.json`, `neoforge/biome_modifier/
+dry_ice.json`, `tags/worldgen/biome/has_dry_ice.json`, a drop-itself loot
+table, `ices/dry` block/item tags, and the energizing recipe
+(`RecipeProvider.java:1910`, ice to dry ice at 10,000 FE) whose
+solid-coolant map row (712/-32) this port already carries. **Why it fits:**
+the slice-24 route exactly (authored 26.3 configured feature, carried
+placed feature and biome modifier, authored block declaration) — plain
+data carry, no new hook, and it closes the last worldgen family the
+reactor's coolant map names. **In-game assertion:** `/place feature
+powah:dry_ice` in a solid cube writes dry ice (parsed fill count ≥ 1) and
+in air writes none; a fresh-seed scan reads natural dry ice by
+`find-block` + `ctl block` with the same-seed unmodded control at 0; the
+orb energizes one ice block into 1 dry ice at exactly 10,000 FE (rod
+falls by exactly that); `SELFTEST=dry-ice` inverts the natural count and
+ends `EXIT:1`. The Lens of Ender (a GUI upgrade slot) stays outside this
+order.
+
