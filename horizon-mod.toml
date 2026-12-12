@@ -5,7 +5,7 @@
 # until the maintainer approves publishing (ARCHITECTURE.md §8).
 id = "powah"
 name = "Powah"
-version = "0.2.31"
+version = "0.2.32"
 description = """A port of Powah! (Rearchitected) for Horizon, slice 1: the starter tier of the energy
 chain. The Furnator burns a furnace fuel into carbon and makes 20 FE/t into a 20,000 FE buffer
 (one coal is 48,000 FE); the Energy Cell is a 1,000,000 FE capacitor that takes and gives 1,000
@@ -152,7 +152,12 @@ Slice 31 completes the crystal storage blocks: `powah:energized_steel_block`,
 shapeless recipes — nine of its material craft one block and one block crafts
 back to nine. The energizing recipe from a uranium ingot stays
 blocked(c:ingots/uranium): that tag has no member at 26.3.
-Not yet ported: the Lens of Ender, the
+Slice 32 adds the Lens of Ender: the plain item (got upstream from an enderman with a
+photoelectric pane; that interaction is not ported yet) fits into a solar panel's saved
+has_lens_of_ender flag on use — spending one unless creative — so the panel generates
+without seeing the sky, and breaking a fitted panel drops the lens back out. Its recipe
+stays absent exactly as in the jar (it has none).
+Not yet ported: the pane-to-lens interaction, the
 dimensional binding card and the GUIs."""
 authors = ["owmii", "Technici4n", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins,

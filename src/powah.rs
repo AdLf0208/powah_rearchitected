@@ -17,33 +17,33 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use mod_api::HostBlockStates;
 use mod_api::{
-    self, AnalogOutputEvent, AttachmentCodec, AttachmentError, AttachmentType, BlockDropsEvent,
-    BlockEntityPart, BlockEntityTickEvent, BlockEntityTickReply, BlockEntityTicksEvent,
-    BlockEntityTypeKey, BlockFace, BlockPart, BlockSide, BlockUpdateFlags, Command,
-    CommandArgumentValue, Component, ComponentId, Compound, Direction, ENERGY, EnergyHandler, Flow,
-    Hand, HasAnalogOutputEvent, HearsProjectileImpactsEvent, Holder, Host, HostSide,
-    HostTransaction, Identifier, InteractionResult, ItemComponentHandler, ItemInteractMobEvent,
-    ItemKey, ItemPart, ItemPlace, ItemStack, LevelDimension, LevelHost, LevelKey, LevelRef,
-    ModContainer, ModEnergyBuffer, ModFluidTanks, NeighbourUpdate, OnBlockPlacedByEvent, PlayerRef,
-    ProjectileImpactEvent, Registrar, ServerHost, Tag, Transaction, UseItemEvent,
-    UseItemOnBlockEvent, move_energy,
+    self, AnalogOutputEvent, AttachmentCodec, AttachmentError, AttachmentType, BlockClick,
+    BlockDropsEvent, BlockEntityPart, BlockEntityTickEvent, BlockEntityTickReply,
+    BlockEntityTicksEvent, BlockEntityTypeKey, BlockFace, BlockPart, BlockSide, BlockUpdateFlags,
+    Command, CommandArgumentValue, Component, ComponentId, Compound, Direction, ENERGY,
+    EnergyHandler, Flow, Hand, HasAnalogOutputEvent, HearsProjectileImpactsEvent, Holder, Host,
+    HostSide, HostTransaction, Identifier, InteractionResult, ItemComponentHandler, ItemDrop,
+    ItemInteractMobEvent, ItemKey, ItemPart, ItemPlace, ItemStack, LevelDimension, LevelHost,
+    LevelKey, LevelRef, ModContainer, ModEnergyBuffer, ModFluidTanks, NeighbourUpdate,
+    OnBlockPlacedByEvent, PlayerRef, ProjectileImpactEvent, Registrar, ServerHost, Tag,
+    Transaction, UseItemEvent, UseItemOnBlockEvent, move_energy,
 };
 
 use crate::runtime::{
     BATTERY_TIER_COUNT, BatteryTier, CABLE_TIER_COUNT, CELL_TIER_COUNT, CableTier, CellTier,
     Channel, CreativeCellTier, DISCHARGER_TIER_COUNT, DischargerTier, ENDER_TIER_COUNT, EnderTier,
     EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier, HOPPER_TIER_COUNT, HopperTier,
-    LinkAction, MAGMATOR_TANK_CAPACITY_MB, MAGMATOR_TIER_COUNT, MAX_CHANNELS, Magmator,
-    MagmatorTier, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS, REACTOR_TANK_CAPACITY_MB,
-    REACTOR_TIER_COUNT, ROD_TIER_COUNT, Reactor, ReactorInputs, ReactorTier, RedstoneMode, RodTier,
-    SOLAR_TIER_COUNT, ScopedLinks, Sky, SolarTier, StoredClick, THERMO_TANK_CAPACITY_MB,
-    THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchMode,
-    battery_tier, cable_tier, cell_tier, charged_snowball_hit, check_redstone, clamp_energy,
-    comparator_strength, creative_after_give, creative_cell_tier, default_sides, discharger_tier,
-    ender_cell_tier, ender_gate_tier, furnator_tier, lightning_point, link_in_range, magmator_tier,
-    network_moves, push_amount, reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant,
-    reactor_tier, rod_tier, rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier,
-    wrench_next_face,
+    LensInstall, LinkAction, MAGMATOR_TANK_CAPACITY_MB, MAGMATOR_TIER_COUNT, MAX_CHANNELS,
+    Magmator, MagmatorTier, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS,
+    REACTOR_TANK_CAPACITY_MB, REACTOR_TIER_COUNT, ROD_TIER_COUNT, Reactor, ReactorInputs,
+    ReactorTier, RedstoneMode, RodTier, SOLAR_TIER_COUNT, ScopedLinks, Sky, SolarTier, StoredClick,
+    THERMO_TANK_CAPACITY_MB, THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier,
+    TransferType, WrenchMode, battery_tier, cable_tier, cell_tier, charged_snowball_hit,
+    check_redstone, clamp_energy, comparator_strength, creative_after_give, creative_cell_tier,
+    default_sides, discharger_tier, ender_cell_tier, ender_gate_tier, furnator_tier, lens_install,
+    lightning_point, link_in_range, magmator_tier, network_moves, push_amount,
+    reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant, reactor_tier, rod_tier,
+    rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier, wrench_next_face,
 };
 
 /// The energizing orb block and its item.
@@ -81,6 +81,12 @@ pub(crate) const WRENCH: &str = "powah:wrench";
 /// `ChargedSnowballItem`, stacks to 16). The engine throws its registered
 /// entity type when it is used; the impact answer is [`on_projectile_impact`].
 pub(crate) const CHARGED_SNOWBALL: &str = "powah:charged_snowball";
+/// The Lens of Ender: a plain 64-stack item (slice 32, upstream's
+/// `LensOfEnderItem`) that a right click fits into a solar panel's saved
+/// `has_lens_of_ender` flag, spending one unless the player is creative. It
+/// has no recipe in the jar (it is got from an enderman with a photoelectric
+/// pane — not ported this slice, see `notes.md`).
+pub(crate) const LENS_OF_ENDER: &str = "powah:lens_of_ender";
 
 /// The block entity type paths, in this mod's namespace.
 pub(crate) const FURNATOR_TYPE: &str = "furnator_starter";
@@ -697,6 +703,11 @@ const KEY_OWNER: &str = "owner";
 /// `redstone_mode`, an int ordinal) — the sync compound's key, so a broken machine's item
 /// carries its buffer but never its mode, as upstream's `writeStorable` leaves it out too.
 const KEY_REDSTONE_MODE: &str = "redstone_mode";
+/// Whether a solar panel has a Lens of Ender fitted (`SolarTile.HAS_LENS_OF_ENDER`,
+/// upstream's sync-compound key; this port saves it as an int 0/1 like `running`).
+/// It is not in a broken panel's item payload: the lens drops out as its own item
+/// instead (`SolarTile.onRemoved`), so the flag never rides the block item.
+const KEY_HAS_LENS_OF_ENDER: &str = "has_lens_of_ender";
 /// The six per-face transfer types (`SideConfig.write`'s `side_transfer_type`, an int
 /// array of `Transfer` ordinals, in `Direction.get3DDataValue()` order) — the sync
 /// compound's key, as upstream's is, so a broken machine's item carries its buffer
@@ -2342,6 +2353,11 @@ fn int(saved: &Tag, key: &str) -> i32 {
     }
 }
 
+/// Whether the saved compound says a Lens of Ender is fitted to this solar panel.
+fn has_lens_of_ender(saved: &Tag) -> bool {
+    int(saved, KEY_HAS_LENS_OF_ENDER) != 0
+}
+
 /// The bookmark this mod writes for "no recipe". Empty rather than absent because
 /// a [`Compound`]'s keys are Java strings this module cannot name, so a removal
 /// would need one.
@@ -2707,7 +2723,7 @@ pub(crate) fn status_line(
         Kind::Hopper(tier) => hopper_line(pos, energy, tier, None, redstone, time),
         // A solar panel's readout names the sky it reads, which only [`info_line`] can ask the
         // level; this arm is the type's exhaustiveness.
-        Kind::Solar(tier) => solar_line(pos, energy, tier, None, charge, redstone, time),
+        Kind::Solar(tier) => solar_line(pos, energy, tier, None, charge, redstone, false, time),
         // An ender block's readout names the channel and the face a gate reaches, which only
         // [`info_line`] can read; this arm is the type's exhaustiveness.
         Kind::EnderCell(_) | Kind::EnderGate(_) => ender_line(
@@ -2967,6 +2983,10 @@ pub(crate) fn hopper_line(
 /// A solar panel's readout: its buffer, the sky it reads, its tier's generation and the transfer it
 /// gives a side. `sky` is the level's answer — [`None`] only in [`status_line`]'s exhaustiveness
 /// arm, which has no level to ask.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a format builder with one parameter per field the line prints, as ender_line"
+)]
 pub(crate) fn solar_line(
     pos: [i32; 3],
     energy: i32,
@@ -2974,8 +2994,11 @@ pub(crate) fn solar_line(
     sky: Option<Sky>,
     charge: &[ChargeReadout<'_>],
     redstone: &str,
+    lens: bool,
     time: i64,
 ) -> String {
+    // A fitted lens is named only when fitted, so every earlier line stays byte-identical.
+    let lens = if lens { ", lens fitted" } else { "" };
     let [x, y, z] = pos;
     let (sky, day) = match sky {
         Some(sky) => (
@@ -2986,7 +3009,7 @@ pub(crate) fn solar_line(
     };
     format!(
         "Solar Panel at {x},{y},{z}: {energy}/{} FE (comparator {}, sky {sky}, day {day}, \
-         generating {} FE/t, {} FE/t a side, charge {}{redstone}, t={time})",
+         generating {} FE/t, {} FE/t a side, charge {}{redstone}{lens}, t={time})",
         tier.capacity,
         comparator_strength(energy, tier.capacity),
         tier.generation,
@@ -3730,6 +3753,66 @@ pub(crate) fn on_projectile_impact(
     Flow::Continue
 }
 
+/// The Lens of Ender's install click (`LensOfEnderItem.onItemUseFirst`, slice 32):
+/// a held lens used on a solar panel with no lens fitted sets its saved
+/// `has_lens_of_ender` flag and spends one held lens unless the player is creative
+/// ([`lens_install`]); an already-fitted panel, any other block, a denied
+/// `mayUseItemAt` or a failed write leaves the click to vanilla and keeps the item.
+/// `true` means the lens was fitted (the caller cancels the click, upstream's
+/// `SUCCESS`). The held slot is resolved before the write, so a click that cannot
+/// be charged never fits a lens for free.
+fn on_lens_use(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    click: &BlockClick<'_>,
+    stack: &ItemStack,
+    block: &str,
+) -> bool {
+    if !matches!(Kind::of(block), Some(Kind::Solar(_))) {
+        return false;
+    }
+    let Some(entity) = host.block_entity(level, click.pos) else {
+        return false;
+    };
+    let Some(saved) = entity.data(&*host) else {
+        return false;
+    };
+    let Some(player) = host.player(click.player) else {
+        return false;
+    };
+    let creative = player.is_creative(&*host).unwrap_or(false);
+    let outcome = lens_install(has_lens_of_ender(&Tag::Compound(saved)), creative);
+    if outcome == LensInstall::AlreadyFitted {
+        return false;
+    }
+    // Resolve the held slot before writing, for the same reason the pearl resolves
+    // its spend after giving: a survival click that cannot name its hand must not
+    // fit the lens unconsumed. (A creative click spends nothing and needs no slot.)
+    let slot = if outcome == LensInstall::InstallSpending {
+        match hand_slot(&*host, player, click.hand) {
+            Some(slot) => Some(slot),
+            None => return false,
+        }
+    } else {
+        None
+    };
+    if !may_use_at(&*host, player, click.pos, click.hit.face, stack) {
+        return false;
+    }
+    let mut patch = Compound::new();
+    patch.insert(KEY_HAS_LENS_OF_ENDER.into(), Tag::Int(1));
+    if entity.merge_data(host, patch).is_err() {
+        return false;
+    }
+    if let Some(slot) = slot {
+        let rest = stack.clone().shrink(1);
+        if player.set_inventory_slot(host, slot, rest).is_err() {
+            return true;
+        }
+    }
+    true
+}
+
 /// The held wrench's right-click action, dispatched by its mode (set with
 /// `/powah wrench mode <mode>`, since the hook carries no shift-key state):
 /// CONFIG advances the clicked face's transfer type by [`wrench_next_face`] (slice 19,
@@ -3791,6 +3874,21 @@ pub(crate) fn on_wrench_use(host: HostSide, event: &mut UseItemOnBlockEvent<'_>)
             }
             return Flow::Continue;
         }
+    }
+    // Slice 32: a held Lens of Ender fits into a solar panel's saved flag
+    // (`LensOfEnderItem.onItemUseFirst`). Any other target keeps vanilla's use.
+    if stack.item().id(&*host) == LENS_OF_ENDER {
+        let Some(level) = level_now(host) else {
+            return Flow::Continue;
+        };
+        let Some(block) = block_at(&*host, level, click.pos) else {
+            return Flow::Continue;
+        };
+        return if on_lens_use(host, level, click, stack, &block) {
+            Flow::Cancel
+        } else {
+            Flow::Continue
+        };
     }
     if stack.item().id(&*host) != WRENCH {
         return Flow::Continue;
@@ -4084,6 +4182,7 @@ pub(crate) fn info_line(host: &mut dyn ServerHost, pos: [i32; 3]) -> Option<Stri
                 Some(sky_at(&*host, level, pos)),
                 &charge,
                 &redstone,
+                has_lens_of_ender(&saved),
                 time,
             ));
         }
@@ -5405,9 +5504,11 @@ fn solar_tick(
             energy,
             tier,
             sky_at(&*host, level, event.pos),
-            // Upstream's Lens of Ender stands in for the sky; the item and the panel's upgrade
-            // slot are not ported (see `notes.md`), so no panel this port places has one.
-            false,
+            // Upstream's Lens of Ender stands in for the sky (slice 32): the fitted
+            // flag is the panel's saved `has_lens_of_ender`, read here every tick
+            // (upstream refreshes its sky cache only while no lens is fitted, which
+            // is unobservable once the lens makes the sky read moot).
+            has_lens_of_ender(&saved),
         ),
         _ => 0,
     };
@@ -5854,6 +5955,26 @@ pub(crate) fn on_block_drops(level: &dyn LevelHost, event: &mut BlockDropsEvent<
     };
     let saved_tag = Tag::Compound(saved);
     let energy = int(&saved_tag, KEY_ENERGY);
+    // Slice 32: a fitted Lens of Ender drops back out as its own item when the
+    // panel breaks (`SolarTile.onRemoved`'s popResource), pushed ahead of the
+    // payload patch below: a panel that held no FE carries no payload
+    // (`carried_energy` is `None` at zero), but its lens still comes back.
+    if matches!(Kind::of(block), Some(Kind::Solar(_)))
+        && has_lens_of_ender(&saved_tag)
+        && let Some(lens_item) = item_of(LENS_OF_ENDER)
+    {
+        let position = [
+            f64::from(event.pos.x) + 0.5,
+            f64::from(event.pos.y) + 0.5,
+            f64::from(event.pos.z) + 0.5,
+        ];
+        event.drops.push(ItemDrop::new(
+            ItemStack::of(lens_item),
+            position,
+            [0.0, 0.0, 0.0],
+            10,
+        ));
+    }
     // A magmator (and a thermo generator) keeps its tank beside its buffer
     // (`keepFluid()`): the payload carries the `fluids` list in the game's own shape.
     let patch = if matches!(
@@ -8437,7 +8558,16 @@ mod tests {
             darken: 0,
         };
         assert_eq!(
-            solar_line([16, 100, 20], 20, starter, Some(day), &[None], "", 1234),
+            solar_line(
+                [16, 100, 20],
+                20,
+                starter,
+                Some(day),
+                &[None],
+                "",
+                false,
+                1234
+            ),
             "Solar Panel at 16,100,20: 20/20000 FE (comparator 0, sky open, day true, generating \
              20 FE/t, 80 FE/t a side, charge empty, t=1234)"
         );
@@ -8452,6 +8582,7 @@ mod tests {
                 }),
                 &[None],
                 "",
+                false,
                 1300
             ),
             "Solar Panel at 16,100,20: 10000/20000 FE (comparator 7, sky covered, day true, \
@@ -8465,6 +8596,7 @@ mod tests {
                 Some(crate::runtime::Sky { darken: 11, ..day }),
                 &[None],
                 "",
+                false,
                 1400
             )
             .contains("sky open, day false, generating 20 FE/t"),
@@ -8479,6 +8611,7 @@ mod tests {
                 Some(day),
                 &[Some(("powah:energy_cell_nitro", 5_000, 2_000_000_000))],
                 "",
+                false,
                 1500
             )
             .contains(
@@ -8499,12 +8632,68 @@ mod tests {
                 "",
                 7
             ),
-            solar_line([16, 100, 20], 0, starter, None, &[None], "", 7)
+            solar_line([16, 100, 20], 0, starter, None, &[None], "", false, 7)
         );
         assert!(
-            solar_line([16, 100, 20], 0, starter, None, &[None], "", 7)
+            solar_line([16, 100, 20], 0, starter, None, &[None], "", false, 7)
                 .contains("sky unknown, day unknown"),
             "the arm without a level says so instead of guessing"
+        );
+    }
+
+    #[test]
+    fn the_solar_readout_names_a_fitted_lens() {
+        let starter = crate::runtime::solar_tier(0).expect("the starter tier");
+        let covered = crate::runtime::Sky {
+            can_see_sky: false,
+            has_skylight: true,
+            darken: 0,
+        };
+        assert_eq!(
+            solar_line(
+                [16, 100, 20],
+                5_000,
+                starter,
+                Some(covered),
+                &[None],
+                "",
+                true,
+                2000
+            ),
+            "Solar Panel at 16,100,20: 5000/20000 FE (comparator 3, sky covered, day true, \
+             generating 20 FE/t, 80 FE/t a side, charge empty, lens fitted, t=2000)",
+            "a fitted lens is named in the readout even under a roof"
+        );
+        assert!(
+            !solar_line(
+                [16, 100, 20],
+                5_000,
+                starter,
+                Some(covered),
+                &[None],
+                "",
+                false,
+                2000
+            )
+            .contains("lens"),
+            "an unfitted panel's line is byte-identical to the pre-lens format"
+        );
+    }
+
+    #[test]
+    fn a_saved_lens_flag_reads_its_key() {
+        let mut fitted = Compound::new();
+        fitted.insert(KEY_HAS_LENS_OF_ENDER.into(), Tag::Int(1));
+        assert!(has_lens_of_ender(&Tag::Compound(fitted)), "1 means fitted");
+        let mut unfitted = Compound::new();
+        unfitted.insert(KEY_HAS_LENS_OF_ENDER.into(), Tag::Int(0));
+        assert!(
+            !has_lens_of_ender(&Tag::Compound(unfitted)),
+            "0 means no lens fitted"
+        );
+        assert!(
+            !has_lens_of_ender(&Tag::Compound(Compound::new())),
+            "an absent flag means no lens fitted"
         );
     }
 
@@ -8756,6 +8945,7 @@ mod tests {
                     }),
                     &[None],
                     "",
+                    false,
                     1,
                 ),
                 Kind::Transmitter(tier) => {

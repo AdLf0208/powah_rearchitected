@@ -698,3 +698,44 @@ byte-for-byte from the raw carry; authored declarations on the slice-28
 metal row, pickaxe membership and creative-tab entries. Slice 5 had
 already carried `blazing_crystal_block` the same way, so the crystal
 compression family is now complete.
+
+## Slice 32 — the Lens of Ender, read 2026-12-12
+
+Jar `Powah-6.2.10.jar` (sha256 `0e604a73…`), tag `v6.2.10` (`a5a8f25`).
+
+- Registration (`item/Itms.java:46-47`): `LENS_OF_ENDER` is a plain
+  `new Item.Properties()` item (64-stack default, no `stacksTo`). The jar
+  carries its `item/generated` model and texture; the lang entry was
+  already in this package. **No recipe names the lens** (0 recipe files;
+  the JEI/guide entries say it comes from a photoelectric pane used on an
+  enderman or endermite).
+- Acquisition (`item/PhotoelectricPaneItem.java:16-31`): with config
+  `general.lens_of_ender` (default true), a pane used on a target whose
+  class is exactly `EnderMan` or `Endermite` shrinks one pane unless
+  creative, gives one lens, plays the enderman-death sound and removes
+  the target `KILLED` — server-side. This slice gates that surface
+  expressible (`ItemPart::item_interact_mob`, the aerial-pearl precedent)
+  but does not port it.
+- Install (`item/LensOfEnderItem.java:21-36`): `onItemUseFirst`, server
+  side; a clicked `SolarTile` without a lens gets
+  `setHasLensOfEnder(true)`, the held stack shrinks one unless creative,
+  and the result is `SUCCESS`. An already-fitted panel or any other
+  block falls through and consumes nothing.
+- Flag (`block/solar/SolarTile.java:22,24,36-46,96-103`): the sync
+  compound key `has_lens_of_ender`, a boolean defaulting false. Slot 0
+  stays the charge slot (`inv.add(1)`, `:28`); there is no lens slot or
+  GUI (correcting slice 10's coverage row).
+- Generation (`SolarTile.java:55-66`): while no lens is fitted the sky
+  rechecks every 40 ticks; production needs `(canSeeSky ||
+  hasLensOfEnder) && hasSkyLight && getSkyDarken() < 4`, room-capped.
+- Removal (`SolarTile.java:72-80`): on block change, a fitted panel pops
+  one lens item at its own position.
+
+Carried in slice 32 (`tools/carry_slice32.py`): the model, 26.3 item
+definition and texture byte-for-byte, an authored plain-item declaration
+on the photoelectric-pane row, and the creative-tab entry; the saved
+`has_lens_of_ender` flag (int 0/1, the port's convention) read by the
+solar tick and the readout; the install click on `use_item_on_block`
+(spending one unless creative, `may_use_item_at`-gated); and the lens
+drop on `block_drops` (deviation: break-drops route only, where upstream
+pops on any removal).

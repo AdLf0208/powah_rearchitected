@@ -404,6 +404,12 @@ impl Hooks for Mod {
         // The wrench is a plain item: the global `use_item_on_block` hook reads the
         // held stack and the clicked face, so it needs no Part, buffer or block key.
         registrar.item_key(powah::WRENCH);
+        // The Lens of Ender (slice 32): a plain item with no Part; its key is
+        // remembered so `block_drops` can drop it back out of a broken panel.
+        powah::remember_item(
+            powah::LENS_OF_ENDER,
+            registrar.item_key(powah::LENS_OF_ENDER),
+        );
         // The charged snowball (slice 30): a plain throwable item. Its thrown
         // entity type is a content declaration (`horizon/entity_type/`); the
         // engine throws it on use, and the two hooks below answer its hit.
@@ -426,7 +432,9 @@ impl Hooks for Mod {
 
     /// The magmator's bucket (slice 22) rides the same hook first: a lava bucket
     /// fills its tank and an empty bucket drains it, upstream's
-    /// `MagmatorBlock.useItemOn`. Then the wrench's right-click action. CONFIG cycles the clicked face's transfer type
+    /// `MagmatorBlock.useItemOn`. Then the Lens of Ender's install click (slice 32):
+    /// a held lens on a solar panel fits its saved `has_lens_of_ender` flag and
+    /// spends one unless creative. Then the wrench's right-click action. CONFIG cycles the clicked face's transfer type
     /// (slice 19), ROTATE steps the machine's own `facing` state (slice 20) and LINK is the
     /// two-click rod↔orb link (slice 21). The mode is chosen with the operator-only
     /// `/powah wrench mode <mode>` command, since the hook carries no shift-key state. Only

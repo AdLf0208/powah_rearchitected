@@ -7062,4 +7062,174 @@ The `blocked(c:ingots/uranium)` energizing row is re-checked only if a
 uranium ingot item appears at a future pin. The GUIs stay outside this
 order.
 
+## Slice 32 — the Lens of Ender (0.2.32, pin `11cd443`)
+
+The behaviour change that makes **0.2.32**: `powah:lens_of_ender` carried
+as a plain item, fitted into a solar panel's saved `has_lens_of_ender`
+flag on use, so the panel generates without seeing the sky, and dropped
+back out as its own item when the fitted panel breaks. Every part gated
+green — no `blocked(<symbol>)` part for the lens. Version **0.2.32**
+(next patch from 0.2.31); this slice does not publish.
+
+**Finish-only respawn.** The previous agent died on a provider policy
+error after the ladder and the launcher build, before any in-game leg or
+this record. This respawn adopted its verified artifacts (re-checked
+byte-identical: `powah.hmod` sha256 `d672f389…`, both slice-32 builds
+`cmp`-identical), re-verified the jar gate itself from
+`Powah-6.2.10.jar` (sha256 `0e604a73…`) and the upstream clone at tag
+`v6.2.10`, and ran the missing legs. No product source changed in this
+respawn; the harness fixes below are in `tools/e2e-lensofender.sh` only.
+
+**Gate first** (`evidence/powah/lensofender-slice32/gate.log`, re-verified
+by this respawn). `BUILD_LOCAL` was unset: compile steps forwarded to
+the remote runner (the clippy/check logs compile under `/home/deepseek`),
+the forwarded e2e was tried first and failed on the remote (relative
+script path, exit 127, kept as `e2e-lensofender-forwarded-attempt.log`),
+so the legs ran local via `build-slot.sh run --step e2e` with the
+launcher env, the slices 25–31 form. Scoped-local only for `fits`, the
+local `verify-sdk-package.py`, and the local launcher build, as before.
+
+| Piece | Jar verdict |
+|---|---|
+| registration | `item/Itms.java:46-47`: plain `Item.Properties()` (64-stack) — authored declaration on the photoelectric-pane row (`{"template": "minecraft:stick"}`), jar model/texture/26.3 item definition carried byte-for-byte |
+| recipe | none in the jar (0 recipe files name the lens; a scan of every jar JSON finds only lang and model refs) — nothing to carry, and no craft is claimed |
+| acquisition (pane on enderman/endermite) | `item/PhotoelectricPaneItem.java:16-31` (config `general.lens_of_ender` default true) — **gated expressible** (`ItemPart::item_interact_mob`, the aerial-pearl precedent at `src/powah.rs` PearlPart), **not ported this slice**: the brief's three parts are install/generation/removal; recorded in coverage and named in `## Next slice` |
+| install click | `item/LensOfEnderItem.java:21-36`: server-side, a `SolarTile` without the lens -> set the flag, shrink one unless creative, `SUCCESS`; already fitted -> fall through, nothing consumed. Pin: `use_item_on_block` (`BlockClick{stack, hand, player, hit}`) — the wrench/bucket dispatch; the BE write via `merge_data`; the spend via `hand_slot` + `set_inventory_slot` + `is_creative`; `may_use_item_at` authz (slice 26) |
+| generation without sky | `block/solar/SolarTile.java:55-66`: `(canSeeSky \|\| hasLensOfEnder) && hasSkyLight && getSkyDarken() < 4`, room-capped; the lens also skips the 40-tick sky recheck. `runtime::solar_production` already stated the rule (slice 10); the glue now reads the saved flag instead of passing `false` |
+| saved flag | `SolarTile.java:22,24,36-46,96-103`: key `has_lens_of_ender` in the sync compound. Port convention: saved Int 0/1 under upstream's own key name; read by the tick, the readout (`lens fitted`, byte-identical when unfitted) and `block_drops` |
+| removal drop | `SolarTile.java:72-80`: block changed and lens fitted -> pop one lens. Pin: `block_drops` pushing `ItemDrop` (the slice-7 keepEnergy route). **Deviation:** break-drops route only (upstream pops on any removal: explosion, `/setblock air`, …); the reactor's `blocked(block_removal_write_hook)` concerned writing other blocks at removal, which this part does not need |
+
+Slice 10's coverage row called the lens "a GUI upgrade" in "the panel's
+lens slot" — the jar shows no slot and no GUI (`SolarTile.java:28,106-108`:
+slot 0 stays the charge slot); corrected here.
+
+**TDD red then green.** Census red: `tools/carry_slice32.py --check`
+exit 1, 5 paths absent (`slice32-census-red.log`). Rust red: the three
+new tests failed against `todo!()` stubs — 157 passed, 3 failed
+(`test-red.log`). Green: the generator writes 4 files and updates 1
+list; `--check` exit 0. Suite **160 passed** (was 157).
+`runtime::lens_install` is the pure install rule (test:
+`a_lens_installs_once_and_spends_one_unless_creative`).
+
+**Harness defects found and fixed in game (this port's harness, not the
+product; red logs kept as `e2e-lensofender-red1.log` / `red2.log` and
+`probe-lens-aim*.log`).** (1) The "open" control panel's column was
+cleared only to y110, so terrain above it still read `sky covered`; the
+slice-10 method clears the column to y250. (2) A face-aimed
+`ctl interact … north` refuses the panel outright ("no face of block
+[44, 100, 62] is visible from here"): its shape is a 1/16 slab
+(`SolarBlock`'s box(0,0,0,16,1,16)). Aiming the crosshair at the slab's
+north-face point (`ctl look-at 44.5 100.03 62`, pitch 24.4) and then
+`ctl interact` without a face reaches it (probe F: `inventory_change`
+lens −1, readout gains `lens fitted`); the break clicks use the same
+point aim.
+
+### Ladder (0.2.32, pin `11cd443`)
+
+Compile steps forwarded to the remote runner (`BUILD_LOCAL` unset);
+scoped-local only for `fits`, the local campaign-root
+`verify-sdk-package.py`, and the local launcher build, as slices 25–31.
+E2E legs ran local via `build-slot.sh run --step e2e` with the launcher
+env (the forwarded `build-slot.sh e2e` attempt is kept in
+`e2e-lensofender-forwarded-attempt.log`). Logs in
+`ports/_shared/evidence/powah/lensofender-slice32/` (copies of the main,
+selftest, control and regression legs in `ports/_shared/evidence/powah-e2e/`).
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **160 passed, 0 failed** (`TEST_EXIT:0`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` |
+| `cargo fmt --check` | `FMT_EXIT:0` |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **812,329 B**, sha256 `d672f389ad8fb72e56698539b4f568e90d9832c24932a3e3b1e63a28d1d5ad69`, 1,288 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.32 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (scoped local) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0 |
+| `check_261_dialect.py powah.hmod`; `carry_slice32.py --check`; slices 22–25, 28, 29, 30, 31 `--check` | exit 0 (384 recipe/loot files) |
+| launcher build (local) | `native-11cd443-17928eaa5b5f`, exit 0 |
+
+### In game (launcher game `native-11cd443-17928eaa5b5f`, delivered 0.2.32 bytes)
+
+| Leg | Result |
+|---|---|
+| lens-of-ender main | **`PASS` + `EXIT:0`** (`e2e-lensofender-0.2.32.log`): roofed starter panel at noon held exactly 5000 FE (`sky covered, day true`, no `lens fitted`) while the unroofed panel in the same rig rose **+180 FE over dt=9** at exactly 20 FE/t; a lens used on the roofed panel (survival, 2 held -> **1 left** parsed, `inventory_change` lens −1) read `sky covered, day true … lens fitted` and generated **+100 FE over dt=5** at exactly 20 FE/t with no sky; a second use spent nothing (1 left); survival iron-pickaxe break dropped the panel x1 **and the lens x1** (parsed drops), and the unfitted open panel dropped its panel x1 and **no lens** |
+| `SELFTEST=lens-of-ender` | `FAIL: SELFTEST flipped: the lensed roofed panel generated 120 FE over 6 ticks, as it should` + `EXIT:1` |
+| control (unmodded game) | setblock probe parsed `Unknown block type 'powah:solar_panel_starter'` + `EXIT:1` (`e2e-lensofender-control-0.2.32.log`) |
+| crystal-blocks main (regression) | **`PASS` + `EXIT:0`** |
+| charged-snowball main (regression) | **`PASS` + `EXIT:0`** |
+| dry-ice main (regression) | **`PASS` + `EXIT:0`** |
+| uraninite main incl. block (regression) | **`PASS` + `EXIT:0`** |
+| reactor main incl. carbon/redstone (regression) | **`PASS` + `EXIT:0`** |
+| thermo main (regression) | **`PASS` + `EXIT:0`** |
+| magmator main (regression) | **`PASS` + `EXIT:0`** |
+| link main (regression) | **`PASS` + `EXIT:0`** |
+
+No rendered/screenshot claim is made (headless `--offscreen` launcher
+game with ctl transcripts; no PNG was taken).
+
+**Upstream defects fixed: none. Product defects found: none.** (The
+break-drops-only lens return is the stated deviation above; the missing
+pane acquisition is a scope boundary, below.)
+
+### Coverage (parity rule)
+
+| Family (from the jar) | Status |
+|---|---|
+| `powah:lens_of_ender` item (plain, 64-stack) | **tested** — given x2, held counts parsed before/after the install click; the fit spend reads `inventory_change` lens −1 |
+| install click on a solar panel (spend one unless creative; already-fitted spends nothing) | **tested** — survival: 2 -> 1 on fit, second use 1 -> 1; creative-kept branch is `runtime::lens_install` unit-tested (`InstallKept`) |
+| `has_lens_of_ender` saved flag (key, 0/1) | **tested** — readout `lens fitted` present only when fitted, byte-identical line when unfitted (unit test); flag read by the tick every tick |
+| generation without sky (`(canSeeSky \|\| hasLens) && daylight`, room-capped) | **tested** — roofed panel held 5000 FE unfitted, then +100 FE over dt=5 fitted at exactly 20 FE/t, against the same rig's open control (+180 over dt=9) |
+| sky recheck skipped while fitted | carried by construction (the flag makes the sky read moot); not separately observable in the readout |
+| removal drop (lens pops out when the panel is removed) | **tested on the break route** — survival iron-pickaxe break parsed drops panel x1 + lens x1; unfitted panel drops no lens. Deviation: other removal routes (explosion, `/setblock air`) do not pop the lens at this pin |
+| recipe | none exists in the jar — nothing carried, no craft claimed |
+| acquisition: photoelectric pane on enderman/endermite -> lens | **not ported** — gated expressible (`ItemPart::item_interact_mob`, PearlPart precedent), deferred to the next slice below |
+| model / 26.3 item definition / texture; lang entry | carried byte-for-byte / already in this package; validated by `check`/dialect (no rendered claim) |
+| creative-tab entry | carried (upstream's one Powah tab); not asserted in game (no ctl reads a tab) — `check` validates the tab file |
+
+### Changelog 0.2.32 (for the publish record)
+
+Version 0.2.32 carries, on top of published 0.2.27 and the unpublished
+0.2.28-0.2.31: the Lens of Ender — powah:lens_of_ender as a plain item
+with its model, texture and 26.3 item definition, fitted into a solar
+panel's saved has_lens_of_ender flag on use (spending one held lens
+unless creative; a second use spends nothing), so the panel generates
+without seeing the sky while still requiring daylight, and breaking a
+fitted panel drops the lens back out beside the panel item. It has no
+recipe, exactly as in the jar; getting one from an enderman with a
+photoelectric pane is not ported yet. Proven in game at noon:
+a roofed starter panel held its 5000 FE unfitted while an unroofed panel
+in the same rig rose at exactly 20 FE/t; fitting the lens made the
+roofed panel generate at exactly 20 FE/t under a covered sky; breaking
+it dropped the panel and the lens x1 each, and an unfitted panel
+dropped no lens. Recut at pin
+11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.32** (this slice's behaviour change). Not published by
+this slice.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-review
+
+## Next slice
+
+**Family:** the lens's survival source — `PhotoelectricPaneItem`
+turning an enderman (or endermite) into one `powah:lens_of_ender`
+(gap line: this slice's coverage row "acquisition … not ported — gated
+expressible, deferred"). Jar facts: `item/PhotoelectricPaneItem.java:16-31`
+— with config `general.lens_of_ender` (default true,
+`PowahConfig.java:54`), a pane used on a target whose class is exactly
+`EnderMan`/`Endermite` shrinks one pane unless creative, gives one lens,
+plays the enderman-death sound and removes the target `KILLED`,
+server-side. **Why it fits:** the `machines` tier, and the pin surface is
+already proven in this port — the aerial pearl's `ItemPart::item_interact_mob`
+(zombie/husk/zombie-villager -> pearl, `give_stack`, `entity.remove(Killed)`,
+spend-unless-creative) is the same shape with different kind strings;
+gate the parts first (the mob-interact surface reporting the kind and the
+held pane, the give/kill route, the config flag) and any absent part is
+`blocked(<symbol>)` for that part only. **In-game assertion:** summon an
+enderman, use a photoelectric pane on it in survival (pane count falls by
+one parsed, lens count rises by one parsed, the enderman is gone); a cow
+keeps its pane and its life; `SELFTEST=pane-lens` inverts the lens gain
+to `EXIT:1`. The dimensional binding card (`binding_card_dim`, not
+carried — the transmitter's same-level restriction at `src/powah.rs`)
+and the GUIs stay outside this order.
+
 

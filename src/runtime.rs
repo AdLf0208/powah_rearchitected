@@ -1001,6 +1001,33 @@ pub fn solar_production(energy: i32, tier: SolarTier, sky: Sky, lens_of_ender: b
     (tier.capacity - energy).max(0).min(tier.generation)
 }
 
+/// What using a Lens of Ender on a solar panel does (`LensOfEnderItem.onItemUseFirst`):
+/// a panel with no lens fitted gains one — spending the held lens unless the player is
+/// creative — and a panel that already has one is left alone (upstream falls through
+/// and nothing is consumed).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LensInstall {
+    /// Fit the lens and spend the held one (a non-creative player).
+    InstallSpending,
+    /// Fit the lens and keep the held one (a creative player).
+    InstallKept,
+    /// The panel already has a lens: install nothing, consume nothing.
+    AlreadyFitted,
+}
+
+/// The install rule for a lens used on a solar panel that the click reached.
+#[must_use]
+pub fn lens_install(has_lens: bool, creative: bool) -> LensInstall {
+    if has_lens {
+        return LensInstall::AlreadyFitted;
+    }
+    if creative {
+        LensInstall::InstallKept
+    } else {
+        LensInstall::InstallSpending
+    }
+}
+
 /// The channels one owner's ender network has at most (`EnderNetwork.MAX_CHANNELS`): a channel
 /// index is 0 ..= 11, and a tier's own count (below) is what its GUI offers.
 pub const MAX_CHANNELS: i32 = 12;
@@ -4013,6 +4040,30 @@ mod tests {
             solar_production(0, nitro, day, false),
             2_000,
             "the nitro panel makes its 2,000 FE a tick"
+        );
+    }
+
+    #[test]
+    fn a_lens_installs_once_and_spends_one_unless_creative() {
+        assert_eq!(
+            lens_install(false, false),
+            LensInstall::InstallSpending,
+            "a survival player's lens is spent fitting it (stack.shrink(1))"
+        );
+        assert_eq!(
+            lens_install(false, true),
+            LensInstall::InstallKept,
+            "a creative player's lens is kept (upstream's isCreative check)"
+        );
+        assert_eq!(
+            lens_install(true, false),
+            LensInstall::AlreadyFitted,
+            "a panel that already has the lens consumes nothing more"
+        );
+        assert_eq!(
+            lens_install(true, true),
+            LensInstall::AlreadyFitted,
+            "already fitted is already fitted in creative too"
         );
     }
 
