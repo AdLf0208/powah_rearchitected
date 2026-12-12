@@ -6914,3 +6914,152 @@ inverts one block's placement/readback to `EXIT:1`. Also audit
 `blocked(c:ingots/uranium)` unless a member exists. The Lens of
 Ender (a GUI upgrade slot) stays outside this order.
 
+## Slice 31 — the four crystal storage blocks (0.2.31, pin `11cd443`)
+
+The behaviour change that makes **0.2.31**: the four remaining crystal
+storage blocks carried on the slice-28 shape, completing the compression
+family slice 5 started with `blazing_crystal_block`. Version **0.2.31**
+(next patch from 0.2.30); this slice does not publish.
+
+**Gate first** (`evidence/powah/crystalblocks-slice31/gate.log`). Jar
+`Powah-6.2.10.jar`, sha256 `0e604a7356111c1dd44a00ea42fc1aa960d9faeb978261349df1138fcee4d0b4`;
+upstream tag `v6.2.10` (`a5a8f25`). Per-part verdicts: all four blocks
+expressible, none `blocked(<symbol>)`; the one audited energizing recipe
+is `blocked(c:ingots/uranium)` (below).
+
+| Piece | Jar verdict |
+|---|---|
+| registration | `block/Blcks.java:58-62`: all four `new Block(Properties.metal(2.0f, 20.0f))`; `lib/block/Properties.java:36-42`: METAL colour/sound, `requiresCorrectToolForDrops` — the slice-28 row, authored identically (`minecraft:stone` template, 2.0/20.0, `minecraft:iron_block` sounds, `requires_tool`, `item: true`) |
+| blockstate / models / item definition / texture | present per block: one-variant blockstate, `cube_all` block model, item model, the raw carry's 26.3 `items/` definition, texture (nitro's also animated `.png.mcmeta`) — carried byte-for-byte |
+| loot | each drops itself x1 under `survives_explosion`, already 26.3 shape — carried byte-for-byte |
+| recipe 9 to 1 | each **shapeless**, nine of its material (`powah:steel_energized`, `powah:crystal_niotic`, `powah:crystal_spirited`, `powah:crystal_nitro`) to one block (`RecipeProvider.java:1356-1417`) — carried byte-for-byte; the ingredient items are slice 5's, already in this package |
+| recipe 1 to 9 | each **shapeless**, one block to nine of its material (`RecipeProvider.java:1274-1288`, `:1419-1422`) — carried byte-for-byte |
+| advancements | both per block present — carried byte-for-byte |
+| tags | `minecraft:mineable/pickaxe` names all four (`TagsProvider.java:73-75` puts every Powah block there) — appended once each. `needs_iron_tool` untouched (the jar's tag is `#c:ores/uraninite` only). No `c:storage_blocks/<tier>` tag exists for the crystal blocks in the jar (only `uraninite`, `TagsProvider.java:56-57`), so none is carried. The four join the creative tab (the slice-5 `blazing_crystal_block` precedent; upstream's tab loop accepts every MAIN-tab block item, `CreativeTabs.java:58-65`) |
+| lang | `block.powah.<id>` for all four already in this package's `en_us.json`, unchanged |
+| `energizing/uraninite_from_uranium` | **blocked(c:ingots/uranium)** — audited, not carried. The jar recipe is one `#c:ingots/uranium` -> 1 `powah:uraninite` at 30,000 FE, load-gated on the tag being non-empty (`RecipeProvider.java:1935-1937`, `ITags.java:61`). At 26.3 the tag has no members: the prepared bundle's `data/` holds only the `minecraft` namespace (no `c:`), a grep for `ingots/uranium` and for `uranium` over the whole prepared bundle finds nothing (exit 1), and this package registers no uranium ingot (`grep -rn uranium ports/powah/data ports/powah/src` finds nothing — `powah:uraninite` is a different word). An energizing row whose only ingredient resolves to no item cannot be written faithfully, so no row is added and no craft is claimed for it. It becomes carryable the day some port registers a uranium ingot in that tag. |
+
+**TDD red then green.** Census red: `tools/carry_slice31.py --check` exit
+1, 47 paths absent (`slice31-census-red.log`). Green: the generator writes
+45 files (41 carried, 4 authored declarations) and updates 2 lists;
+`--check` exit 0, slices 22-25, 28, 29 and 30 still match. No Rust changed
+(plain data carry, slices 2/24/28 shape): the unit count stays **157**.
+`craft_check.py` gains the eight cases (9-to-1 and 1-to-9 per block).
+
+### Ladder (0.2.31, pin `11cd443`)
+
+Compile steps forwarded to the remote runner; scoped-local only for `fits`
+(BUILD_LOCAL, full build hash, pin tool), the local campaign-root
+`verify-sdk-package.py`, and the local launcher build, as slices 25-30.
+E2E legs ran local via `build-slot.sh run --step e2e` with the launcher
+env. Logs in `ports/_shared/evidence/powah/crystalblocks-slice31/`
+(copies of the main, selftest, control and regression legs in
+`ports/_shared/evidence/powah-e2e/`).
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **157 passed, 0 failed** (`TEST_EXIT:0`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` |
+| `cargo fmt --check` | `FMT_EXIT:0` |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **808,445 B**, sha256 `92cc2d7f6a473d326ea515018895c602472eebf9996551fc33d02b704f35d6ba`, 1,284 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.31 (native-mod, format native-1/11cd443.../e59da90..., for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443...` (scoped local) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0, 157 tests |
+| `check_261_dialect.py powah.hmod`; `carry_slice31.py --check`; slices 22-25, 28, 29, 30 `--check` | exit 0 (384 recipe/loot files; every `requires_tool` block has a mineable tag) |
+| launcher build (local) | `native-11cd443-2790d3442975`, exit 0 |
+
+### In game (launcher game `native-11cd443-2790d3442975`, delivered 0.2.31 bytes)
+
+| Leg | Result |
+|---|---|
+| crystal-blocks main | **`PASS` + `EXIT:0`** (`e2e-crystalblocks-0.2.31.log`): per block — nine of its material crafted 1 block in a real table (result slot parsed x1, nine consumed, inventory re-read 1 block / 0 material); hand-placed at 44,100,62 and read back by `ctl block` as its own id; `#minecraft:mineable/pickaxe` Test passed; survival + iron pickaxe broke it with parsed drops itself x1; 1 block crafted back to **9** of its material parsed, 0 blocks left. All four blocks in sequence |
+| `SELFTEST=crystal-blocks` | `FAIL: SELFTEST flipped: powah:energized_steel_block read back as 'powah:energized_steel_block' at 44,100,62, as it should (want not powah:energized_steel_block)` + `EXIT:1` |
+| control (unmodded game) | setblock probe parsed `Unknown block type 'powah:energized_steel_block'` + `EXIT:1` (`e2e-crystalblocks-control-0.2.31.log`) |
+| charged-snowball main (regression) | **`PASS` + `EXIT:0`** |
+| dry-ice main (regression) | **`PASS` + `EXIT:0`** |
+| uraninite main incl. block (regression) | **`PASS` + `EXIT:0`** |
+| reactor main incl. carbon/redstone (regression) | **`PASS` + `EXIT:0`** |
+| thermo main (regression) | **`PASS` + `EXIT:0`** |
+| magmator main (regression) | **`PASS` + `EXIT:0`** (`e2e-magmator-0.2.31.log`) |
+| link main (regression) | **`PASS` + `EXIT:0`** (`e2e-link-0.2.31.log`) |
+
+No rendered/screenshot claim is made (headless `--offscreen` launcher game
+with ctl transcripts; no PNG was taken).
+
+**Upstream defects fixed: none. Product defects found: none.** (The
+`blocked(c:ingots/uranium)` row above is the jar's own tag-empty condition
+meeting a world with no uranium item: correctly absent, not a defect.)
+
+### Coverage (parity rule)
+
+| Family (from the jar) | Status |
+|---|---|
+| `powah:energized_steel_block` declaration (metal 2.0/20.0) | **tested** — crafted, hand-placed, read back by id in game |
+| `powah:niotic_crystal_block` declaration (metal 2.0/20.0) | **tested** — crafted, hand-placed, read back by id in game |
+| `powah:spirited_crystal_block` declaration (metal 2.0/20.0) | **tested** — crafted, hand-placed, read back by id in game |
+| `powah:nitro_crystal_block` declaration (metal 2.0/20.0) | **tested** — crafted, hand-placed, read back by id in game |
+| loot (each drops itself) | **tested** — survival iron-pickaxe break per block, parsed drops x1 |
+| recipes 9 material to 1 block (shapeless, x4) | **tested** — real table per block, output x1 parsed, nine consumed exact |
+| recipes 1 block to 9 material (shapeless, x4) | **tested** — real table per block, output x9 parsed, block consumed |
+| recipe advancements (x8) | carried byte-for-byte; validated by `check`/dialect (not asserted in game) |
+| `minecraft:mineable/pickaxe` membership (x4) | **tested in game** (`execute if block` Test passed per block; the mining legs are the pickaxe proof) |
+| creative-tab entries (x4) | carried (upstream tab loop); not asserted in game (no ctl reads a tab) — `check` validates the tab file |
+| lang entries (x4) | already present before this slice; unchanged |
+| `energizing/uraninite_from_uranium` (one `c:ingots/uranium` -> 1 uraninite @ 30,000 FE) | **blocked(c:ingots/uranium)** — the tag has no members at 26.3 (grep evidence in `gate.log`); no row written, no craft claimed |
+
+This discharges slice 30's next-slice proposal: the four blocks shipped
+and proven, and the uranium-ingot row audited to its recorded block.
+
+### Changelog 0.2.31 (for the publish record)
+
+Version 0.2.31 carries, on top of published 0.2.27 and the unpublished
+0.2.28-0.2.30: the four remaining crystal storage blocks —
+powah:energized_steel_block, powah:niotic_crystal_block,
+powah:spirited_crystal_block and powah:nitro_crystal_block — each on the
+jar's metal row (hardness 2.0, resistance 20.0, mineable with a pickaxe,
+dropping itself), with its blockstate, models, textures, loot table and
+both shapeless recipes (nine of its material craft one block, one block
+crafts back to nine), completing the crystal compression family beside
+blazing_crystal_block and uraninite_block. Proven in game per block: the
+9-to-1 craft in a real table (output x1, nine consumed), hand placement
+with id readback, survival iron-pickaxe mining for itself x1, and the
+1-to-9 craft back. The energizing recipe from a uranium ingot is not
+carried: its c:ingots/uranium tag has no member at 26.3, so it stays
+blocked(c:ingots/uranium) until a uranium ingot exists. Recut at pin
+11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.31** (this slice's behaviour change). Not published by
+this slice.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the **Lens of Ender** — `powah:lens_of_ender` (gap lines:
+every slice since 28 kept it "outside this order"; slice 30's next-slice
+named it last). Jar facts verified this session: `item/Itms.java:46-47`
+registers it as a plain item; `item/LensOfEnderItem.java:22-36` installs
+it into a solar panel on use (server-side, shrinks one unless creative,
+`SUCCESS`) and `block/solar/SolarTile.java:55-66` then generates whenever
+`canSeeSky || hasLensOfEnder` (the lens also skips the sky recheck and
+drops back out as an item when the panel is removed, `:76-79`); the jar
+carries its texture and model and the lang entry is already in this
+package, but neither the item nor the solar `has_lens_of_ender` flag is
+carried. **Why it fits:** the tier is `machines` and the behaviour is one
+saved boolean on an existing block entity plus an item carry — the
+slice-16/20 shapes (saved ordinals/flags, `use_item_on_block` hook
+already proven by the wrench). Gate the parts first: the item carry, the
+install interaction (needs the pin's use-on-block surface reporting the
+held lens), the generation-without-sky rule, and drop-on-removal (needs a
+block-removal write route — the reactor's recorded
+`blocked(block_removal_write_hook)` may bite here too); any absent part
+is `blocked(<symbol>)` for that part only. **In-game assertion:** give a
+lens, use it on a solar panel under a roof at noon (`/powah info` shows
+generation with no sky, buffer rising by the tier's rate), break the
+panel and read the lens back as a drop if the removal route gates green;
+`SELFTEST=lens-of-ender` inverts the under-roof generation to `EXIT:1`.
+The `blocked(c:ingots/uranium)` energizing row is re-checked only if a
+uranium ingot item appears at a future pin. The GUIs stay outside this
+order.
+
+

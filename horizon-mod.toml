@@ -5,7 +5,7 @@
 # until the maintainer approves publishing (ARCHITECTURE.md §8).
 id = "powah"
 name = "Powah"
-version = "0.2.30"
+version = "0.2.31"
 description = """A port of Powah! (Rearchitected) for Horizon, slice 1: the starter tier of the energy
 chain. The Furnator burns a furnace fuel into carbon and makes 20 FE/t into a 20,000 FE buffer
 (one coal is 48,000 FE); the Energy Cell is a 1,000,000 FE capacitor that takes and gives 1,000
@@ -145,6 +145,13 @@ one block crafts back to nine uraninite — so the reactor fuel chain gains its
 Slice 30 adds the charged snowball: a throwable item (stacks to 16) the orb
 energizes from one snowball at 500,000 FE, whose thrown projectile summons
 lightning where it lands and damages a blaze it strikes for 3.
+Slice 31 completes the crystal storage blocks: `powah:energized_steel_block`,
+`powah:niotic_crystal_block`, `powah:spirited_crystal_block` and
+`powah:nitro_crystal_block` on the jar's metal row (hardness 2.0, resistance
+20.0, mineable with a pickaxe and dropping themselves), each with its two
+shapeless recipes — nine of its material craft one block and one block crafts
+back to nine. The energizing recipe from a uranium ingot stays
+blocked(c:ingots/uranium): that tag has no member at 26.3.
 Not yet ported: the Lens of Ender, the
 dimensional binding card and the GUIs."""
 authors = ["owmii", "Technici4n", "AdLf0208"]

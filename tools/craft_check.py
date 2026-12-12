@@ -669,6 +669,33 @@ CASES = [
     shapeless("1 uraninite block -> 9 uraninite",
               [("powah:uraninite_block", 100)],
               "powah:uraninite", 9),
+    # --- slice 31: the four crystal storage blocks, both jar recipes each ----
+    # All shapeless in the jar (`RecipeProvider.java:1356-1422`): nine cells of
+    # the material craft one block, one block crafts back to nine cells.
+    shapeless("9 energized steel cells -> 1 energized steel block",
+              [("powah:steel_energized", slot) for slot in range(100, 109)],
+              "powah:energized_steel_block", 1),
+    shapeless("1 energized steel block -> 9 energized steel",
+              [("powah:energized_steel_block", 100)],
+              "powah:steel_energized", 9),
+    shapeless("9 niotic crystals -> 1 niotic crystal block",
+              [("powah:crystal_niotic", slot) for slot in range(100, 109)],
+              "powah:niotic_crystal_block", 1),
+    shapeless("1 niotic crystal block -> 9 niotic crystals",
+              [("powah:niotic_crystal_block", 100)],
+              "powah:crystal_niotic", 9),
+    shapeless("9 spirited crystals -> 1 spirited crystal block",
+              [("powah:crystal_spirited", slot) for slot in range(100, 109)],
+              "powah:spirited_crystal_block", 1),
+    shapeless("1 spirited crystal block -> 9 spirited crystals",
+              [("powah:spirited_crystal_block", 100)],
+              "powah:crystal_spirited", 9),
+    shapeless("9 nitro crystals -> 1 nitro crystal block",
+              [("powah:crystal_nitro", slot) for slot in range(100, 109)],
+              "powah:nitro_crystal_block", 1),
+    shapeless("1 nitro crystal block -> 9 nitro crystals",
+              [("powah:nitro_crystal_block", 100)],
+              "powah:crystal_nitro", 9),
 ]
 
 

@@ -102,6 +102,10 @@
     "powah:reactor_spirited",
     "powah:reactor_nitro",
     "powah:uraninite_block",
-    "powah:dry_ice"
+    "powah:dry_ice",
+    "powah:energized_steel_block",
+    "powah:niotic_crystal_block",
+    "powah:spirited_crystal_block",
+    "powah:nitro_crystal_block"
   ]
 }

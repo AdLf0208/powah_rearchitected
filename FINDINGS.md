@@ -661,3 +661,40 @@ strike real lightning at the impact block's bottom centre on every
 hit). Noted for later slices: `energizing/uraninite_from_uranium.json`
 (one `c:ingots/uranium` -> 1 uraninite at 30,000 FE, present only when
 that tag is non-empty) has no 26.3 member to resolve to.
+
+## Slice 31 — the crystal storage blocks, read 2026-12-12
+
+Jar `Powah-6.2.10.jar` (sha256 `0e604a73…`), tag `v6.2.10` (`a5a8f25`).
+
+- Registration (`block/Blcks.java:58-62`): `energized_steel_block`,
+  `blazing_crystal_block`, `niotic_crystal_block`,
+  `spirited_crystal_block` and `nitro_crystal_block` are all plain
+  `new Block(Properties.metal(2.0f, 20.0f))`; `uraninite_block` at :63
+  is the same row. `lib/block/Properties.java:36-42` (`metal`): METAL
+  map colour, METAL sound, strength (hardness, resistance),
+  `requiresCorrectToolForDrops`.
+- Recipes (`data/RecipeProvider.java:1356-1422`): each block is
+  **shapeless** — nine of its material item (`steel_energized`,
+  `crystal_blazing`, `crystal_niotic`, `crystal_spirited`,
+  `crystal_nitro`) craft one block, and one block crafts back to nine.
+- Data per block: one-variant blockstate, `cube_all` block model,
+  item model, texture (nitro's animated), a drop-itself loot table
+  under `survives_explosion`, and both recipe advancements.
+- Tags (`data/TagsProvider.java:56-57,73-80`): every Powah block joins
+  `minecraft:mineable/pickaxe`; `needs_iron_tool` is `#c:ores/uraninite`
+  (the six ore blocks) only; `c:storage_blocks/*` names only
+  `uraninite_block` — the crystal blocks carry no storage tag.
+- `energizing/uraninite_from_uranium.json`
+  (`data/RecipeProvider.java:1935-1937`, `data/ITags.java:61`): one
+  `#c:ingots/uranium` -> 1 uraninite at 30,000 FE, gated on the tag
+  being non-empty. At 26.3 that tag has no members (no `c:` namespace
+  and no uranium item in the prepared bundle, none registered by this
+  package), so the row is `blocked(c:ingots/uranium)`.
+
+Carried in slice 31 (`tools/carry_slice31.py`): the four blocks'
+blockstates/models/item definitions/textures (nitro's mcmeta included),
+loot tables, both shapeless recipes and advancements per block,
+byte-for-byte from the raw carry; authored declarations on the slice-28
+metal row, pickaxe membership and creative-tab entries. Slice 5 had
+already carried `blazing_crystal_block` the same way, so the crystal
+compression family is now complete.
