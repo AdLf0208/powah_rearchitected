@@ -6599,3 +6599,152 @@ falls by exactly that); `SELFTEST=dry-ice` inverts the natural count and
 ends `EXIT:1`. The Lens of Ender (a GUI upgrade slot) stays outside this
 order.
 
+## Slice 29 — the dry-ice worldgen pair (0.2.29, pin `11cd443`)
+
+The behaviour change that makes **0.2.29**: `powah:dry_ice` carried with
+its worldgen pair, biome modifier, tags and the energizing recipe. Slice
+28's next-slice proposal said "one ice block" energizes into dry ice; the
+jar wins — the recipe (`RecipeProvider.java:1910`, its jar file below)
+takes **two** `c:ices/blue` slots. Version **0.2.29** (next patch from
+0.2.28); this slice does not publish.
+
+**Gate first** (`evidence/powah/dryice-slice29/gate.log`). Jar
+`Powah-6.2.10.jar`, sha256 `0e604a7356111c1dd44a00ea42fc1aa960d9faeb978261349df1138fcee4d0b4`;
+upstream tag `v6.2.10`. Per-part verdicts, all expressible, none
+`blocked(<symbol>)`:
+
+| Piece | Jar verdict |
+|---|---|
+| registration | `block/Blcks.java:76`: `Properties.rock(2.0f, 8.0f)`; `lib/block/Properties.java:11-17`: STONE colour/sound, `requiresCorrectToolForDrops` |
+| blockstate / models / item definition / texture | present; the raw carry's 26.3 `items/dry_ice.json` included — carried byte-for-byte |
+| loot | drops itself x1 under `survives_explosion`, already 26.3 shape — carried byte-for-byte |
+| configured feature | `world/gen/Features.java:54`: `minecraft:ore` size 17, discard 0.0, stone and deepslate `tag_match` targets both writing `powah:dry_ice` — **authored** in the pin's 26.3 `worldgen/feature/` shape (slice 24's route; the 1.21.1 folder is not loaded) |
+| placed feature | `Features.java:65`: 9 veins, height uniform above_bottom 0..absolute 64, `biome` — carried byte-for-byte |
+| biome modifier | `neoforge:add_features` onto `#powah:has_dry_ice`, `underground_ores` (`Features.java:107-108`) — carried byte-for-byte; the pin resolves own-namespace biome tags |
+| `has_dry_ice` biome tag | jar: `[#c:icy, #forge:is_cold/overworld]`, both `required: false` — neither tag exists in the prepared 26.3 bundle, so **authored expanded**: the eight vanilla biomes at freezing temperature those tags name (frozen ocean/peaks/river, ice spikes, snowy beach/plains/slopes/taiga) |
+| `c:ices/dry` tags | block and item, single value — carried byte-for-byte |
+| `mineable/pickaxe` | the jar's list names the block; appended once. `needs_iron_tool` untouched (the jar does not name dry ice there) |
+| energizing | `RecipeProvider.java:1910`: **two** `c:ices/blue` slots -> 1 dry ice at 10,000 FE. Runtime row 12 (glue is generic over the table); `c:ices/blue` resolves to `minecraft:blue_ice` alone. No data-side recipe file (this package's energizing recipes live in the runtime table) |
+| lang | `block.powah.dry_ice`: "Dry Ice" — already present, unchanged |
+
+**TDD red then green.** Census red: `tools/carry_slice29.py --check` exit
+1, 14 paths absent (`slice29-census-red.log`). Runtime red: the extended
+`every_energizing_recipe_is_the_jars_own_row` failed on the missing row
+(155 passed, 1 failed, `runtime-red.log`). Green: the generator writes 13
+files and updates 1 list; `--check` exit 0, slices 22–25 and 28 still
+match; the runtime row makes the suite **156 passed**.
+
+**Harness defect found and fixed in game (this port's harness, not the
+product).** The first slice-29 run (`e2e-dryice-hunt-red.log`, kept,
+`EXIT:1`) hunted icy biomes on a tp grid over x/z -1024..1024 step 256 and
+found none: at seed 20261211 frozen peaks sits 212 blocks away
+(`/locate biome` probe, `probe-biome.log`) but no grid point landed in an
+icy quart cell. Fix: hunt by `/locate biome` per icy biome, tp to the hit,
+verify with `/execute if biome` (frozen peaks' located point itself failed
+verification at its surface y and correctly fell through to frozen river).
+No assertion was weakened — the natural leg still demands a parsed count
+>= 1 plus a `find-block`/`ctl block` readback of a natural block.
+
+### Ladder (0.2.29, pin `11cd443`)
+
+Compile steps forwarded to the remote runner; scoped-local only for `fits`
+(full build hash, pin tool), the local campaign-root
+`verify-sdk-package.py`, and the local launcher build, as slices 25–28.
+E2E legs ran local via `build-slot.sh run --step e2e` with the launcher env.
+Logs in `ports/_shared/evidence/powah/dryice-slice29/` (copies in
+`ports/_shared/evidence/powah-e2e/`).
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **156 passed, 0 failed** (`TEST_EXIT:0`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` |
+| `cargo fmt --check` | `FMT_EXIT:0` |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **781,086 B**, sha256 `fd89e1fec4d905d86065cd8e11834348f4a96cd8a55eec46cf5f2c82716f43b7`, 1,233 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.29 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (scoped local) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0 |
+| `check_261_dialect.py powah.hmod`; `carry_slice29.py --check`; slices 22–25, 28 `--check` | exit 0 (364 recipe/loot files; every `requires_tool` block has a mineable tag) |
+| launcher build (local) | `native-11cd443-d5946a43385b`, exit 0 |
+
+### In game (launcher game `native-11cd443-d5946a43385b`, delivered 0.2.29 bytes)
+
+| Leg | Result |
+|---|---|
+| dry-ice main | **`PASS` + `EXIT:0`** (`e2e-dryice-0.2.29.log`): `/locate biome` hunt verified `minecraft:frozen_river` (frozen peaks failed verification and fell through); natural scan over 5x5 chunks at 1664,928 read **772** dry ice by server fill count (y -64..64), `find-block` first natural block at 1672,10,936 read back `powah:dry_ice` by `ctl block`; `/place feature powah:dry_ice` in a stone cube wrote **41** (parsed), in air **0**; block read back by id, `#c:ices/dry` and `#minecraft:mineable/pickaxe` Test passed; survival + iron pickaxe mined it for itself x1 (parsed drops); the orb matched `0/10000 FE (recipe powah:dry_ice x1, inputs 2` on two blue ice, produced 1 dry ice, and the nitro rod fell 200000 -> **190000** (exactly 10,000 FE) |
+| `SELFTEST=dry-ice` | `FAIL: SELFTEST flipped: natural generation wrote 772 dry ice into the icy scan volume, as it should` + `EXIT:1` |
+| control (unmodded game) | setblock probe parsed `Unknown block type 'powah:dry_ice'` + `EXIT:1` (`e2e-dryice-control-0.2.29.log`) |
+| uraninite main (incl. slice-28 block) | **`PASS` + `EXIT:0`** (`e2e-uraninite-0.2.29.log`) |
+| reactor main (incl. slice-27 carbon/redstone) | **`PASS` + `EXIT:0`** |
+| thermo main (regression) | **`PASS` + `EXIT:0`** |
+| magmator main (regression) | **`PASS` + `EXIT:0`** |
+| link main (regression) | **`PASS` + `EXIT:0`** |
+
+No rendered/screenshot claim is made (headless `--offscreen` launcher game
+with ctl transcripts; no PNG was taken).
+
+**Upstream defects fixed: none. Product defects found: none.** (The
+`has_dry_ice` expansion above is a pin-surface translation of the jar's
+two required-false tags, recorded in `tools/carry_slice29.py`.)
+
+### Coverage (parity rule)
+
+| Family (from the jar) | Status |
+|---|---|
+| `powah:dry_ice` declaration (rock 2.0/8.0) | **tested** — placed by id, read back; survival mine requires the pickaxe |
+| loot (drops itself) | **tested** — survival iron-pickaxe break, parsed drops x1 |
+| configured feature (ore size 17, both hosts) | **tested** — `/place feature` in stone wrote 41 (parsed), in air 0; natural veins read in game |
+| placed feature (9 veins, y -64..64) | **tested** — fresh-seed natural count 772 over 5x5 icy chunks |
+| biome modifier + `has_dry_ice` tag | **tested** — dry ice generated only in the verified icy biome; the tag is the authored expansion (seven land biomes + frozen ocean) |
+| natural generation (same-seed control) | **tested** — unmodded game refuses the id (parsed); modded game counts 772 |
+| `c:ices/dry` (block) | **tested in game** (`execute if block` Test passed); the item tag is carried byte-for-byte |
+| `minecraft:mineable/pickaxe` membership | **tested in game** (tag Test passed; the mining leg is the pickaxe proof) |
+| energizing (two blue ice -> 1 dry ice, 10,000 FE) | **tested** — orb readout parsed, output x1 parsed, rod fell exactly 10,000; one blue ice and blue+regular ice refused by the unit test |
+| solid-coolant map row (712/-32) | carried since slice 13 (reactor coolant); unchanged by this slice |
+| lang entry | already present before this slice; unchanged |
+
+This discharges the slice-24/25/27 coverage rows (`notes.md:5867`,
+`:6310`) that kept dry-ice worldgen queued as "not ported".
+
+### Changelog 0.2.29 (for the publish record)
+
+Version 0.2.29 carries, on top of published 0.2.27 and the unpublished
+0.2.28: the dry-ice worldgen pair — powah:dry_ice with its authored 26.3
+configured feature (ore size 17 in stone and deepslate), the carried
+placed feature (9 veins to y 64) and biome modifier onto the authored
+has_dry_ice icy-biome tag, its drop-itself loot, c:ices/dry tags and
+pickaxe membership, natural generation proven in a frozen river at seed
+20261211 (772 blocks over 25 chunks), and the energizing recipe (two blue
+ice to one dry ice at 10,000 FE) as runtime row 12. Recut at pin
+11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.29** (this slice's behaviour change). Not published by
+this slice.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the **charged snowball** — item plus its energizing recipe,
+with the throwable behaviour gated per part. Jar facts verified this
+session: `item/Itms.java:72-73` registers `powah:charged_snowball`
+(`ChargedSnowballItem`, stacks to 16); the jar carries its texture, item
+model and `recipe/energizing/charged_snowball.json` (one
+`minecraft:snowball` -> 1 charged snowball at 500,000 FE,
+`RecipeProvider.java:1908`); the lang entry is already in this package,
+but neither the item nor the energizing row is carried (the runtime table
+has no snowball row). Upstream behaviour (`item/ChargedSnowballItem.java:30-32`,
+`entity/ChargedSnowballEntity.java:34-48`): right-click throws a
+projectile (speed 1.5, gravity 1.0, consuming one in survival); on hit it
+damages the struck entity (3 if a blaze, else 0) and always summons a
+lightning bolt at the impact point. **Why it fits:** the item carry and
+the energizing row are the slice-29 shapes (data carry + runtime row);
+the projectile entity and the lightning summon are **gated first** at the
+pin (entity-type registration and entity-spawn surfaces) — any absent
+part is `blocked(<symbol>)`, keeping 0.2.29 legs green. **In-game
+assertion:** give one snowball, energize it in the orb to 1 charged
+snowball (rod falls exactly 500,000 FE); if the throwable gates green,
+throw it at a blaze/target block and assert the parsed lightning entity
+or impact damage, with `SELFTEST=charged-snowball` inverting the FE fall
+to `EXIT:1`. The Lens of Ender (a GUI upgrade slot) stays outside this
+order.
+

@@ -583,3 +583,41 @@ the orphan texture, byte-for-byte from the raw carry, plus the authored
 block declaration on the crystal row (template `minecraft:stone`,
 hardness 2.0, resistance 20.0, `minecraft:iron_block` sounds,
 `requires_tool`).
+
+## Slice 29 — dry ice, read 2026-12-12
+
+Jar `Powah-6.2.10.jar` (sha256 `0e604a73…`), tag `v6.2.10` (`a5a8f25`).
+
+- Registration (`block/Blcks.java:76`): `DRY_ICE = DR.register("dry_ice",
+  () -> new Block(Properties.rock(2.0f, 8.0f)))` — a plain `Block`;
+  `lib/block/Properties.java:11-17`: `rock` = STONE map colour, STONE
+  sound, `strength(hardness, resistance)`, `requiresCorrectToolForDrops`.
+- Data: blockstate (single variant), `cube_all` block model, item model
+  parented on the block model, loot dropping the block itself under
+  `minecraft:survives_explosion`.
+- Worldgen (`world/gen/Features.java:34,36,45,54,65,107-108`): configured
+  feature `minecraft:ore` size 17 with both targets (stone and deepslate
+  `tag_match`) writing `powah:dry_ice`; placed feature 9 veins, height
+  uniform above_bottom 0..absolute 64; biome modifier
+  `neoforge:add_features` onto `#powah:has_dry_ice` at
+  `underground_ores`. The jar's `has_dry_ice` tag is
+  `[#c:icy, #forge:is_cold/overworld]`, both `required: false`.
+- Tags: `c:ices/dry` (block and item) names the block; the jar's
+  `minecraft:mineable/pickaxe` list names it too; `needs_iron_tool` does
+  not.
+- Energizing (`data/RecipeProvider.java:1910`): **two** `c:ices/blue`
+  slots (not one ice block) at 10,000 FE to one dry ice. The reactor's
+  solid-coolant map row `(712, -32)` for dry ice was already carried
+  (`PowahDataMapProvider.java:44`).
+- Lang: `block.powah.dry_ice` = "Dry Ice", already in this package.
+
+Carried in slice 29 (`tools/carry_slice29.py`): blockstate/models/item
+definition/texture, loot, placed feature, biome modifier and the
+`ices/dry` tags byte-for-byte from the raw carry; authored on the
+slice-24 route — the block declaration (rock 2.0/8.0 on the
+`minecraft:stone` template), the configured feature in the 26.3
+`worldgen/feature/` shape, and the `has_dry_ice` biome tag expanded to
+the vanilla freezing-temperature biomes (neither `#c:icy` nor
+`#forge:is_cold/overworld` exists in the prepared 26.3 bundle); plus the
+twelfth runtime energizing row (two `minecraft:blue_ice` slots, the
+`c:ices/blue` resolution).

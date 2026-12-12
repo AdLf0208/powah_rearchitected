@@ -1450,14 +1450,15 @@ pub struct EnergizingRecipe {
 /// The energizing recipes this port carries, in the jar's own order: steel, the
 /// one blaze-powder and the one blaze-rod blazing crystal, niotic, spirited and
 /// the nitro crystal, then the ender core slice 11's recipes are built on, then
-/// slice 24's four uraninite rows (poor ore, ore, dense ore, raw uraninite).
+/// slice 24's four uraninite rows (poor ore, ore, dense ore, raw uraninite), then
+/// slice 29's dry-ice row.
 #[must_use]
 pub fn energizing() -> &'static [EnergizingRecipe] {
     /// The jar's `data/powah/recipe/energizing/*.json`. Each jar ingredient is a
     /// NeoForge `c:` tag (or an item); 26.3 has no `c:` tags, so the list is the
     /// vanilla member(s) the tag resolves to (see `notes.md`, slice 5). The
     /// `c:ores/uraninite_*` tags resolve to this port's own ore blocks.
-    static RECIPES: [EnergizingRecipe; 11] = [
+    static RECIPES: [EnergizingRecipe; 12] = [
         EnergizingRecipe {
             output: "powah:steel_energized",
             count: 2,
@@ -1554,6 +1555,14 @@ pub fn energizing() -> &'static [EnergizingRecipe] {
             count: 2,
             energy: 2_000,
             ingredients: &[&["powah:uraninite_raw"]],
+        },
+        EnergizingRecipe {
+            // `dry_ice.json` (RecipeProvider.java:1910): two `c:ices/blue`
+            // slots → one dry ice. `c:ices/blue` resolves to blue ice alone.
+            output: "powah:dry_ice",
+            count: 1,
+            energy: 10_000,
+            ingredients: &[&["minecraft:blue_ice"], &["minecraft:blue_ice"]],
         },
     ];
     &RECIPES
@@ -2936,10 +2945,12 @@ mod tests {
                 ("powah:uraninite", 5, 50_000),
                 ("powah:uraninite", 10, 100_000),
                 ("powah:uraninite", 2, 2_000),
+                ("powah:dry_ice", 1, 10_000),
             ],
             "the jar's five materials, its second blazing variant (one blaze rod), the core \
-             slice 11's ender recipes are built on, and slice 24's four uraninite rows \
-             (poor ore, ore, dense ore, raw: the jar's uraninite_from_* energizing files)"
+             slice 11's ender recipes are built on, slice 24's four uraninite rows \
+             (poor ore, ore, dense ore, raw: the jar's uraninite_from_* energizing files), \
+             and slice 29's dry-ice row (the jar's energizing/dry_ice file)"
         );
         let nitro = energizing()
             .iter()
@@ -2984,6 +2995,33 @@ mod tests {
             uraninite_row(2_000).ingredients,
             &[&["powah:uraninite_raw"][..]],
             "the raw row takes raw uraninite itself"
+        );
+        // Slice 29: the jar's energizing/dry_ice file feeds TWO c:ices/blue
+        // slots (RecipeProvider.java:1910), and c:ices/blue resolves to the
+        // one vanilla member, blue ice.
+        let dry_ice = energizing()
+            .iter()
+            .find(|recipe| recipe.output == "powah:dry_ice")
+            .expect("the dry ice energizing row");
+        assert_eq!(
+            dry_ice.ingredients,
+            &[&["minecraft:blue_ice"][..], &["minecraft:blue_ice"][..]],
+            "two blue ice slots make one dry ice"
+        );
+        assert_eq!(
+            energize(&["minecraft:blue_ice", "minecraft:blue_ice"]),
+            Some(dry_ice),
+            "two blue ice energize into dry ice"
+        );
+        assert_eq!(
+            energize(&["minecraft:blue_ice"]),
+            None,
+            "one blue ice is half the jar's recipe"
+        );
+        assert_eq!(
+            energize(&["minecraft:blue_ice", "minecraft:ice"]),
+            None,
+            "regular ice is not in c:ices/blue"
         );
     }
 
