@@ -739,3 +739,28 @@ solar tick and the readout; the install click on `use_item_on_block`
 (spending one unless creative, `may_use_item_at`-gated); and the lens
 drop on `block_drops` (deviation: break-drops route only, where upstream
 pops on any removal).
+
+## Slice 33 — the pane to lens acquisition, read 2026-12-13
+
+- Registration (`item/Itms.java:48-49`): `photoelectric_pane` is a plain
+  `PhotoelectricPaneItem(new Item.Properties())` — 64-stack, already
+  carried since slice 10 (`minecraft:stick` template declaration, jar
+  model/texture/26.3 definition byte-for-byte).
+- Recipe (jar `data/powah/recipe/crafting/photoelectric_pane.json`):
+  shaped `dld/lpl/dld` — dielectric paste / lapis lazuli /
+  `#c:glass_panes` — giving x1. Already carried with 26.3's
+  `minecraft:glass_pane` member for the tag.
+- Interaction (`item/PhotoelectricPaneItem.java:16-39`, the method at
+  22–38): exact-class target (`EnderMan`/`Endermite`) under config
+  `general.lens_of_ender` (default true, `PowahConfig.java:54`);
+  server-side: shrink the held pane unless creative, give one lens,
+  play `ENDERMAN_DEATH` (0.5F, 1.0F), remove `KILLED`, answer
+  `SUCCESS`; anything else falls through to `super`.
+
+Carried in slice 33: `PanePart` on the pane item (the slice-12
+`PearlPart` shape: kind-string target test, `give_stack`,
+`remove(Killed)`, spend-unless-creative) and the pure
+`runtime::pane_lens` rule. Deviations stated in notes.md: the config
+ships at its default-on value (a config file setting it false is not
+read, the port-wide convention) and the death sound is not played (no
+sound calls in this port).

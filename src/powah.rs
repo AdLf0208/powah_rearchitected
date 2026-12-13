@@ -34,14 +34,14 @@ use crate::runtime::{
     Channel, CreativeCellTier, DISCHARGER_TIER_COUNT, DischargerTier, ENDER_TIER_COUNT, EnderTier,
     EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier, HOPPER_TIER_COUNT, HopperTier,
     LensInstall, LinkAction, MAGMATOR_TANK_CAPACITY_MB, MAGMATOR_TIER_COUNT, MAX_CHANNELS,
-    Magmator, MagmatorTier, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS,
+    Magmator, MagmatorTier, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS, PaneLens,
     REACTOR_TANK_CAPACITY_MB, REACTOR_TIER_COUNT, ROD_TIER_COUNT, Reactor, ReactorInputs,
     ReactorTier, RedstoneMode, RodTier, SOLAR_TIER_COUNT, ScopedLinks, Sky, SolarTier, StoredClick,
     THERMO_TANK_CAPACITY_MB, THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier,
     TransferType, WrenchMode, battery_tier, cable_tier, cell_tier, charged_snowball_hit,
     check_redstone, clamp_energy, comparator_strength, creative_after_give, creative_cell_tier,
     default_sides, discharger_tier, ender_cell_tier, ender_gate_tier, furnator_tier, lens_install,
-    lightning_point, link_in_range, magmator_tier, network_moves, push_amount,
+    lightning_point, link_in_range, magmator_tier, network_moves, pane_lens, push_amount,
     reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant, reactor_tier, rod_tier,
     rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier, wrench_next_face,
 };
@@ -84,9 +84,14 @@ pub(crate) const CHARGED_SNOWBALL: &str = "powah:charged_snowball";
 /// The Lens of Ender: a plain 64-stack item (slice 32, upstream's
 /// `LensOfEnderItem`) that a right click fits into a solar panel's saved
 /// `has_lens_of_ender` flag, spending one unless the player is creative. It
-/// has no recipe in the jar (it is got from an enderman with a photoelectric
-/// pane — not ported this slice, see `notes.md`).
+/// has no recipe in the jar; it is got from an enderman or an endermite with a
+/// photoelectric pane (slice 33, [`PanePart`]).
 pub(crate) const LENS_OF_ENDER: &str = "powah:lens_of_ender";
+/// The photoelectric pane: a plain 64-stack item (upstream's
+/// `PhotoelectricPaneItem`) a solar panel is built from, and (slice 33) the
+/// lens's survival source — used on an enderman or endermite it gives one
+/// Lens of Ender and removes the target.
+pub(crate) const PHOTOELECTRIC_PANE: &str = "powah:photoelectric_pane";
 
 /// The block entity type paths, in this mod's namespace.
 pub(crate) const FURNATOR_TYPE: &str = "furnator_starter";
@@ -5755,6 +5760,54 @@ impl ItemPart for PearlPart {
         let _ = entity.remove(host, mod_api::RemovalReason::Killed);
         // `if (!player.isCreative()) stack.shrink(1)`: the pearl is spent.
         if !player.is_creative(&*host).unwrap_or(false) {
+            let slot = hand_slot(&*host, player, event.hand)?;
+            let count = event.stack.count().saturating_sub(1);
+            if count == 0 {
+                player.set_inventory_slot(host, slot, None).ok()?;
+            } else {
+                let mut rest = event.stack.clone();
+                rest.set_count(count).ok()?;
+                player.set_inventory_slot(host, slot, Some(rest)).ok()?;
+            }
+        }
+        Some(InteractionResult::Success)
+    }
+}
+
+/// The photoelectric pane: `PhotoelectricPaneItem.interactLivingEntity` — a pane used
+/// on an enderman or an endermite gives the player a Lens of Ender and kills it
+/// (slice 33), under upstream's `general.lens_of_ender` config (default true, carried
+/// at its default as every Powah config value is in this port).
+pub(crate) struct PanePart;
+
+#[mod_api::horizon_part]
+impl ItemPart for PanePart {
+    fn item_interact_mob(
+        &self,
+        host: HostSide,
+        event: &mut ItemInteractMobEvent<'_>,
+    ) -> Option<InteractionResult> {
+        let HostSide::Server(host) = host else {
+            return None;
+        };
+        // Upstream's test is class equality: an EnderMan or an Endermite (subclasses
+        // carry a different kind string and fall through, as upstream's `==` does).
+        let on_target = matches!(event.kind, "minecraft:enderman" | "minecraft:endermite");
+        let player = host.players().acting_player()?;
+        let creative = player.is_creative(&*host).unwrap_or(false);
+        if pane_lens(true, on_target, creative) == PaneLens::Refused {
+            return None;
+        }
+        let entity = u32::try_from(event.entity)
+            .ok()
+            .and_then(|id| host.entity(id))?;
+        let lens = mod_api::ItemStack::of(item_of(LENS_OF_ENDER)?);
+        player.give_stack(host, lens).ok()?;
+        // `target.remove(Entity.RemovalReason.KILLED)`: the death sound is not played
+        // (no sound calls in this port, as every earlier slice records).
+        let _ = entity.remove(host, mod_api::RemovalReason::Killed);
+        // `if (!player.isCreative()) stack.shrink(1)`: the pane is spent.
+        if !creative {
             let slot = hand_slot(&*host, player, event.hand)?;
             let count = event.stack.count().saturating_sub(1);
             if count == 0 {

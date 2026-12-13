@@ -1028,6 +1028,36 @@ pub fn lens_install(has_lens: bool, creative: bool) -> LensInstall {
     }
 }
 
+/// What using a photoelectric pane on a living entity does
+/// (`PhotoelectricPaneItem.interactLivingEntity`): with `general.lens_of_ender`
+/// enabled, a pane used on an enderman or an endermite gives the player one Lens
+/// of Ender and removes the target — spending the held pane unless the player is
+/// creative. Any other target, or the config off, falls through untouched.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PaneLens {
+    /// Give one lens and spend the held pane (a non-creative player).
+    GiveSpending,
+    /// Give one lens and keep the held pane (a creative player).
+    GiveKept,
+    /// Not a lens source: no lens, no spend, the target lives.
+    Refused,
+}
+
+/// The pane rule for a pane used on a living entity the interaction reached:
+/// `enabled` is upstream's `general.lens_of_ender` (default true, carried at its
+/// default by this port), `on_target` the exact EnderMan/Endermite class test.
+#[must_use]
+pub fn pane_lens(enabled: bool, on_target: bool, creative: bool) -> PaneLens {
+    if !enabled || !on_target {
+        return PaneLens::Refused;
+    }
+    if creative {
+        PaneLens::GiveKept
+    } else {
+        PaneLens::GiveSpending
+    }
+}
+
 /// The channels one owner's ender network has at most (`EnderNetwork.MAX_CHANNELS`): a channel
 /// index is 0 ..= 11, and a tier's own count (below) is what its GUI offers.
 pub const MAX_CHANNELS: i32 = 12;
@@ -4064,6 +4094,30 @@ mod tests {
             lens_install(true, true),
             LensInstall::AlreadyFitted,
             "already fitted is already fitted in creative too"
+        );
+    }
+
+    #[test]
+    fn a_pane_on_an_enderman_gives_one_lens_and_spends_it_unless_creative() {
+        assert_eq!(
+            pane_lens(true, true, false),
+            PaneLens::GiveSpending,
+            "a survival pane on an enderman gives a lens and is spent (stack.shrink(1))"
+        );
+        assert_eq!(
+            pane_lens(true, true, true),
+            PaneLens::GiveKept,
+            "a creative player's pane is kept (upstream's isCreative check)"
+        );
+        assert_eq!(
+            pane_lens(true, false, false),
+            PaneLens::Refused,
+            "a pane on any other mob (a cow) gives nothing and spends nothing"
+        );
+        assert_eq!(
+            pane_lens(false, true, false),
+            PaneLens::Refused,
+            "general.lens_of_ender off refuses even an enderman"
         );
     }
 

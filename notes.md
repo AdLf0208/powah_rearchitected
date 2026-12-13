@@ -7232,4 +7232,145 @@ to `EXIT:1`. The dimensional binding card (`binding_card_dim`, not
 carried — the transmitter's same-level restriction at `src/powah.rs`)
 and the GUIs stay outside this order.
 
+## Slice 33 — the photoelectric pane to lens (0.2.33, pin `11cd443`)
+
+The behaviour change that makes **0.2.33**: the lens's survival source.
+A photoelectric pane used on an enderman or an endermite gives one
+`powah:lens_of_ender`, spends the held pane unless the player is
+creative, and removes the target — upstream's
+`PhotoelectricPaneItem.interactLivingEntity` under config
+`general.lens_of_ender` (default true). Slice 32's coverage row
+(acquisition not ported, gated expressible) is closed by this slice.
+Version **0.2.33** (next patch from 0.2.32); this slice does not publish.
+
+**Gate first** (`evidence/powah/panelens-slice33/gate.log`). Every part
+green — no `blocked(<symbol>)` part:
+
+| Piece | Jar verdict |
+|---|---|
+| pane registration | `item/Itms.java:48-49`: plain `Item.Properties()` (64-stack) — already carried (slice 10): `horizon/item` declaration on the `minecraft:stick` row, jar model/texture/26.3 item definition byte-for-byte |
+| pane recipe | jar `data/powah/recipe/crafting/photoelectric_pane.json`: shaped `dld/lpl/dld` (dielectric paste, lapis, `#c:glass_panes`) x1 — already carried with 26.3's `minecraft:glass_pane` member, dialect/carry checks green; the lens itself has no recipe (slice 32) |
+| interact route | pin `hook:item_interact_mob` v2 / `ItemPart::item_interact_mob` — the slice-12 PearlPart precedent (`src/powah.rs`), proven in game on a zombie; same shape, different kind strings |
+| target rule | exact class `EnderMan`/`Endermite` (`PhotoelectricPaneItem.java:24`) — kind-string equality `minecraft:enderman` / `minecraft:endermite`; subclasses fall through, as upstream's `==` does |
+| give / kill / spend | `give_stack` of the remembered lens key, `entity.remove(Killed)`, spend via `hand_slot`/`set_inventory_slot` unless creative — the PearlPart route verbatim |
+| config `general.lens_of_ender` | `PowahConfig.java:54`, default **true** — carried at its default (the port-wide convention: every Powah config value ships at its upstream default, including the aerial pearl's `player_aerial_pearl` gate). Deviation stated: a user-edited config file setting it false is not read; the pure rule carries and unit-tests the disabled branch |
+| death sound | `ENDERMAN_DEATH` at 0.5/1.0 (`:31`) — no sound calls in this port (the PearlPart deviation, same family) |
+
+**TDD red then green.** Rust red: the new `runtime::pane_lens` test failed
+against a `todo!()` stub — 160 passed, 1 failed (`test-red.log`,
+`TEST_EXIT:101`). Green: the rule is implemented (`PaneLens::{GiveSpending,
+GiveKept, Refused}` over enabled/on-target/creative, mirroring
+`lens_install`); suite **161 passed** (was 160). The glue is `PanePart`,
+attached to the pane item key in `register`; server-side only, `None`
+fallthrough on any refusal.
+
+**Build coordination.** `BUILD_LOCAL` unset, forwarded first per step:
+unit/clippy/fmt/build/check compiled on the remote runner. The forwarded
+e2e attempt failed on the remote exactly as slices 25–32 record it
+(relative script path, `EXIT:127`, kept as
+`e2e-panelens-forwarded-attempt.log`), so the legs ran scoped-local via
+`build-slot.sh run --step e2e` with the launcher env, the slices 25–32
+form. Scoped-local only for `fits`, the local `verify-sdk-package.py`,
+and the local launcher build, as before.
+
+### Ladder (0.2.33, pin `11cd443`)
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **161 passed, 0 failed** (`TEST_EXIT:0`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` |
+| `cargo fmt --check` | `FMT_EXIT:0` |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **813,376 B**, sha256 `807ce269e2bd8684ae2875b53511e7dbdfb1cbf2908c0dee2c1a5f9261b39651`, 1,288 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.33 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (scoped local) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0 |
+| `check_261_dialect.py powah.hmod`; `carry_slice32/31/30/29/28/25/24/23/22 --check` | exit 0 (384 recipe/loot files) |
+| launcher build (local) | `native-11cd443-f519d1c5b469`, exit 0 |
+
+### In game (launcher game `native-11cd443-f519d1c5b469`, delivered 0.2.33 bytes)
+
+| Leg | Result |
+|---|---|
+| pane-lens main | **`PASS` + `EXIT:0`** (`e2e-panelens-0.2.33.log`): cow control kept panes 2, lenses 0, cow standing x1 by id; summoned enderman in survival: panes 2 -> **1**, lenses 0 -> **1** (parsed inventory), that enderman gone x0 by id; summoned endermite: panes 1 -> **0**, lenses 1 -> **2**, endermite gone x0 by id |
+| `SELFTEST=pane-lens` | `FAIL: SELFTEST flipped: the pane on the enderman gave 1 lens(es), as it should` + `EXIT:1` |
+| control (unmodded game) | setblock probe parsed `Unknown block type 'powah:solar_panel_starter'` + `EXIT:1` (`e2e-panelens-control-0.2.33.log`) |
+| lens-of-ender main (regression) | **`PASS` + `EXIT:0`** |
+| crystal-blocks main (regression) | **`PASS` + `EXIT:0`** |
+| charged-snowball main (regression) | **`PASS` + `EXIT:0`** |
+| dry-ice main (regression) | **`PASS` + `EXIT:0`** |
+| uraninite main incl. block (regression) | **`PASS` + `EXIT:0`** |
+| reactor main incl. carbon/redstone (regression) | **`PASS` + `EXIT:0`** |
+| thermo main (regression) | **`PASS` + `EXIT:0`** |
+| magmator main (regression) | **`PASS` + `EXIT:0`** |
+| link main (regression) | **`PASS` + `EXIT:0`** |
+
+No rendered/screenshot claim is made (headless `--offscreen` launcher
+game with ctl transcripts; no PNG was taken).
+
+**Upstream defects fixed: none. Product defects found: none.** (One
+harness typo was mine alone: the first regression lease named
+`changedsnowball` for `chargedsnowball`, exit 127, re-run as its own leg
+green; no product code was touched for it.)
+
+### Coverage (parity rule)
+
+| Family (from the jar) | Status |
+|---|---|
+| `powah:photoelectric_pane` item (plain, 64-stack) | **tested** — held counts parsed before/after each use; the recipe is the slice-10 carry, dialect/carry checks green |
+| pane on enderman -> lens (spend one unless creative, target removed) | **tested** — survival: panes 2 -> 1, lenses 0 -> 1 parsed, that enderman gone by id; creative-kept branch is `runtime::pane_lens` unit-tested (`GiveKept`) |
+| pane on endermite -> lens | **tested** — survival: panes 1 -> 0, lenses 1 -> 2 parsed, endermite gone by id |
+| pane on any other mob | **tested** — cow: panes stay 2, lenses stay 0, cow standing by id (the differential) |
+| config `general.lens_of_ender` off refuses | unit-tested (`pane_lens(false, true, false)` is `Refused`); not read from a config file in game — stated deviation (port-wide config-default convention) |
+| enderman-death sound | not ported — no sound calls in this port (PearlPart precedent) |
+| lens recipe | none exists in the jar — nothing carried, no craft claimed (slice 32) |
+| model / 26.3 item definition / texture; lang entry | carried byte-for-byte / already in this package; validated by `check`/dialect (no rendered claim) |
+
+### Changelog 0.2.33 (for the publish record)
+
+Version 0.2.33 carries, on top of 0.2.32: the Lens of Ender's survival
+source. A photoelectric pane used on an enderman or an endermite gives
+one Lens of Ender, spends the held pane unless the player is creative,
+and removes the target, under upstream's general.lens_of_ender config
+at its default-on value (a config file turning it off is not read, as
+with every Powah config value in this port); any other mob keeps its
+pane and its life. The lens still has no recipe, exactly as in the jar.
+Proven in game: a pane on a summoned cow kept the pane, the cow and
+gave no lens; in survival a pane on a summoned enderman spent one of
+two held panes, gave one lens and the enderman was gone; a pane on an
+endermite spent the last pane, gave a second lens and the endermite
+was gone. Recut at pin
+11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.33** (this slice's behaviour change). Not published by
+this slice.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the dimensional binding card — `powah:binding_card_dim`
+(gap lines: slice 12's coverage row "`binding_card_dim` and its
+EnderMan/Endermite upgrade — not ported"; `src/powah.rs` CardPart's
+same-level test comment). Jar facts (`item/BindingCardItem.java:52-72`,
+slice 12's findings): a bound card used on an EnderMan/Endermite becomes
+`binding_card_dim` (preserving the bound player) under config
+`general.dimensional_binding_card` (default true,
+`PowahConfig.java:51-52`); a dimensional card bound to a player lets a
+player transmitter charge that player in another dimension, where the
+plain card's same-level test refuses. **Why it fits:** the `machines`
+tier, and the surfaces are this port's own proven ones — CardPart's
+mob-interact route (slice 33's PanePart is the same shape again), the
+`bound_player` component, and the transmitter tick's same-level read in
+`src/powah.rs` — gate the parts first (the card-kind component or
+saved distinction, the cross-dimension player read/write for the
+charging leg, the config default) and any absent part is
+`blocked(<symbol>)` for that part only. **In-game assertion:** bind a
+card to the operator, use it on a summoned enderman in survival (plain
+card spent, dimensional card held parsed, enderman gone); fit it in a
+transmitter, move the bound player to another dimension with FE to
+charge, and assert the item in that player's inventory gains charge
+parsed while a plain-card transmitter beside it charges nothing;
+`SELFTEST=binding-card-dim` inverts the dimensional charge to
+`EXIT:1`. The GUIs stay outside this order.
+
 

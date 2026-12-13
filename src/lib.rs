@@ -350,6 +350,10 @@ impl Hooks for Mod {
             registrar.item_key(powah::PLAYER_AERIAL_PEARL),
         );
         registrar.item_part(pearl, powah::PearlPart);
+        // The photoelectric pane (slice 33): used on an enderman or endermite it
+        // gives the Lens of Ender its key is remembered with below.
+        let pane = registrar.item_key(powah::PHOTOELECTRIC_PANE);
+        registrar.item_part(pane, powah::PanePart);
         // The energizing orb: the seven slots and the insert-only buffer a rod fills.
         let orb = registrar.block_key(powah::ORB);
         registrar.block_container(&orb, powah::orb_container());
