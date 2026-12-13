@@ -35,9 +35,9 @@ use std::sync::{Arc, Mutex};
 
 use mod_api::{
     self, BlockDropsEvent, CommandSource, ComponentTypesEvent, Flow, HearsProjectileImpactsEvent,
-    Hooks, Host, HostSide, LevelHost, LevelTickPostEvent, ProjectileImpactEvent,
-    RegisterCommandsEvent, Registrar, RegistrationContext, RunModCommandEvent, ServerHost, Text,
-    UseItemOnBlockEvent, WorldLifecycleEvent,
+    Hooks, Host, HostSide, LevelHost, LevelTickPostEvent, PlayerTickPostEvent,
+    ProjectileImpactEvent, RegisterCommandsEvent, Registrar, RegistrationContext,
+    RunModCommandEvent, ServerHost, Text, UseItemOnBlockEvent, WorldLifecycleEvent,
 };
 
 use crate::powah::{Queue, SetOutcome};
@@ -99,6 +99,7 @@ fn declare_battery(registrar: &mut dyn Registrar, item: &'static str, buffer: po
 #[derive(Default)]
 struct Mod {
     queue: Arc<Mutex<Queue>>,
+    homing: powah::HomingRegistry,
 }
 
 #[mod_api::horizon_mod]
@@ -332,7 +333,7 @@ impl Hooks for Mod {
             registrar.block_container(&transmitter, powah::transmitter_container());
             registrar.block_energy(&transmitter, powah::transmitter_battery(tier));
             let kind = powah::declare(registrar, name);
-            let part = powah::TransmitterPart::new(tier);
+            let part = powah::TransmitterPart::new(tier, Arc::clone(&self.homing));
             if let Err(error) = registrar.block_entity_part(&kind, part) {
                 context.refuse(&error.to_string());
             }
@@ -342,6 +343,11 @@ impl Hooks for Mod {
         // own item is the one Part that is not a machine item.
         let card = registrar.item_key(powah::BINDING_CARD);
         registrar.item_part(card, powah::CardPart);
+        // The dimensional card (slice 34): the same Part (its `use` binds it too), and its key
+        // remembered so a plain card's conversion can make one in hand.
+        let card_dim = registrar.item_key(powah::BINDING_CARD_DIM);
+        powah::remember_item(powah::BINDING_CARD_DIM, card_dim);
+        registrar.item_part(card_dim, powah::DimCardPart);
         // The aerial pearl: used on a zombie it makes the player aerial pearl the starter
         // transmitter's recipe is built from.
         let pearl = registrar.item_key(powah::AERIAL_PEARL);
@@ -492,8 +498,24 @@ impl Hooks for Mod {
             .lock()
             .expect("the powah queue lock is held for one clear")
             .clear();
+        self.homing
+            .lock()
+            .expect("the homing registry lock is held for one clear")
+            .clear();
         powah::clear_outputs();
         powah::clear_links();
+    }
+
+    /// The end of a player's server tick: the cross-dimension half of the player
+    /// transmitter's pass (slice 34). A level with no player in it is not ticked at
+    /// this pin, so a transmitter's own tick cannot charge a bound player who has
+    /// left its dimension; from the player's tick the registered transmitters in
+    /// other levels are polled instead.
+    fn player_tick_post(&self, host: HostSide, event: &mut PlayerTickPostEvent) {
+        let HostSide::Server(host) = host else {
+            return;
+        };
+        powah::charge_dimensional(host, &self.homing, event.player);
     }
 
     /// `/powah info <pos>` and `/powah set <amount> <pos>`: operator-only

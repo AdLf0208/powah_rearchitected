@@ -31,19 +31,20 @@ use mod_api::{
 
 use crate::runtime::{
     BATTERY_TIER_COUNT, BatteryTier, CABLE_TIER_COUNT, CELL_TIER_COUNT, CableTier, CellTier,
-    Channel, CreativeCellTier, DISCHARGER_TIER_COUNT, DischargerTier, ENDER_TIER_COUNT, EnderTier,
-    EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier, HOPPER_TIER_COUNT, HopperTier,
-    LensInstall, LinkAction, MAGMATOR_TANK_CAPACITY_MB, MAGMATOR_TIER_COUNT, MAX_CHANNELS,
-    Magmator, MagmatorTier, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS, PaneLens,
-    REACTOR_TANK_CAPACITY_MB, REACTOR_TIER_COUNT, ROD_TIER_COUNT, Reactor, ReactorInputs,
-    ReactorTier, RedstoneMode, RodTier, SOLAR_TIER_COUNT, ScopedLinks, Sky, SolarTier, StoredClick,
-    THERMO_TANK_CAPACITY_MB, THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier,
-    TransferType, WrenchMode, battery_tier, cable_tier, cell_tier, charged_snowball_hit,
-    check_redstone, clamp_energy, comparator_strength, creative_after_give, creative_cell_tier,
-    default_sides, discharger_tier, ender_cell_tier, ender_gate_tier, furnator_tier, lens_install,
-    lightning_point, link_in_range, magmator_tier, network_moves, pane_lens, push_amount,
-    reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant, reactor_tier, rod_tier,
-    rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier, wrench_next_face,
+    Channel, CreativeCellTier, DISCHARGER_TIER_COUNT, DimCardConversion, DischargerTier,
+    ENDER_TIER_COUNT, EnderTier, EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier,
+    HOPPER_TIER_COUNT, HopperTier, LensInstall, LinkAction, MAGMATOR_TANK_CAPACITY_MB,
+    MAGMATOR_TIER_COUNT, MAX_CHANNELS, Magmator, MagmatorTier, Neighbour, ORB_MAX_ENERGY,
+    ORB_OUTPUT_SLOT, ORB_SLOTS, PaneLens, REACTOR_TANK_CAPACITY_MB, REACTOR_TIER_COUNT,
+    ROD_TIER_COUNT, Reactor, ReactorInputs, ReactorTier, RedstoneMode, RodTier, SOLAR_TIER_COUNT,
+    ScopedLinks, Sky, SolarTier, StoredClick, THERMO_TANK_CAPACITY_MB, THERMO_TIER_COUNT,
+    TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchMode, battery_tier, cable_tier,
+    cell_tier, charged_snowball_hit, check_redstone, clamp_energy, comparator_strength,
+    creative_after_give, creative_cell_tier, default_sides, dim_card_conversion, discharger_tier,
+    ender_cell_tier, ender_gate_tier, furnator_tier, lens_install, lightning_point, link_in_range,
+    magmator_tier, network_moves, pane_lens, push_amount, reactor_coolant_temperature,
+    reactor_fuel, reactor_solid_coolant, reactor_tier, rod_tier, rotate_facing,
+    thermo_coolant_temperature, thermo_heat, thermo_tier, wrench_next_face,
 };
 
 /// The energizing orb block and its item.
@@ -290,8 +291,10 @@ pub(crate) const REACTORS: [(&str, &str); REACTOR_TIER_COUNT] = [
     ("powah:reactor_nitro", "reactor_nitro"),
 ];
 
-/// The binding card a transmitter's one slot takes (`Itms.BINDING_CARD`).
+/// The binding cards a transmitter's one slot takes (`Itms.BINDING_CARD` and its dimensional
+/// sibling `Itms.BINDING_CARD_DIM`, the same class with the multi-dimension flag set).
 pub(crate) const BINDING_CARD: &str = "powah:binding_card";
+pub(crate) const BINDING_CARD_DIM: &str = "powah:binding_card_dim";
 /// The aerial pearl, and the pearl an `AerialPearlItem` makes of a zombie (`Itms.PLAYER_AERIAL_PEARL`):
 /// the starter transmitter recipe's `p`.
 pub(crate) const AERIAL_PEARL: &str = "powah:aerial_pearl";
@@ -5528,15 +5531,41 @@ fn solar_tick(
     resized || charged > 0 || produced > 0
 }
 
+/// One placed player transmitter a dimensional card may reach from another dimension: where
+/// it stands (its level is a handle, readable while that level is open wherever the bound
+/// player now is) and the FE the cross-dimension poll has already delivered out of its buffer
+/// (`owed`). Registered by the transmitter's own tick, which runs whenever its level ticks —
+/// a level with no player in it is not ticked at this pin (`docs/server-levels.md`:
+/// `tick_server` ticks each level with a player in it), so the cross-dimension charge cannot
+/// ride the block entity tick and is polled from the bound player's own tick instead
+/// ([`charge_dimensional`]). A block entity's saved data can only be written in its own level
+/// at this pin, so the poll cannot debit the buffer where it stands: it records what it
+/// delivered in `owed`, caps itself at the buffer minus `owed`, and the transmitter's own
+/// tick debits `owed` in full the next time its level ticks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct HomingTransmitter {
+    level: LevelRef,
+    pos: [i32; 3],
+    owed: i32,
+}
+
+/// The transmitters a bound player may be charged by across dimensions, filled by their own
+/// ticks and pruned by [`charge_dimensional`] when a position no longer holds one.
+pub(crate) type HomingRegistry = Arc<Mutex<Vec<HomingTransmitter>>>;
+
 /// A player transmitter tier: a block entity with one slot (the binding card) that charges the
 /// bound player's inventory out of its own buffer, at its tier's rate.
 pub(crate) struct TransmitterPart {
     tier: crate::runtime::TransmitterTier,
+    homing: HomingRegistry,
 }
 
 impl TransmitterPart {
-    pub(crate) fn new(tier: crate::runtime::TransmitterTier) -> TransmitterPart {
-        TransmitterPart { tier }
+    pub(crate) fn new(
+        tier: crate::runtime::TransmitterTier,
+        homing: HomingRegistry,
+    ) -> TransmitterPart {
+        TransmitterPart { tier, homing }
     }
 }
 
@@ -5564,11 +5593,44 @@ impl BlockEntityPart for TransmitterPart {
     /// names, out of that buffer. A shut gate leaves the buffer alone: upstream returns before it
     /// reads the card at all.
     fn block_entity_tick(&self, host: &mut dyn ServerHost, event: &mut BlockEntityTickEvent<'_>) {
+        // Remember this transmitter for the cross-dimension poll: while a player stands in
+        // this level its own tick does the charging below; once they leave, this level no
+        // longer ticks and `charge_dimensional` takes over from the player's tick.
+        if let Some(level) = level_now(host) {
+            let mut homing = self
+                .homing
+                .lock()
+                .expect("the homing registry lock is held for one registration");
+            if !homing
+                .iter()
+                .any(|e| e.level == level && e.pos == event.pos)
+            {
+                homing.push(HomingTransmitter {
+                    level,
+                    pos: event.pos,
+                    owed: 0,
+                });
+            }
+        }
         let open = level_now(host)
             .is_none_or(|level| gate_open(&*host, level, event.pos, &event.entity.nbt));
         let mut saved = Tag::Compound(std::mem::take(&mut event.entity.nbt));
         let before = int(&saved, KEY_ENERGY);
         let mut energy = crate::runtime::clamp_energy(before, self.tier.capacity);
+        // Cross-dimension deliveries the poll already made out of this buffer while this
+        // level was not ticking (see `HomingTransmitter`): debit them before charging, so
+        // the FE is spent exactly once.
+        let owed = level_now(host)
+            .and_then(|level| {
+                self.homing
+                    .lock()
+                    .expect("the homing registry lock is held for one debit")
+                    .iter_mut()
+                    .find(|e| e.level == level && e.pos == event.pos)
+                    .map(|e| std::mem::take(&mut e.owed))
+            })
+            .unwrap_or(0);
+        energy = (energy - owed).max(0);
         let card = event
             .entity
             .items
@@ -5597,9 +5659,10 @@ impl BlockEntityPart for TransmitterPart {
 /// bound player's lookup and `ChargeUtil.chargeItemsInPlayerInv(player, getChargingSpeed(variant),
 /// energy.getStored())`. Answers the FE that left the buffer.
 ///
-/// Upstream's `card.isMultiDim(stack) || player.level().dimensionType().equals(world.dimensionType())`
-/// is the same-level test here: the dimensional card (`binding_card_dim`) is not carried, so a card
-/// only charges a player who is in the level the transmitter is in.
+/// Upstream's `card.isMultiDim(stack) || player.level().dimensionType().equals(world.dimensionType())`:
+/// the plain card only charges a player in the transmitter's own level; the dimensional card
+/// (`binding_card_dim`, upstream's constructor flag) charges in any level. The lookup itself is
+/// server-wide (`Player.get` is the player list), so only this test is level-scoped.
 fn charge_bound_player(
     host: &mut dyn ServerHost,
     tier: crate::runtime::TransmitterTier,
@@ -5609,9 +5672,6 @@ fn charge_bound_player(
     let Some(card) = card else {
         return 0;
     };
-    if card.item().id(&*host) != BINDING_CARD {
-        return 0;
-    }
     let Some(bound) = bound_player_of(card) else {
         return 0;
     };
@@ -5622,10 +5682,125 @@ fn charge_bound_player(
     let Some(level) = level_now(host) else {
         return 0;
     };
-    if player.level(&*host) != Some(level) {
+    charge_card(host, tier, stored, card, player, level)
+}
+
+/// One card against one known player: upstream's `postTick` tests with the player already
+/// resolved (`card.isMultiDim(stack) || same dimension`). The transmitter's own tick resolves
+/// the bound player first ([`charge_bound_player`]); the cross-dimension poll
+/// ([`charge_dimensional`]) already holds the ticking player.
+fn charge_card(
+    host: &mut dyn ServerHost,
+    tier: crate::runtime::TransmitterTier,
+    stored: i32,
+    card: &mod_api::ItemStack,
+    player: PlayerRef,
+    tx_level: LevelRef,
+) -> i32 {
+    let card_id = card.item().id(&*host);
+    let multi_dim = card_id == BINDING_CARD_DIM;
+    if card_id != BINDING_CARD && !multi_dim {
+        return 0;
+    }
+    let Some(bound) = bound_player_of(card) else {
+        return 0;
+    };
+    if bound.uuid != player.uuid() {
+        return 0;
+    }
+    if !crate::runtime::card_reaches_player(multi_dim, player.level(&*host) == Some(tx_level)) {
         return 0;
     }
     charge_player_inventory(host, player, tier, stored)
+}
+
+/// The cross-dimension half of `PlayerTransmitterTile.postTick`, run from the bound player's
+/// own tick (`Hooks::player_tick_post`): a level with no player in it is not ticked at this
+/// pin, so a transmitter left behind never ticks while its bound player is elsewhere — yet
+/// upstream's dim card charges exactly then. Each registered transmitter in another level is
+/// read through its handle (its chunk loaded, its saved data and card slot read wherever the
+/// player now stands), charged through the same card test, and the delivery recorded against
+/// its buffer (see `HomingTransmitter::owed`) for its own tick to debit.
+/// A transmitter in the player's own level is skipped: its own tick already charged this tick.
+pub(crate) fn charge_dimensional(
+    host: &mut dyn ServerHost,
+    homing: &HomingRegistry,
+    player: PlayerRef,
+) {
+    let Some(player_level) = player.level(&*host) else {
+        return;
+    };
+    let entries: Vec<HomingTransmitter> = homing
+        .lock()
+        .expect("the homing registry lock is held for one poll")
+        .clone();
+    let mut stale: Vec<HomingTransmitter> = Vec::new();
+    for entry in entries {
+        if entry.level == player_level {
+            continue;
+        }
+        // The position must still hold a player transmitter (its tier re-derived from the
+        // block id); anything else (broken, replaced) prunes the entry instead of charging
+        // out of a stranger's data.
+        let tier = block_at(&*host, entry.level, entry.pos)
+            .as_deref()
+            .and_then(Kind::of)
+            .and_then(|kind| match kind {
+                Kind::Transmitter(tier) => Some(tier),
+                _ => None,
+            });
+        let Some(tier) = tier else {
+            stale.push(entry);
+            continue;
+        };
+        let Some(entity) = host.block_entity(entry.level, entry.pos) else {
+            continue;
+        };
+        let Some(saved) = entity.data(&*host) else {
+            continue;
+        };
+        if !gate_open(&*host, entry.level, entry.pos, &saved) {
+            continue;
+        }
+        let energy =
+            crate::runtime::clamp_energy(int(&Tag::Compound(saved), KEY_ENERGY), tier.capacity);
+        // This buffer cannot be written from another level, so the delivery is recorded as
+        // `owed` (capping further deliveries at what is left) and debited by the
+        // transmitter's own tick when its level ticks again.
+        let available = (energy - entry.owed).max(0);
+        let card = entity
+            .item_slot(
+                &*host,
+                u32::try_from(TRANSMITTER_CARD_SLOT).unwrap_or(u32::MAX),
+            )
+            .ok()
+            .flatten();
+        let Some(card) = card.as_ref() else {
+            continue;
+        };
+        let charged = charge_card(host, tier, available, card, player, entry.level);
+        if charged > 0 {
+            let mut homing = homing
+                .lock()
+                .expect("the homing registry lock is held for one delivery");
+            if let Some(e) = homing
+                .iter_mut()
+                .find(|e| e.level == entry.level && e.pos == entry.pos)
+            {
+                e.owed += charged;
+            }
+        }
+    }
+    if !stale.is_empty() {
+        let mut homing = homing
+            .lock()
+            .expect("the homing registry lock is held for one prune");
+        homing.retain(|entry| {
+            !stale
+                .iter()
+                .any(|s| s.level == entry.level && s.pos == entry.pos)
+        });
+    }
 }
 
 /// `ChargeUtil.chargeItemsInPlayerInv` over `Player.invStacks` (the main inventory, the armour and
@@ -5684,38 +5859,103 @@ fn charge_player_inventory(
     charged
 }
 
-/// The binding card: `BindingCardItem.use` binds an unbound card to the player who clicked it with
-/// it in hand.
+/// The plain binding card: `BindingCardItem.use` binds an unbound card to the player who
+/// clicked it with it in hand, and `interactLivingEntity` turns a plain card used on an
+/// EnderMan/Endermite into the dimensional card under `general.dimensional_binding_card`
+/// (default true, carried at its default as every Powah config value is in this port). The
+/// dimensional card's own Part (`DimCardPart`) carries only the shared `use`.
 pub(crate) struct CardPart;
 
 #[mod_api::horizon_part]
 impl ItemPart for CardPart {
+    /// `interactLivingEntity`: a plain card on an EnderMan/Endermite becomes the dimensional
+    /// card in hand — a fresh dim stack with the bound player copied over (`copyFrom` copies
+    /// nothing for an unbound card) — and the target is removed. Upstream replaces the whole
+    /// hand stack with no creative test, and answers SUCCESS on an enderman either side while
+    /// converting only on the server. The dim card itself falls through.
+    fn item_interact_mob(
+        &self,
+        host: HostSide,
+        event: &mut ItemInteractMobEvent<'_>,
+    ) -> Option<InteractionResult> {
+        // Upstream's tests: `this == BINDING_CARD` and exact class EnderMan/Endermite. This
+        // Part is attached to the plain card only (the dim card's own Part further down has no
+        // mob interact), so a fire here is already a plain card; the server re-checks the id.
+        let on_target = matches!(event.kind, "minecraft:enderman" | "minecraft:endermite");
+        if dim_card_conversion(true, on_target, true) == DimCardConversion::Refused {
+            return None;
+        }
+        // Upstream answers SUCCESS on both sides and converts only on the server
+        // (`if (!playerIn.level().isClientSide)` inside the SUCCESS return). Returning None
+        // on the client instead would let the click fall through to `use`, and the server
+        // would then bind the freshly converted dim card in the same click — measured in
+        // game (slice 34's unbound-conversion leg).
+        let HostSide::Server(host) = host else {
+            return Some(InteractionResult::Success);
+        };
+        if event.stack.item().id(&*host) != BINDING_CARD {
+            return None;
+        }
+        let player = host.players().acting_player()?;
+        let entity = u32::try_from(event.entity)
+            .ok()
+            .and_then(|id| host.entity(id))?;
+        let mut dim = mod_api::ItemStack::of(item_of(BINDING_CARD_DIM)?);
+        if let Some(bound) = bound_player_of(event.stack) {
+            dim.set(&BoundPlayerComponent, bound).ok()?;
+        }
+        let slot = hand_slot(&*host, player, event.hand)?;
+        player.set_inventory_slot(host, slot, Some(dim)).ok()?;
+        // `target.remove(Entity.RemovalReason.KILLED)`: the death sound is not played (no
+        // sound calls in this port, as every earlier slice records).
+        let _ = entity.remove(host, mod_api::RemovalReason::Killed);
+        Some(InteractionResult::Success)
+    }
     /// `use`: an unbound card takes the clicking player's UUID and name; a bound one is upstream's
     /// `PASS` (it does nothing, and one clicked by someone else answers `FAIL` there — this port
     /// has no chat line for it, see `notes.md`).
     fn use_item(&self, host: HostSide, event: &mut UseItemEvent<'_>) -> Option<InteractionResult> {
-        let HostSide::Server(host) = host else {
-            return None;
-        };
-        if bound_player_of(event.stack).is_some() {
-            return Some(InteractionResult::Pass);
-        }
-        let player = host.player(event.player)?;
-        let name = player.name(&*host)?;
-        let slot = hand_slot(&*host, player, event.hand)?;
-        let mut bound = event.stack.clone();
-        bound
-            .set(
-                &BoundPlayerComponent,
-                BoundPlayerValue {
-                    uuid: event.player,
-                    name,
-                },
-            )
-            .ok()?;
-        player.set_inventory_slot(host, slot, Some(bound)).ok()?;
-        Some(InteractionResult::Success)
+        bind_unbound_card(host, event)
     }
+}
+
+/// The dimensional card's Part: upstream's `use` is the same `BindingCardItem.use` (one class,
+/// slice 34), so the dim card binds by use exactly like the plain one — but it has no mob
+/// interact of its own (`this == BINDING_CARD` refuses upstream, and the fallthrough `use`
+/// binding it is upstream's own path). Kept separate from `CardPart` so the plain card's
+/// conversion Part never fires for a dim stack.
+pub(crate) struct DimCardPart;
+
+#[mod_api::horizon_part]
+impl ItemPart for DimCardPart {
+    fn use_item(&self, host: HostSide, event: &mut UseItemEvent<'_>) -> Option<InteractionResult> {
+        bind_unbound_card(host, event)
+    }
+}
+
+/// `BindingCardItem.use`'s bind, shared by both card items' Parts.
+fn bind_unbound_card(host: HostSide, event: &mut UseItemEvent<'_>) -> Option<InteractionResult> {
+    let HostSide::Server(host) = host else {
+        return None;
+    };
+    if bound_player_of(event.stack).is_some() {
+        return Some(InteractionResult::Pass);
+    }
+    let player = host.player(event.player)?;
+    let name = player.name(&*host)?;
+    let slot = hand_slot(&*host, player, event.hand)?;
+    let mut bound = event.stack.clone();
+    bound
+        .set(
+            &BoundPlayerComponent,
+            BoundPlayerValue {
+                uuid: event.player,
+                name,
+            },
+        )
+        .ok()?;
+    player.set_inventory_slot(host, slot, Some(bound)).ok()?;
+    Some(InteractionResult::Success)
 }
 
 /// The `Inventory` slot `hand` holds its stack in: the selected hotbar slot for the main hand and

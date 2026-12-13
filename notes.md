@@ -7374,3 +7374,176 @@ parsed while a plain-card transmitter beside it charges nothing;
 `EXIT:1`. The GUIs stay outside this order.
 
 
+
+## Slice 34 — the dimensional binding card (0.2.34, pin `11cd443`)
+
+The behaviour change that makes **0.2.34**: `powah:binding_card_dim`. A plain binding card
+used on an enderman or an endermite becomes the dimensional card under
+`general.dimensional_binding_card` (default true), preserving its bound player; a player
+transmitter holding the dim card charges the bound player in any dimension, where the plain
+card's same-dimension test refuses. Slice 12's coverage rows ("`binding_card_dim` and its
+EnderMan/Endermite upgrade — not ported") and slice 33's Next-slice proposal are closed by
+this slice. Version **0.2.34** (next patch from 0.2.33); this slice does not publish.
+
+**Gate first** (`evidence/powah/bindingcarddim-slice34/gate.log`). Jar facts
+(`item/BindingCardItem.java:36-54,57-71,92-94`, `item/Itms.java:42-45`,
+`block/transmitter/PlayerTransmitterTile.java:31-48`, `config/v2/PowahConfig.java:52`):
+two registrations of one class (`stacksTo(1)`, `isMultiDim` the constructor flag — item
+identity, not a stack component); conversion is plain-card only, exact EnderMan/Endermite
+class, server-side, fresh dim stack with `BOUND_PLAYER` copied (`copyFrom` copies nothing
+for an unbound card), whole hand stack replaced with no creative test, target removed
+`KILLED`, `SUCCESS` answered on both sides; `use` (shared by both cards) binds an unbound
+card; the transmitter resolves the bound player server-wide
+(`Player.get` = `getPlayerList().getPlayer(uuid)`) and charges iff
+`isMultiDim || same dimensionType`. No recipe for `binding_card_dim` exists in the jar.
+
+One gate verdict was **refuted by measurement** and replaced (addendum in the gate log):
+the transmitter's own block-entity tick cannot carry the cross-dimension charge at this
+pin — `tick_server` ticks each level with a player in it
+(`docs/server-levels.md:29`), so the overworld transmitter never ticks while its bound
+player is in the Nether (diagnostic run: 158 charge lines, every one same-level, none
+after the teleport), and block-entity data writes are gated to the level in place
+(`native_block_entity_write_key`) so a debit written from the player's level is refused
+while reads cross-dimension work. The replacement is the same observable behaviour by
+another route: each transmitter registers itself (level handle + position) on its own
+tick; `player_tick_post` polls registered transmitters in other levels through the same
+card test, capped at buffer minus already-delivered FE (a shadow `owed` ledger in the
+registry), and the transmitter's own tick debits `owed` in full the next time its level
+ticks. Deviations, stated: `owed` is in-memory — a transmitter broken while its player is
+away, or a world reload, loses the outstanding debit (the FE already delivered stands;
+the registry clears at `world_lifecycle` like the move queue); a redstone ON/OFF signal
+read across dimensions answers unpowered (`best_neighbor_signal` has no cross-level
+answer), so the poll honours IGNORE exactly (the default) and reads ON/OFF as unpowered;
+the death sound is not played (no sound calls in this port); the `powah:bound` model
+variant is still not carried (slice 12 deviation 5); the config ships at its default-on
+value (a config file setting it false is not read, the port-wide convention).
+
+**Two measured product fixes rode along.** (1) The conversion answers `SUCCESS` on the
+client without converting, exactly upstream's shape: a server-only `None` let the click
+fall through to `use`, and the server then bound the freshly converted card in the same
+click (measured: an unbound plain card on an endermite produced a dim card already bound,
+against `copyFrom` semantics; fixed by answering SUCCESS client-side and splitting the
+dim card onto its own bind-only Part, `DimCardPart`, since `use` is shared). (2) The
+`charged=0` cross-dimension window above is what exposed the tick gating. Both red runs
+are kept (`var/migration/bindingcarddim-slice34-probes/`).
+
+**TDD red then green.** Rust red: the two new rule tests failed against `todo!()` stubs
+— 161 passed, 2 failed (`test-red.log`, `TEST_EXIT:101`). Green: `dim_card_conversion`
+(enabled/on-target/plain) and `card_reaches_player` (multi-dim OR same-level); suite
+**163 passed** (was 161). Content: `tools/carry_slice34.py` (`--check` green) — the item
+declaration on the plain-card row, the 26.3 item definition and texture carried
+byte-for-byte from the jar carry, the model on the slice-12 shape (no `powah:bound`
+override), the creative-tab entry beside the plain card; lang entries were already in
+the package.
+
+**Build coordination.** `BUILD_LOCAL` unset, forwarded first per step (unit, fmt, clippy,
+build, check compiled on the remote runner under `/home/deepseek`). The forwarded e2e
+attempt failed on the remote (`EXIT:126`, script permission, kept as
+`e2e-bindingcarddim-forwarded-attempt.log`), so the legs ran scoped-local via
+`build-slot.sh e2e` with the launcher env, the slices 25–33 form. Scoped-local only for
+`fits`, the local `verify-sdk-package.py`, and the local launcher build, as before.
+
+### Ladder (0.2.34, pin `11cd443`)
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **163 passed, 0 failed** (`TEST_EXIT:0` via `sdk-test.log`) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` |
+| `cargo fmt --check` | `FMT_EXIT:0` |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **818,747 B**, sha256 `4f6f05f6b83979c735d15a28967eb7456e7e44ac477860b6b2010b821eaaed6b`, 1,292 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.34 (native-mod, format native-1/11cd443…/e59da90…, for 26.3)`, `CHECK_EXIT:0` |
+| `cargo horizon-mod fits powah.hmod --build 11cd443…` (scoped local) | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0 |
+| `check_261_dialect.py powah.hmod`; `carry_slice34/32/31/30/29/28/25/24/23/22 --check` | exit 0 (384 recipe/loot files) |
+| launcher build (local) | `native-11cd443-423ed8f3dc18`, exit 0 |
+
+### In game (launcher game `native-11cd443-423ed8f3dc18`, delivered 0.2.34 bytes)
+
+| Leg | Result |
+|---|---|
+| binding-card-dim main | **`PASS` + `EXIT:0`** (`e2e-bindingcarddim-0.2.34.log`): bound plain card on a cow kept plain 1, dim 0, cow standing x1; on a summoned enderman in survival plain 1 -> **0**, dim 0 -> **1** parsed with `powah:bound_player` preserved (stack dump read back), enderman gone x0; unbound plain on an endermite -> dim 2 total, slot 1 stack `{id powah:binding_card_dim}` with **no components** parsed, endermite gone; `use` on that dim card then bound it; dim and plain transmitters preset 400000 in the overworld, player in `minecraft:the_nether`: item **16000 -> 27000 FE** (+11000 = 22 whole 500 FE steps in the window), then once the dim bank drained the item held **405000 -> 405000 FE** exactly over 40 ticks; back in the overworld the dim bank read **exactly 0** and the plain bank **388500** (kept; only same-dimension ticks spent it) |
+| `SELFTEST=binding-card-dim` | `FAIL: SELFTEST flipped: the dimensional transmitter charged the item by 11000 FE across dimensions, as it should` + `EXIT:1` |
+| control (unmodded game) | setblock probe parsed `Unknown block type 'powah:player_transmitter_starter'` + `EXIT:1` |
+| pane-lens main (regression) | **`PASS` + `EXIT:0`** |
+| lens-of-ender main (regression) | **`PASS` + `EXIT:0`** |
+| crystal-blocks main (regression) | **`PASS` + `EXIT:0`** |
+| charged-snowball main (regression) | **`PASS` + `EXIT:0`** |
+| dry-ice main (regression) | **`PASS` + `EXIT:0`** |
+| uraninite main incl. block (regression) | **`PASS` + `EXIT:0`** |
+| reactor main incl. carbon/redstone (regression) | **`PASS` + `EXIT:0`** |
+| thermo main (regression) | **`PASS` + `EXIT:0`** |
+| magmator main (regression) | **`PASS` + `EXIT:0`** |
+| link main (regression) | **`PASS` + `EXIT:0`** |
+
+No rendered/screenshot claim is made (headless `--offscreen` launcher game with ctl
+transcripts; no PNG was taken).
+
+**Upstream defects fixed: none. Product defects found and fixed: two** (the
+client-fallthrough bind above, and the cross-dimension route replaced after measurement;
+one harness typo of mine: the first regression lease named `changedsnowball` for
+`chargedsnowball`, exit 127, re-run as its own leg green; no product code was touched
+for it).
+
+### Coverage (parity rule)
+
+| Family (from the jar) | Status |
+|---|---|
+| `powah:binding_card_dim` item (stacksTo(1), distinct item id) | **tested** — held counts parsed across bind/convert/use; unknown in the control game |
+| plain card on enderman -> dim card (bound preserved, target removed) | **tested** — survival: plain 1 -> 0, dim 0 -> 1 parsed, `powah:bound_player` read back on the dim stack, enderman gone by id |
+| plain card on endermite -> dim card (unbound stays unbound) | **tested** — dim 1 -> 2 parsed, slot stack dump shows no components, endermite gone |
+| dim card binds by `use` (shared `BindingCardItem.use`) | **tested** — `use-item` on the converted dim card wrote `powah:bound_player` naming the operator (parsed) |
+| plain card on any other mob | **tested** — cow: plain kept, dim 0, cow standing, binding unchanged (the differential) |
+| transmitter same-dimension charging with a dim card | **tested** — the dim transmitter's readout names the bound player and its bank drained in the overworld before/during the rig (same-dimension ticks read in the item's 16000 baseline) |
+| transmitter cross-dimension charging (dim card) | **tested** — player in Nether: item +11000 FE in the window (whole 500 FE steps) while the plain transmitter beside it contributed 0; bank debited to exactly 0 on return |
+| transmitter cross-dimension refusal (plain card) | **tested** — item exactly unchanged over 40 ticks once the dim bank drained; plain bank kept 388500 of 400000 (only same-dimension ticks spent it) |
+| config `general.dimensional_binding_card` off refuses | unit-tested (`dim_card_conversion(false, true, true)` is `Refused`); not read from a config file in game — stated deviation (port-wide config-default convention) |
+| enderman-death sound | not ported — no sound calls in this port (PearlPart precedent) |
+| `powah:bound` model override / `binding_card_dim_bound` variant | not ported — slice 12 deviation 5 (no client model-property registration carried) |
+| recipe | none exists in the jar — nothing carried, no craft claimed |
+| model / 26.3 item definition / texture; lang entry | carried byte-for-byte / already in this package; validated by `check`/dialect (no rendered claim) |
+| creative-tab entry | carried beside the plain card; not asserted in game (no ctl reads a tab) — `check` validates the tab file |
+
+### Changelog 0.2.34 (for the publish record)
+
+Version 0.2.34 carries, on top of 0.2.33: the dimensional binding card.
+A plain binding card used on an enderman or an endermite becomes
+powah:binding_card_dim under upstream's general.dimensional_binding_card
+config at its default-on value (a config file turning it off is not read,
+as with every Powah config value in this port), with its bound player
+copied over and the target removed; an unbound card converts to an
+unbound dim card, which then binds by use like the plain card. A player
+transmitter holding the dim card charges the bound player in any
+dimension, at its tier's charging rate out of its own buffer, while the
+plain card only charges in the transmitter's own dimension; proven in
+game with the bound player in the Nether (the item gained whole 500 FE
+steps from the dim transmitter and exactly nothing from the plain one,
+and the dim bank read exactly 0 on return). Recut at pin
+11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.34** (this slice's behaviour change). Not published by
+this slice.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-review, rust-port
+
+## Next slice
+
+**Family:** the bound look — the `powah:bound` item model property
+(gap lines: slice 12's coverage row "`powah:bound` item model property
+(`binding_card_bound`) — not ported"; slice 34's "`powah:bound` model
+override / `binding_card_dim_bound` variant — not ported"). Jar facts:
+both card models carry an override on predicate `powah:bound: 1.00` to a
+bound variant (`models/item/binding_card_bound.json`,
+`binding_card_dim_bound.json`, textures carried in the jar), so a bound
+card draws differently from an unbound one in the plain and dim items
+alike. **Why it fits:** the `machines` tier's client half, and the
+surfaces to gate first are the pin's item-model registration (the SDK
+surface names model-property machinery — gate whether a mod can register
+a custom predicate and what writes it: the `powah:bound_player`
+component's presence is the natural predicate source), the two bound
+model/texture carries, and the rendered assertion. Any absent part is
+`blocked(<symbol>)` for that part only. **In-game assertion:** bind a
+card and convert it, then screenshot the held bound dim card against an
+unbound one offscreen and read both frames (bound texture on the bound
+card, plain texture on the unbound, per the vision rule); a
+`SELFTEST=bound-look` run inverts the bound frame's expectation to
+`EXIT:1`. The GUIs stay outside this order.

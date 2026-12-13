@@ -5,7 +5,7 @@
 # until the maintainer approves publishing (ARCHITECTURE.md §8).
 id = "powah"
 name = "Powah"
-version = "0.2.33"
+version = "0.2.34"
 description = """A port of Powah! (Rearchitected) for Horizon, slice 1: the starter tier of the energy
 chain. The Furnator burns a furnace fuel into carbon and makes 20 FE/t into a 20,000 FE buffer
 (one coal is 48,000 FE); the Energy Cell is a 1,000,000 FE capacitor that takes and gives 1,000
@@ -160,8 +160,12 @@ Slice 33 adds the lens's survival source: a photoelectric pane used on an enderm
 endermite (upstream's general.lens_of_ender, default on) gives one Lens of Ender,
 spends the pane unless the player is creative, and removes the target; any other mob
 keeps both its pane and its life.
-Not yet ported: the
-dimensional binding card and the GUIs."""
+Slice 34 adds the dimensional binding card: a plain binding card used on an enderman or
+endermite (upstream's general.dimensional_binding_card, default on) is replaced in hand by
+powah:binding_card_dim with its bound player copied over, and the target is removed; a player
+transmitter holding the dim card charges the bound player in any dimension, where the plain
+card only charges in its own.
+Not yet ported: the GUIs."""
 authors = ["owmii", "Technici4n", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins,
 # beside the carried assets/ and data/. The id is the resource namespace and the only identity.

@@ -1058,6 +1058,42 @@ pub fn pane_lens(enabled: bool, on_target: bool, creative: bool) -> PaneLens {
     }
 }
 
+/// What using a binding card on a living entity does
+/// (`BindingCardItem.interactLivingEntity`): with `general.dimensional_binding_card`
+/// enabled, the **plain** card used on an EnderMan or an Endermite is replaced in hand by
+/// the dimensional card (the bound player copied over) and the target is removed. The
+/// dimensional card itself, any other target, or the config off falls through untouched.
+/// There is no creative branch upstream: the hand stack is replaced either way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DimCardConversion {
+    /// Replace the held plain card with the dimensional card and remove the target.
+    Convert,
+    /// Not a conversion: the card and the target are untouched.
+    Refused,
+}
+
+/// The conversion rule for a binding card used on a living entity the interaction
+/// reached: `enabled` is upstream's `general.dimensional_binding_card` (default true,
+/// carried at its default by this port), `on_target` the exact EnderMan/Endermite class
+/// test, `is_plain` the held stack being `powah:binding_card` rather than the dim card.
+#[must_use]
+pub fn dim_card_conversion(enabled: bool, on_target: bool, is_plain: bool) -> DimCardConversion {
+    if enabled && on_target && is_plain {
+        DimCardConversion::Convert
+    } else {
+        DimCardConversion::Refused
+    }
+}
+
+/// Whether a transmitter's card may charge its bound player
+/// (`PlayerTransmitterTile.postTick`): `card.isMultiDim(stack) || same dimension`.
+/// `multi_dim` is the held card being `powah:binding_card_dim` (upstream's constructor
+/// flag, item identity rather than a stack component).
+#[must_use]
+pub fn card_reaches_player(multi_dim: bool, same_level: bool) -> bool {
+    multi_dim || same_level
+}
+
 /// The channels one owner's ender network has at most (`EnderNetwork.MAX_CHANNELS`): a channel
 /// index is 0 ..= 11, and a tier's own count (below) is what its GUI offers.
 pub const MAX_CHANNELS: i32 = 12;
@@ -4118,6 +4154,50 @@ mod tests {
             pane_lens(false, true, false),
             PaneLens::Refused,
             "general.lens_of_ender off refuses even an enderman"
+        );
+    }
+
+    #[test]
+    fn a_plain_card_on_an_enderman_becomes_the_dimensional_card() {
+        assert_eq!(
+            dim_card_conversion(true, true, true),
+            DimCardConversion::Convert,
+            "a plain card on an enderman converts (BindingCardItem.interactLivingEntity)"
+        );
+        assert_eq!(
+            dim_card_conversion(true, false, true),
+            DimCardConversion::Refused,
+            "a plain card on any other mob stays plain"
+        );
+        assert_eq!(
+            dim_card_conversion(true, true, false),
+            DimCardConversion::Refused,
+            "the dimensional card itself never converts again (this == BINDING_CARD)"
+        );
+        assert_eq!(
+            dim_card_conversion(false, true, true),
+            DimCardConversion::Refused,
+            "general.dimensional_binding_card off refuses even an enderman"
+        );
+    }
+
+    #[test]
+    fn only_the_dimensional_card_reaches_a_player_in_another_dimension() {
+        assert!(
+            card_reaches_player(true, false),
+            "a dimensional card charges its player across dimensions (isMultiDim)"
+        );
+        assert!(
+            card_reaches_player(true, true),
+            "a dimensional card also charges in its own dimension"
+        );
+        assert!(
+            card_reaches_player(false, true),
+            "a plain card charges in the transmitter's own dimension"
+        );
+        assert!(
+            !card_reaches_player(false, false),
+            "a plain card refuses a player in another dimension (the same-level test)"
         );
     }
 

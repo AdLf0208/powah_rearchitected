@@ -764,3 +764,40 @@ Carried in slice 33: `PanePart` on the pane item (the slice-12
 ships at its default-on value (a config file setting it false is not
 read, the port-wide convention) and the death sound is not played (no
 sound calls in this port).
+
+## Slice 34 — the dimensional binding card (0.2.34)
+
+- Registration (`item/Itms.java:42-45`): `binding_card` and `binding_card_dim` are two
+  registrations of one class, `BindingCardItem(Properties().stacksTo(1), isMultiDim)` —
+  `false` for the plain card, `true` for the dim card. `isMultiDim(stack)` returns the
+  constructor flag (`item/BindingCardItem.java:92-94`): item identity, not a stack component.
+- Conversion (`item/BindingCardItem.java:36-54`, `interactLivingEntity`): under
+  `general.dimensional_binding_card` (default true, `PowahConfig.java:52`), the plain card
+  (`this == Itms.BINDING_CARD.get()`) used on a target whose class is exactly `EnderMan` or
+  `Endermite` becomes the dim card, server-side only: a fresh `binding_card_dim` stack with
+  `BOUND_PLAYER` copied from the used stack (`copyFrom` — an unbound card copies nothing),
+  `setItemInHand` replaces the whole held stack (no shrink, no creative test), the death
+  sound plays, the target is removed `KILLED`, and the answer is `SUCCESS` on both sides.
+  The dim card itself falls through to `super`.
+- Bind (`item/BindingCardItem.java:57-71`, `use`): shared by both items (one class). Unbound
+  takes the clicking player's UUID and display name into `BOUND_PLAYER`; bound to another
+  player answers `FAIL` with a chat line; bound to self answers `PASS`.
+- Transmitter (`block/transmitter/PlayerTransmitterTile.java:31-48`): the card in slot 0 is
+  any `BindingCardItem`; `getPlayer` resolves the bound player through
+  `level.getServer().getPlayerList().getPlayer(uuid)` (`util/Player.java:19-21`, server-wide);
+  the charge runs iff `card.isMultiDim(stack) || player.level().dimensionType().equals(world.dimensionType())`,
+  spending `ChargeUtil.chargeItemsInPlayerInv` at the tier's charging rate out of the buffer.
+- No recipe for `binding_card_dim` exists in the jar (0 recipe files name it; the JEI lang
+  entry `jei.powah.binding_card_dim` and the guide say it comes from using a binding card on
+  an enderman/endermite). Jar assets: `models/item/binding_card_dim.json` (item/generated plus
+  a `powah:bound` override to the bound variant), `textures/item/binding_card_dim.png` (453 B).
+
+Carried in slice 34: the `binding_card_dim` item (slice-12 plain-card row), `CardPart`'s
+conversion on the plain card (client answers SUCCESS without converting, upstream's own
+shape — a server-only `None` would let the click fall through to `use` and bind the converted
+card in the same click, measured in game), `DimCardPart` carrying the shared `use` bind on
+the dim card, the pure rules `runtime::dim_card_conversion` and `runtime::card_reaches_player`,
+and the transmitter's widened card test (dim bypasses the same-level test). Deviations stated
+in notes.md: the config ships at its default-on value (a config file setting it false is not
+read, the port-wide convention), the death sound is not played (no sound calls in this port),
+and the `powah:bound` model variant is not carried (slice 12 deviation 5).
