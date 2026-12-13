@@ -1622,6 +1622,19 @@ pub(crate) fn bound_player_of(stack: &mod_api::ItemStack) -> Option<BoundPlayerV
     stack.get(&BoundPlayerComponent)
 }
 
+/// Whether the card `stack` draws with its bound look when the `property` it is asked
+/// about is read: upstream's `renderBindingCard` — 1.0 exactly when the stack carries
+/// `powah:bound_player` (`stack.has(BOUND_PLAYER)`, a presence test, no decode) — and
+/// only for this mod's own `powah:bound` property. The presence is read raw off the
+/// drawn stack's component patch: the client snapshot is what the renderer resolves,
+/// and upstream's test never looks inside the value either.
+pub(crate) fn card_looks_bound(property: &str, stack: &mod_api::ItemStack) -> bool {
+    let present = stack
+        .components()
+        .is_some_and(|patch| patch.as_nbt().contains_key(&BOUND_PLAYER.into()));
+    crate::runtime::bound_look(property, present)
+}
+
 // ---------------------------------------------------------------------------
 // The ender network: one shared channel per owner
 // ---------------------------------------------------------------------------

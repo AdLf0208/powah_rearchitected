@@ -165,7 +165,11 @@ def outputs() -> dict[str, bytes]:
         write(f"data/powah/horizon/block/{block}.json", transmitter_definition())
 
     for name, definition in CARDS:
-        copy(f"assets/powah/items/{name}.json")
+        # assets/powah/items/binding_card.json was slice 12's plain-model
+        # definition; slice 35 superseded it with the powah:bound condition
+        # node (tools/carry_slice35.py owns it now).
+        if name != "binding_card":
+            copy(f"assets/powah/items/{name}.json")
         copy(f"assets/powah/textures/item/{name}.png")
         write(f"assets/powah/models/item/{name}.json", card_model(name))
         write(f"data/powah/horizon/item/{name}.json", definition)

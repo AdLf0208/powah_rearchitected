@@ -1,6 +1,14 @@
 {
   "model": {
-    "model": "powah:item/binding_card",
-    "type": "minecraft:model"
+    "type": "minecraft:condition",
+    "property": "powah:bound",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "powah:item/binding_card_bound"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "powah:item/binding_card"
+    }
   }
 }

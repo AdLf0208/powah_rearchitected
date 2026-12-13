@@ -5,7 +5,7 @@
 # until the maintainer approves publishing (ARCHITECTURE.md §8).
 id = "powah"
 name = "Powah"
-version = "0.2.34"
+version = "0.2.35"
 description = """A port of Powah! (Rearchitected) for Horizon, slice 1: the starter tier of the energy
 chain. The Furnator burns a furnace fuel into carbon and makes 20 FE/t into a 20,000 FE buffer
 (one coal is 48,000 FE); the Energy Cell is a 1,000,000 FE capacitor that takes and gives 1,000
@@ -165,6 +165,9 @@ endermite (upstream's general.dimensional_binding_card, default on) is replaced 
 powah:binding_card_dim with its bound player copied over, and the target is removed; a player
 transmitter holding the dim card charges the bound player in any dimension, where the plain
 card only charges in its own.
+Slice 35 adds the bound look: a binding card carrying powah:bound_player draws its bound
+variant (powah:bound condition on both card item definitions, answered from the component
+the card's use writes), where a blank card draws the plain variant.
 Not yet ported: the GUIs."""
 authors = ["owmii", "Technici4n", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins,

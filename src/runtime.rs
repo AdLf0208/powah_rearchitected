@@ -1094,6 +1094,20 @@ pub fn card_reaches_player(multi_dim: bool, same_level: bool) -> bool {
     multi_dim || same_level
 }
 
+/// The item model property a binding card's look switches on
+/// (`ItemModelProperties.register(..., Powah.id("bound"), renderBindingCard)`, registered
+/// for both card items): the bound variant's model override reads `powah:bound: 1.00`.
+pub const BOUND_LOOK_PROPERTY: &str = "powah:bound";
+
+/// Whether a stack draws with its bound look
+/// (`ItemModelProperties.renderBindingCard`): 1.0 exactly when the stack carries
+/// `powah:bound_player`, 0.0 otherwise — and only for this mod's own property; another
+/// mod's property asked of the same stack is never answered here.
+#[must_use]
+pub fn bound_look(property: &str, has_bound_player: bool) -> bool {
+    property == BOUND_LOOK_PROPERTY && has_bound_player
+}
+
 /// The channels one owner's ender network has at most (`EnderNetwork.MAX_CHANNELS`): a channel
 /// index is 0 ..= 11, and a tier's own count (below) is what its GUI offers.
 pub const MAX_CHANNELS: i32 = 12;
@@ -4198,6 +4212,26 @@ mod tests {
         assert!(
             !card_reaches_player(false, false),
             "a plain card refuses a player in another dimension (the same-level test)"
+        );
+    }
+
+    #[test]
+    fn a_bound_card_draws_bound_and_a_blank_card_does_not() {
+        assert!(
+            bound_look(BOUND_LOOK_PROPERTY, true),
+            "a card carrying powah:bound_player draws its bound variant (powah:bound = 1.0)"
+        );
+        assert!(
+            !bound_look(BOUND_LOOK_PROPERTY, false),
+            "a card with no bound player draws the plain variant (powah:bound = 0.0)"
+        );
+        assert!(
+            !bound_look("example:charged", true),
+            "another mod's property is not ours to answer, bound player or not"
+        );
+        assert_eq!(
+            BOUND_LOOK_PROPERTY, "powah:bound",
+            "the property the jar's model overrides name"
         );
     }
 

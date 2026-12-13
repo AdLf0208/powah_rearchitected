@@ -801,3 +801,26 @@ and the transmitter's widened card test (dim bypasses the same-level test). Devi
 in notes.md: the config ships at its default-on value (a config file setting it false is not
 read, the port-wide convention), the death sound is not played (no sound calls in this port),
 and the `powah:bound` model variant is not carried (slice 12 deviation 5).
+
+## Slice 35 — the bound look (`powah:bound` item model property)
+
+- Predicate (`client/ItemModelProperties.java:13-20`): `ItemProperties.register` for both
+  `BINDING_CARD` and `BINDING_CARD_DIM` under `Powah.id("bound")`; the answer is 1.0 exactly
+  when `stack.has(PowahComponents.BOUND_PLAYER)`, else 0.0 — a presence test on the component,
+  never a decode of its value.
+- Models (jar): `assets/powah/models/item/binding_card.json` and `binding_card_dim.json` carry
+  `overrides: [{predicate: {powah:bound: 1.00}, model: powah:item/binding_card_bound |
+  binding_card_dim_bound}]`; the bound variants are plain `item/generated` on
+  `textures/item/binding_card_bound.png` (320 B) / `binding_card_dim_bound.png` (441 B).
+  Pixel diff (16x16 jar textures): bound swaps only the centre gem — plain card 14 px
+  red->green, dim card 9 px — the rest of each card is byte-identical.
+- 26.3 upgrade in this port: both card item definitions are `minecraft:condition` on
+  `powah:bound` (bound model on_true, plain on_false); the pin resolves a non-vanilla
+  condition property per stack (`ConditionProperty::Custom`) through the
+  `item_model_property` hook, answered here from the raw `powah:bound_player` patch
+  presence on the drawn stack snapshot.
+- Measured pin trap (slice 35 probes): the typed component read
+  (`stack.get(&BoundPlayerComponent)`) answers nothing on the client render snapshot —
+  a bound card kept the red gem in hand and GUI alike — while the raw patch-presence
+  read switches both models. The server-side typed read (transmitter charging) is
+  unaffected and unchanged.

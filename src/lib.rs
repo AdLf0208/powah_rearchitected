@@ -34,10 +34,11 @@ mod powah;
 use std::sync::{Arc, Mutex};
 
 use mod_api::{
-    self, BlockDropsEvent, CommandSource, ComponentTypesEvent, Flow, HearsProjectileImpactsEvent,
-    Hooks, Host, HostSide, LevelHost, LevelTickPostEvent, PlayerTickPostEvent,
-    ProjectileImpactEvent, RegisterCommandsEvent, Registrar, RegistrationContext,
-    RunModCommandEvent, ServerHost, Text, UseItemOnBlockEvent, WorldLifecycleEvent,
+    self, BlockDropsEvent, ClientHost, CommandSource, ComponentTypesEvent, Flow,
+    HearsProjectileImpactsEvent, Hooks, Host, HostSide, ItemModelPropertyEvent, LevelHost,
+    LevelTickPostEvent, PlayerTickPostEvent, ProjectileImpactEvent, RegisterCommandsEvent,
+    Registrar, RegistrationContext, RunModCommandEvent, ServerHost, Text, UseItemOnBlockEvent,
+    WorldLifecycleEvent,
 };
 
 use crate::powah::{Queue, SetOutcome};
@@ -431,6 +432,17 @@ impl Hooks for Mod {
     /// transmitter's tick reads.
     fn component_types(&self, _context: &RegistrationContext, event: &mut ComponentTypesEvent<'_>) {
         event.types.push(powah::BOUND_PLAYER.to_owned());
+    }
+
+    /// A binding card's bound look (slice 35): the `powah:bound` conditional item
+    /// model property both card definitions switch on, answered exactly as upstream's
+    /// `renderBindingCard` answers it — bound exactly when the stack being drawn
+    /// carries `powah:bound_player`. Only this mod's own property is set; any other
+    /// property keeps the value the game resolved it to.
+    fn item_model_property(&self, _host: &dyn ClientHost, event: &mut ItemModelPropertyEvent<'_>) {
+        if event.property == runtime::BOUND_LOOK_PROPERTY {
+            event.value = powah::card_looks_bound(event.property, event.stack);
+        }
     }
 
     /// A block broke: its own item carries its buffer when it is one of the

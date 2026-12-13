@@ -35,7 +35,9 @@ PORT = Path(__file__).resolve().parents[1]
 CARRY = PORT.parent / "_shared" / "carry-work" / "powah" / "carry"
 
 CARRIED = [
-    "assets/powah/items/binding_card_dim.json",
+    # assets/powah/items/binding_card_dim.json was slice 34's plain-model
+    # definition; slice 35 superseded it with the powah:bound condition node
+    # (tools/carry_slice35.py owns it now).
     "assets/powah/textures/item/binding_card_dim.png",
 ]
 

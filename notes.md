@@ -3225,7 +3225,7 @@ spends exactly one of the two carried, and kills the zombie.
 | loot | **tested** — all seven tiers mined in survival, each dropping itself |
 | the decorative `top` half of the block | `not ported` — one block (see deviations); it is a shape and a model, no behaviour |
 | `binding_card_dim` and its EnderMan/Endermite upgrade | `not ported` — the dimensional card bypasses the same-dimension test, which with no dim card is always applied |
-| the `powah:bound` item model property (`binding_card_bound`) | `not ported` — a client model property, not a machine behaviour; a bound card keeps the plain model |
+| the `powah:bound` item model property (`binding_card_bound`) | **tested** — slice 35: both card definitions are `minecraft:condition` on `powah:bound`, answered from the `powah:bound_player` patch presence; bound draws the green-gem variant, blank the red-gem plain model (screenshots read, `tools/e2e-boundlook.sh`) |
 | the GUI, the JEI page and the sounds | `not ported` — slice 1's GUI gap; the ender-eye and zombie-death sounds are not played (this port has no sound calls) |
 
 ### Deviations and upstream defects this slice records
@@ -3247,6 +3247,8 @@ spends exactly one of the two carried, and kills the zombie.
    `card.isMultiDim() ||` arm has no counterpart to bypass.
 5. **The card's bound look is not drawn.** The `powah:bound` item model property is client-side and
    not registered; a bound card keeps the unbound model (`binding_card_bound` is not carried).
+   — **closed by slice 35** (`## Slice 35`): the condition node + `item_model_property` hook
+   draw the bound variant whenever the drawn stack carries `powah:bound_player`.
 6. **No chat line for a card bound to someone else** (`chat.powah.no.binding`): the `use` answer is
    upstream's `FAIL` but this port sends no message (no client text channel is opened here).
 7. **The player-slot numbering is the item place's, not `Inventory`'s.** `Player.invStacks` walks
@@ -7498,7 +7500,7 @@ for it).
 | transmitter cross-dimension refusal (plain card) | **tested** — item exactly unchanged over 40 ticks once the dim bank drained; plain bank kept 388500 of 400000 (only same-dimension ticks spent it) |
 | config `general.dimensional_binding_card` off refuses | unit-tested (`dim_card_conversion(false, true, true)` is `Refused`); not read from a config file in game — stated deviation (port-wide config-default convention) |
 | enderman-death sound | not ported — no sound calls in this port (PearlPart precedent) |
-| `powah:bound` model override / `binding_card_dim_bound` variant | not ported — slice 12 deviation 5 (no client model-property registration carried) |
+| `powah:bound` model override / `binding_card_dim_bound` variant | **tested** — slice 35: the dim card definition is a `powah:bound` condition; a bound dim card draws the green-gem `binding_card_dim_bound` variant, an unbound one the red-gem plain model (screenshots read per the vision rule) |
 | recipe | none exists in the jar — nothing carried, no craft claimed |
 | model / 26.3 item definition / texture; lang entry | carried byte-for-byte / already in this package; validated by `check`/dialect (no rendered claim) |
 | creative-tab entry | carried beside the plain card; not asserted in game (no ctl reads a tab) — `check` validates the tab file |
@@ -7525,25 +7527,90 @@ this slice.
 
 Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-review, rust-port
 
+## Slice 35 — the bound look (0.2.35, pin `11cd443`)
+
+Slice 12's deviation 5 and coverage rows, and slice 34's `powah:bound` row, closed: a
+binding card that carries `powah:bound_player` draws its bound variant, a blank card the
+plain model — in both card items. Gate first (`var/migration/boundlook-slice35/gate.log`,
+green on all four parts): upstream registers the `powah:bound` item model property for
+both cards (`client/ItemModelProperties.java:13-20`), answered 1.0 exactly when the stack
+has `BOUND_PLAYER`; the pin resolves a non-vanilla `minecraft:condition` property per
+stack (`ConditionProperty::Custom`) through the stamped `item_model_property` hook; the
+jar carries both bound models and textures (the bound variant swaps only the centre gem:
+red-dominant unbound, green-dominant bound — 14 px plain, 9 px dim in the 16x16 textures,
+read by eye and by pixel diff).
+
+What shipped: `runtime::bound_look` (the pure rule: our property and a bound player
+present) with its TDD test (red first: 163 passed, 1 failed on the stub); the glue
+(`Hooks::item_model_property` in `src/lib.rs`, `powah::card_looks_bound` in
+`src/powah.rs`); the four carries (`binding_card_bound` / `binding_card_dim_bound`
+models and textures, byte-for-byte from the jar, `tools/carry_slice35.py`); and both card
+item definitions as `minecraft:condition` on `powah:bound` (bound model on_true, plain
+model on_false), superseding slice 1's / slice 34's plain definitions (their carry
+scripts updated to say so).
+
+One measured pin trap, found by probe and recorded in FINDINGS: the typed component
+read (`stack.get(&BoundPlayerComponent)`, which the transmitter's server tick uses
+fine) answers nothing on the client render snapshot — with it, a bound card kept the
+red gem in hand and GUI alike (forced-true probe proved the hook, condition and carries
+all work). The hook therefore reads the raw presence of `powah:bound_player` in the
+drawn stack's component patch — upstream's own test (`stack.has(BOUND_PLAYER)`) is a
+presence test and never decodes the value — and the bound look switches. A second
+measured trap was in my first counter: a quadrant-wide pixel count mistook the green
+chat text `"Player<name>"` for the bound gem while the held card was still red; the
+leg now counts only the held-card box and settle-shots past the hand swing.
+
+### In game (`tools/e2e-boundlook.sh`, launcher game `native-11cd443-881f3d398d34`)
+
+- Unbound dim card held: screenshot read — dark dim card, teal trim, RED centre gem
+  (hotbar icon red too); parsed `card_bound=''`, card-box red=7763 green=0.
+- After `use-item` binds it (`powah:bound_player` parsed, `Player10861`): screenshot
+  read — the same held dim card and hotbar icon now show the GREEN centre gem;
+  card-box red=0 green=4741. Vision and parsed counts agree on both frames.
+- Plain card, same swap: unbound red=8321 green=53 -> bound red=0 green=6375, both
+  frames read (red gem plain, green gem bound).
+- `SELFTEST=bound-look`: `FAIL: SELFTEST flipped: the bound dim card drew its bound
+  (green) look, as it should` + `EXIT:1`. Control (unmodded): parsed `Unknown block
+  type 'powah:binding_card_dim'` + `EXIT:1`.
+- Regressions on the same 0.2.35 package, all PASS + EXIT:0: binding-card-dim,
+  pane-lens (panelens), lens-of-ender, crystal-blocks, charged-snowball, dry-ice,
+  uraninite, reactor, thermo, magmator, link.
+
+### Coverage rows updated by this slice
+
+| family | verdict |
+|---|---|
+| `powah:bound` property on the plain card (`binding_card_bound`) | **tested** — held screenshots read (red unbound / green bound), card-box counts, SELFTEST inversion |
+| `powah:bound` override on the dim card (`binding_card_dim_bound`) | **tested** — same leg, dim pair first |
+| slice 12 deviation 5 (bound look not drawn) | closed |
+
+### Changelog 0.2.35 (for the publish record)
+
+Version 0.2.35 carries, on top of 0.2.34: the bound look. A binding card carrying
+`powah:bound_player` draws its bound variant in the plain and dimensional items alike
+(the `powah:bound` condition both card definitions switch on, answered from the
+component's presence exactly as upstream's renderBindingCard answers it), where a blank
+card keeps the plain variant; proven in game by held-card screenshots read per the
+vision rule (red gem unbound, green gem bound, parsed pixel counts agreeing) with
+`SELFTEST=bound-look` inverting to EXIT:1. Recut at pin
+11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.35** (this slice's behaviour change). Not published by this slice (the
+orchestrator appends it to the retained PR).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-review, rust-port
+
 ## Next slice
 
-**Family:** the bound look — the `powah:bound` item model property
-(gap lines: slice 12's coverage row "`powah:bound` item model property
-(`binding_card_bound`) — not ported"; slice 34's "`powah:bound` model
-override / `binding_card_dim_bound` variant — not ported"). Jar facts:
-both card models carry an override on predicate `powah:bound: 1.00` to a
-bound variant (`models/item/binding_card_bound.json`,
-`binding_card_dim_bound.json`, textures carried in the jar), so a bound
-card draws differently from an unbound one in the plain and dim items
-alike. **Why it fits:** the `machines` tier's client half, and the
-surfaces to gate first are the pin's item-model registration (the SDK
-surface names model-property machinery — gate whether a mod can register
-a custom predicate and what writes it: the `powah:bound_player`
-component's presence is the natural predicate source), the two bound
-model/texture carries, and the rendered assertion. Any absent part is
-`blocked(<symbol>)` for that part only. **In-game assertion:** bind a
-card and convert it, then screenshot the held bound dim card against an
-unbound one offscreen and read both frames (bound texture on the bound
-card, plain texture on the unbound, per the vision rule); a
-`SELFTEST=bound-look` run inverts the bound frame's expectation to
-`EXIT:1`. The GUIs stay outside this order.
+**Family:** the no-binding chat line — slice 12 deviation 6 (`chat.powah.no.binding`:
+using a card bound to another player answers FAIL with a dark-red chat line naming the
+bound player; this port sends no message). **Why it fits:** the last named client-text
+gap on the card family, logic tier, one hook away (`BindingCardItem.use` already
+answers FAIL here; gate the pin's player chat/feedback surface from the use path
+first, any absent part `blocked(<symbol>)`). **In-game assertion:** give the held card
+a written `powah:bound_player` naming a made-up other player, `use-item` it, and assert
+the component still names that player (parsed, nothing rebound), the answer is the FAIL
+side, and `ctl messages` carries the exact `chat.powah.no.binding` line naming them;
+controls beside it: a self-bound card answers PASS with no such line, and an unbound
+card binds. `SELFTEST=no-binding` inverts the text expectation to EXIT:1. The GUIs stay
+outside this order.
