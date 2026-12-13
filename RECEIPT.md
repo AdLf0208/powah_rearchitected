@@ -1,11 +1,11 @@
-# Package receipt — powah 0.2.35
+# Package receipt — powah 0.2.36
 
 | field | value |
 |---|---|
-| version | `0.2.35` |
+| version | `0.2.36` |
 | file | `powah.hmod` |
-| bytes | 821,950 |
-| sha256 | `3dea9d6d0a2569b24c3e592db2d1d3ddcc9711095404867549f3f789a564a4b3` |
+| bytes | 823,194 |
+| sha256 | `9248d293b6d36a9e45f5302fa4f311e302163bba591bb9c47a362d7486aa76ef` |
 | source | this tag — the tree here is the source that produced the archive |
 | game | 26.3 |
 | horizon | `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` |

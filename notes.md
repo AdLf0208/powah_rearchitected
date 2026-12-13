@@ -3251,6 +3251,9 @@ spends exactly one of the two carried, and kills the zombie.
    draw the bound variant whenever the drawn stack carries `powah:bound_player`.
 6. **No chat line for a card bound to someone else** (`chat.powah.no.binding`): the `use` answer is
    upstream's `FAIL` but this port sends no message (no client text channel is opened here).
+   — **closed by slice 36** (`## Slice 36`): the other-player branch answers `FAIL` and shows
+   the dark-red action-bar line naming the bound player via `PlayerRef::action_bar`, with the
+   component kept; self-bound answers `PASS`.
 7. **The player-slot numbering is the item place's, not `Inventory`'s.** `Player.invStacks` walks
    `Inventory`'s numbers (36 main, the armour at 36–39, the off hand at 40); the pin's
    `ItemPlace::PlayerSlot` takes `ItemAccess.forPlayerSlot`'s (0–35, the armour at 100–103, the off
@@ -7600,17 +7603,101 @@ orchestrator appends it to the retained PR).
 
 Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-review, rust-port
 
+## Slice 36 — the no-binding chat line (0.2.36, pin `11cd443`)
+
+Slice 12's deviation 6 closed: using a card bound to another player answers upstream's
+`FAIL` with the dark-red `chat.powah.no.binding` action-bar line naming the bound
+player, and the component is kept verbatim. Gate first
+(`ports/_shared/evidence/powah/nobinding-slice36/gate.log`, green on all parts):
+upstream `item/BindingCardItem.java:57-71` (`use`, shared by both cards) writes the
+clicking player's UUID + display name only when unbound (`:60-64`); bound to someone
+else (`:65-68`) it calls `displayClientMessage(translatable("chat.powah.no.binding",
+boundPlayer.name()).withStyle(DARK_RED), true)` — overlay true, the action bar — and
+returns `FAIL` with the same stack; bound to the actor (`:70`) it falls through to
+`PASS`. The jar lang line is `This Card is already bound to %s!`, interpolated with
+the bound player's stored name, not the actor's. Licence re-cited from the jar in the
+gate: `META-INF/neoforge.mods.toml` says `LGPLv3` (LGPL-3.0-only, rank 1 — the brief's
+"MIT rank 0 presumed" was refuted by the jar and corrected there).
+
+What shipped: `runtime::card_use` (Bind / RefuseOtherPlayer / PassBoundSelf) and
+`NO_BINDING_CHAT_KEY` beside `bound_look`, with its TDD test (red first: 164 passed,
+1 failed on the `todo!()` stub, forwarded); the glue in the shared
+`bind_unbound_card` (`src/powah.rs`): the decoded `powah:bound_player` UUID is
+compared with `UseItemEvent.player`, and the other-player branch sends
+`Text::translate("chat.powah.no.binding", [literal(bound.name)])` styled `dark_red`
+via `PlayerRef::action_bar` (the pin's overlay `SystemChat`, which also reaches the
+acting player inside their hook) and answers `InteractionResult::Fail` without
+touching the stack; self-bound answers `Pass` and sends nothing; unbound binds as
+before. Suite **165 passed** (was 164). Both card Parts share the one function, as
+upstream shares the one `use`.
+
+One rig note, measured in game: `ctl messages` returns the live action-bar overlay
+as its `.actionbar` field (not appended to `.chat[]`), so the leg polls it right
+after `use-item` while the overlay lives; the screenshot was settle-shot after that
+poll, and its faint dark-red text behind the chat box is not the proof — the parsed
+`.actionbar` equality is. Pixel counts stay in the localized held-card box only
+(slice 35 trap 2): the held other-player card counted held-box green=8321 red=201,
+and the frame read by eye shows the same green bound gem in hand and hotbar icon —
+vision and parsed counts agree.
+
+### In game (`tools/e2e-nobinding.sh`, launcher game `native-11cd443-4f3ef6320a09`)
+
+- Self-bound control first: an unbound card bound by use read name `Player23001` with
+  UUID ints `[167420657, 1242378506, -1574359502, -84255916]` — exactly the operator's
+  own UUID ints read from the player entity. A second use (the PASS side) left the
+  component byte-identical and showed no already-bound line in a 6-poll messages
+  window (actionbar empty every poll).
+- Other-player: a card written by SNBT bracket give with
+  `powah:bound_player={gameProfileId:[I;1,2,3,4],name:'NoBindingOther'}` parsed
+  before use as exactly that name and those ints; `use-item` then kept the component
+  exactly (same parsed name and ints after), and `ctl messages` `.actionbar` read
+  `This Card is already bound to NoBindingOther!` verbatim on the first poll.
+- Held other-player card: screenshot read — green centre gem in hand and in the
+  hotbar icon (the bound look, slice 35); held-box counts red=201 green=8321 agree.
+- `SELFTEST=no-binding`: `FAIL: SELFTEST flipped: the other-player card showed the
+  exact no-binding line, as it should` + `EXIT:1`. Control (unmodded): parsed
+  `Unknown block type 'powah:binding_card'` + `EXIT:1`.
+- Regressions on the same 0.2.36 package, all `PASS` + `EXIT:0`: boundlook,
+  binding-card-dim, pane-lens, lens-of-ender, crystal-blocks, charged-snowball,
+  dry-ice, uraninite, reactor, thermo, magmator and link.
+
+### Coverage rows updated by this slice
+
+| family | verdict |
+|---|---|
+| `BindingCardItem.use` other-player branch (`FAIL` + `chat.powah.no.binding` line, component kept) | **tested** — written other-player card: component parsed exact before/after, `.actionbar` exact line naming them, SELFTEST inversion |
+| `BindingCardItem.use` self-bound branch (`PASS`, no line) | **tested** — operator-bound card, UUID ints equal to the operator's, second use unchanged with no line in the poll |
+| `BindingCardItem.use` unbound branch (bind to the clicker) | **tested** — the self control's first use (already proven since slice 12, re-asserted exact here) |
+| slice 12 deviation 6 (no chat line for a card bound to someone else) | closed |
+
+### Changelog 0.2.36 (for the publish record)
+
+Version 0.2.36 carries, on top of 0.2.35: the no-binding line. Using a binding card
+bound to another player now answers FAIL and shows the dark-red action-bar line
+This Card is already bound to <bound player name>, exactly upstream's
+chat.powah.no.binding, with the card's powah:bound_player component kept verbatim;
+a card bound to the clicking player answers PASS with no line, and an unbound card
+still binds. Proven in game with a written other-player component (parsed exact
+before and after the FAIL use, ctl messages actionbar verbatim) beside the
+self-bound PASS control. Recut at pin
+11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.36** (this slice's behaviour change). Not published by this slice (the
+orchestrator appends it to the retained PR).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-review, rust-port
+
 ## Next slice
 
-**Family:** the no-binding chat line — slice 12 deviation 6 (`chat.powah.no.binding`:
-using a card bound to another player answers FAIL with a dark-red chat line naming the
-bound player; this port sends no message). **Why it fits:** the last named client-text
-gap on the card family, logic tier, one hook away (`BindingCardItem.use` already
-answers FAIL here; gate the pin's player chat/feedback surface from the use path
-first, any absent part `blocked(<symbol>)`). **In-game assertion:** give the held card
-a written `powah:bound_player` naming a made-up other player, `use-item` it, and assert
-the component still names that player (parsed, nothing rebound), the answer is the FAIL
-side, and `ctl messages` carries the exact `chat.powah.no.binding` line naming them;
-controls beside it: a self-bound card answers PASS with no such line, and an unbound
-card binds. `SELFTEST=no-binding` inverts the text expectation to EXIT:1. The GUIs stay
+**Family:** the binding-card hover tooltip — `BindingCardItem.appendHoverText`
+(`item/BindingCardItem.java:82-90`): an unbound card adds the dark-gray
+`info.powah.click.to.bind` line (`Right click to bind.`), a bound card adds the gray
+`info.lollipop.owner` line (`Owner: %s`) naming the bound player in yellow; this port
+shows neither. **Why it fits:** the last named client-text gap on the card family,
+logic/client tier, no new item behaviour; gate the pin's tooltip surface and a
+`ctl`-readable hover/screenshot route first, any absent part `blocked(<symbol>)`.
+**In-game assertion:** hold a written other-player-bound card and read its tooltip
+line naming them (parsed where the surface allows, else a read screenshot with the
+exact text), beside an unbound card showing `Right click to bind.` and no owner line;
+`SELFTEST=card-tooltip` inverts the owner-text expectation to EXIT:1. The GUIs stay
 outside this order.

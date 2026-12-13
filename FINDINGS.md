@@ -824,3 +824,30 @@ and the `powah:bound` model variant is not carried (slice 12 deviation 5).
   a bound card kept the red gem in hand and GUI alike — while the raw patch-presence
   read switches both models. The server-side typed read (transmitter charging) is
   unaffected and unchanged.
+
+## Slice 36 — the no-binding chat line (`chat.powah.no.binding`)
+
+- Emit path (`item/BindingCardItem.java:57-71`, `use`, shared by both card items — one
+  class, the `isMultiDim` flag is item identity only): unbound (`:59-64`) writes
+  `BOUND_PLAYER = BoundPlayer(playerIn.getUUID(), playerIn.getDisplayName().getString())`
+  and answers `SUCCESS`; bound to another player (`:65-66`,
+  `!playerIn.getUUID().equals(boundPlayer.gameProfileId())`) calls
+  `playerIn.displayClientMessage(Component.translatable("chat.powah.no.binding",
+  boundPlayer.name()).withStyle(ChatFormatting.DARK_RED), true)` and returns `FAIL`
+  with the same stack holder — the component is kept verbatim (nothing is written,
+  cleared or rebound), and the interpolation is the bound player's stored `name`, not
+  the actor's. Bound to the actor themself (`:70`) falls through to `PASS`.
+  `displayClientMessage(component, true)`: the second argument is the action-bar
+  overlay, so the line shows over the hotbar, not in the chat history.
+- Lang (jar `assets/powah/lang/en_us.json`): `chat.powah.no.binding` =
+  `This Card is already bound to %s!`.
+- 26.3 upgrade in this port: `runtime::card_use(has_bound_player, bound_to_actor)`
+  (Bind / RefuseOtherPlayer / PassBoundSelf) beside `bound_look`; the shared
+  `bind_unbound_card` glue compares the decoded component's UUID with
+  `UseItemEvent.player`, and on the other-player branch sends
+  `Text::translate("chat.powah.no.binding", [literal(bound.name)])` styled
+  `dark_red` through `PlayerRef::action_bar` (the pin's overlay=true
+  `SystemChat`) and answers `InteractionResult::Fail`. `ctl messages` reads the
+  live overlay back as its `.actionbar` field (pin
+  `crates/horizon-client/src/game/runtime/agent/mod.rs:918-929`), which the leg
+  polls while the overlay lives.

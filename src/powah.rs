@@ -25,26 +25,27 @@ use mod_api::{
     HostSide, HostTransaction, Identifier, InteractionResult, ItemComponentHandler, ItemDrop,
     ItemInteractMobEvent, ItemKey, ItemPart, ItemPlace, ItemStack, LevelDimension, LevelHost,
     LevelKey, LevelRef, ModContainer, ModEnergyBuffer, ModFluidTanks, NeighbourUpdate,
-    OnBlockPlacedByEvent, PlayerRef, ProjectileImpactEvent, Registrar, ServerHost, Tag,
+    OnBlockPlacedByEvent, PlayerRef, ProjectileImpactEvent, Registrar, ServerHost, Tag, Text,
     Transaction, UseItemEvent, UseItemOnBlockEvent, move_energy,
 };
 
 use crate::runtime::{
-    BATTERY_TIER_COUNT, BatteryTier, CABLE_TIER_COUNT, CELL_TIER_COUNT, CableTier, CellTier,
-    Channel, CreativeCellTier, DISCHARGER_TIER_COUNT, DimCardConversion, DischargerTier,
+    BATTERY_TIER_COUNT, BatteryTier, CABLE_TIER_COUNT, CELL_TIER_COUNT, CableTier, CardUse,
+    CellTier, Channel, CreativeCellTier, DISCHARGER_TIER_COUNT, DimCardConversion, DischargerTier,
     ENDER_TIER_COUNT, EnderTier, EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier,
     HOPPER_TIER_COUNT, HopperTier, LensInstall, LinkAction, MAGMATOR_TANK_CAPACITY_MB,
-    MAGMATOR_TIER_COUNT, MAX_CHANNELS, Magmator, MagmatorTier, Neighbour, ORB_MAX_ENERGY,
-    ORB_OUTPUT_SLOT, ORB_SLOTS, PaneLens, REACTOR_TANK_CAPACITY_MB, REACTOR_TIER_COUNT,
-    ROD_TIER_COUNT, Reactor, ReactorInputs, ReactorTier, RedstoneMode, RodTier, SOLAR_TIER_COUNT,
-    ScopedLinks, Sky, SolarTier, StoredClick, THERMO_TANK_CAPACITY_MB, THERMO_TIER_COUNT,
-    TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchMode, battery_tier, cable_tier,
-    cell_tier, charged_snowball_hit, check_redstone, clamp_energy, comparator_strength,
-    creative_after_give, creative_cell_tier, default_sides, dim_card_conversion, discharger_tier,
-    ender_cell_tier, ender_gate_tier, furnator_tier, lens_install, lightning_point, link_in_range,
-    magmator_tier, network_moves, pane_lens, push_amount, reactor_coolant_temperature,
-    reactor_fuel, reactor_solid_coolant, reactor_tier, rod_tier, rotate_facing,
-    thermo_coolant_temperature, thermo_heat, thermo_tier, wrench_next_face,
+    MAGMATOR_TIER_COUNT, MAX_CHANNELS, Magmator, MagmatorTier, NO_BINDING_CHAT_KEY, Neighbour,
+    ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS, PaneLens, REACTOR_TANK_CAPACITY_MB,
+    REACTOR_TIER_COUNT, ROD_TIER_COUNT, Reactor, ReactorInputs, ReactorTier, RedstoneMode, RodTier,
+    SOLAR_TIER_COUNT, ScopedLinks, Sky, SolarTier, StoredClick, THERMO_TANK_CAPACITY_MB,
+    THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchMode,
+    battery_tier, cable_tier, card_use, cell_tier, charged_snowball_hit, check_redstone,
+    clamp_energy, comparator_strength, creative_after_give, creative_cell_tier, default_sides,
+    dim_card_conversion, discharger_tier, ender_cell_tier, ender_gate_tier, furnator_tier,
+    lens_install, lightning_point, link_in_range, magmator_tier, network_moves, pane_lens,
+    push_amount, reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant, reactor_tier,
+    rod_tier, rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier,
+    wrench_next_face,
 };
 
 /// The energizing orb block and its item.
@@ -5924,9 +5925,9 @@ impl ItemPart for CardPart {
         let _ = entity.remove(host, mod_api::RemovalReason::Killed);
         Some(InteractionResult::Success)
     }
-    /// `use`: an unbound card takes the clicking player's UUID and name; a bound one is upstream's
-    /// `PASS` (it does nothing, and one clicked by someone else answers `FAIL` there — this port
-    /// has no chat line for it, see `notes.md`).
+    /// `use`: an unbound card takes the clicking player's UUID and name; a card bound to
+    /// someone else answers upstream's `FAIL` with the `chat.powah.no.binding` line naming
+    /// the bound player (slice 36); a card bound to the clicking player answers `PASS`.
     fn use_item(&self, host: HostSide, event: &mut UseItemEvent<'_>) -> Option<InteractionResult> {
         bind_unbound_card(host, event)
     }
@@ -5946,29 +5947,49 @@ impl ItemPart for DimCardPart {
     }
 }
 
-/// `BindingCardItem.use`'s bind, shared by both card items' Parts.
+/// `BindingCardItem.use`, shared by both card items' Parts: an unbound card binds to
+/// the clicking player; a card bound to someone else keeps its component, answers
+/// `FAIL` and shows that player the dark-red `chat.powah.no.binding` line over their
+/// hotbar (upstream's `displayClientMessage(..., true)`); a card bound to the clicking
+/// player answers `PASS` and nothing is sent.
 fn bind_unbound_card(host: HostSide, event: &mut UseItemEvent<'_>) -> Option<InteractionResult> {
     let HostSide::Server(host) = host else {
         return None;
     };
-    if bound_player_of(event.stack).is_some() {
-        return Some(InteractionResult::Pass);
+    let bound = bound_player_of(event.stack);
+    let bound_to_actor = bound
+        .as_ref()
+        .is_some_and(|value| value.uuid == event.player);
+    match card_use(bound.is_some(), bound_to_actor) {
+        CardUse::Bind => {
+            let player = host.player(event.player)?;
+            let name = player.name(&*host)?;
+            let slot = hand_slot(&*host, player, event.hand)?;
+            let mut stack = event.stack.clone();
+            stack
+                .set(
+                    &BoundPlayerComponent,
+                    BoundPlayerValue {
+                        uuid: event.player,
+                        name,
+                    },
+                )
+                .ok()?;
+            player.set_inventory_slot(host, slot, Some(stack)).ok()?;
+            Some(InteractionResult::Success)
+        }
+        CardUse::RefuseOtherPlayer => {
+            let bound = bound?;
+            let mut line =
+                Text::translate(NO_BINDING_CHAT_KEY, vec![Text::literal(bound.name.clone())]);
+            line.style.color = Some("dark_red".to_string());
+            if let Some(player) = host.player(event.player) {
+                let _ = player.action_bar(host, line);
+            }
+            Some(InteractionResult::Fail)
+        }
+        CardUse::PassBoundSelf => Some(InteractionResult::Pass),
     }
-    let player = host.player(event.player)?;
-    let name = player.name(&*host)?;
-    let slot = hand_slot(&*host, player, event.hand)?;
-    let mut bound = event.stack.clone();
-    bound
-        .set(
-            &BoundPlayerComponent,
-            BoundPlayerValue {
-                uuid: event.player,
-                name,
-            },
-        )
-        .ok()?;
-    player.set_inventory_slot(host, slot, Some(bound)).ok()?;
-    Some(InteractionResult::Success)
 }
 
 /// The `Inventory` slot `hand` holds its stack in: the selected hotbar slot for the main hand and

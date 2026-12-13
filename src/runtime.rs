@@ -1108,6 +1108,40 @@ pub fn bound_look(property: &str, has_bound_player: bool) -> bool {
     property == BOUND_LOOK_PROPERTY && has_bound_player
 }
 
+/// The chat line a card bound to another player answers with
+/// (`Component.translatable("chat.powah.no.binding", boundPlayer.name())`):
+/// `This Card is already bound to %s!` in the jar's `en_us.json`.
+pub const NO_BINDING_CHAT_KEY: &str = "chat.powah.no.binding";
+
+/// What using a binding card does (`BindingCardItem.use`): an unbound card binds
+/// to the player who clicked it; a card bound to someone else refuses with the
+/// `chat.powah.no.binding` line and `FAIL` (the component is kept); a card bound
+/// to the clicking player themself falls through with `PASS`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardUse {
+    /// Bind the unbound card to the clicking player.
+    Bind,
+    /// A card bound to another player: refuse, keep the component, name them.
+    RefuseOtherPlayer,
+    /// A card bound to the clicking player: nothing happens.
+    PassBoundSelf,
+}
+
+/// The use rule for a binding card: `has_bound_player` is whether the stack
+/// carries `powah:bound_player` at all; `bound_to_actor` is whether that bound
+/// player's UUID is the clicking player's (upstream's
+/// `playerIn.getUUID().equals(boundPlayer.gameProfileId())`).
+#[must_use]
+pub fn card_use(has_bound_player: bool, bound_to_actor: bool) -> CardUse {
+    if !has_bound_player {
+        CardUse::Bind
+    } else if bound_to_actor {
+        CardUse::PassBoundSelf
+    } else {
+        CardUse::RefuseOtherPlayer
+    }
+}
+
 /// The channels one owner's ender network has at most (`EnderNetwork.MAX_CHANNELS`): a channel
 /// index is 0 ..= 11, and a tier's own count (below) is what its GUI offers.
 pub const MAX_CHANNELS: i32 = 12;
@@ -4232,6 +4266,29 @@ mod tests {
         assert_eq!(
             BOUND_LOOK_PROPERTY, "powah:bound",
             "the property the jar's model overrides name"
+        );
+    }
+
+    #[test]
+    fn binding_card_use_binds_refuses_others_and_passes_self() {
+        assert_eq!(
+            card_use(false, false),
+            CardUse::Bind,
+            "an unbound card binds to the player who clicked it (BindingCardItem.use:60-64)"
+        );
+        assert_eq!(
+            card_use(true, false),
+            CardUse::RefuseOtherPlayer,
+            "a card bound to someone else refuses with FAIL and the no-binding line (:65-68)"
+        );
+        assert_eq!(
+            card_use(true, true),
+            CardUse::PassBoundSelf,
+            "a card bound to the clicking player falls through with PASS (:70)"
+        );
+        assert_eq!(
+            NO_BINDING_CHAT_KEY, "chat.powah.no.binding",
+            "the refusal branch's translatable key, named with the bound player's name"
         );
     }
 
