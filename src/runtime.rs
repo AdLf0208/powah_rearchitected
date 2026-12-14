@@ -1142,6 +1142,33 @@ pub fn card_use(has_bound_player: bool, bound_to_actor: bool) -> CardUse {
     }
 }
 
+/// The hover line a binding card shows (`BindingCardItem.appendHoverText`): an
+/// unbound card adds the refusal-to-bind hint, a bound card names its owner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardTooltip {
+    /// No `powah:bound_player`: `info.powah.click.to.bind`.
+    Unbound,
+    /// A bound player is carried: `info.lollipop.owner` naming them.
+    Bound,
+}
+
+/// The unbound card's hover key (`Right click to bind.` in the jar's lang).
+pub const CARD_TOOLTIP_UNBOUND_KEY: &str = "info.powah.click.to.bind";
+
+/// The bound card's hover key (`Owner: %s` in the jar's lollipop lang).
+pub const CARD_TOOLTIP_OWNER_KEY: &str = "info.lollipop.owner";
+
+/// The hover rule for a binding card: bound exactly when the stack carries a
+/// decodable `powah:bound_player` (upstream's `stack.get(...) == null` test).
+#[must_use]
+pub fn card_tooltip(has_bound_player: bool) -> CardTooltip {
+    if has_bound_player {
+        CardTooltip::Bound
+    } else {
+        CardTooltip::Unbound
+    }
+}
+
 /// The channels one owner's ender network has at most (`EnderNetwork.MAX_CHANNELS`): a channel
 /// index is 0 ..= 11, and a tier's own count (below) is what its GUI offers.
 pub const MAX_CHANNELS: i32 = 12;
@@ -4289,6 +4316,28 @@ mod tests {
         assert_eq!(
             NO_BINDING_CHAT_KEY, "chat.powah.no.binding",
             "the refusal branch's translatable key, named with the bound player's name"
+        );
+    }
+
+    #[test]
+    fn binding_card_tooltip_hints_unbound_and_names_a_bound_owner() {
+        assert_eq!(
+            card_tooltip(false),
+            CardTooltip::Unbound,
+            "an unbound card adds the click-to-bind line (appendHoverText:84-85)"
+        );
+        assert_eq!(
+            card_tooltip(true),
+            CardTooltip::Bound,
+            "a bound card adds the owner line (appendHoverText:86-88)"
+        );
+        assert_eq!(
+            CARD_TOOLTIP_UNBOUND_KEY, "info.powah.click.to.bind",
+            "the unbound branch's translatable key (Right click to bind.)"
+        );
+        assert_eq!(
+            CARD_TOOLTIP_OWNER_KEY, "info.lollipop.owner",
+            "the bound branch's translatable key (Owner: %s)"
         );
     }
 

@@ -851,3 +851,34 @@ and the `powah:bound` model variant is not carried (slice 12 deviation 5).
   live overlay back as its `.actionbar` field (pin
   `crates/horizon-client/src/game/runtime/agent/mod.rs:918-929`), which the leg
   polls while the overlay lives.
+
+## Slice 37 — the binding-card hover tooltip (`appendHoverText`)
+
+- Emit path (`item/BindingCardItem.java:82-90`): `boundPlayer =
+  stack.get(PowahComponents.BOUND_PLAYER)`; null (`:84-85`) adds
+  `Component.translatable("info.powah.click.to.bind").withStyle(DARK_GRAY)`;
+  otherwise (`:86-88`) adds `Component.translatable("info.lollipop.owner",
+  ChatFormatting.YELLOW + boundPlayer.name()).withStyle(GRAY)`. The name is the
+  component's stored name (written at bind time, `:61-63`), not a lookup of the
+  viewing player, so the line reads verbatim for any bound player, self
+  included. One class serves both card items (`Itms.java:42-45`:
+  `BINDING_CARD` with `isMultiDim=false`, `BINDING_CARD_DIM` with `true`), and
+  `appendHoverText` never reads `isMultiDim`, so the branches are identical for
+  plain and dimensional cards.
+- Lang (jar): `info.powah.click.to.bind` = `Right click to bind.`
+  (`assets/powah/lang/en_us.json`); `info.lollipop.owner` = `Owner: %s`
+  (`assets/lollipop/lang/en_us.json` — the lollipop library's own lang file,
+  not carried by this port before slice 37).
+- 26.3 upgrade in this port: `runtime::card_tooltip(has_bound_player)`
+  (Unbound / Bound) beside `card_use`; both card Parts answer the pin's
+  `ItemPart::tooltip` collect hook (the `appendHoverText` position,
+  `TooltipEvent { stack, lines }`) through one shared `append_card_tooltip`:
+  translated unbound key styled `dark_gray`, translated owner key styled
+  `gray` with a yellow-styled literal name argument, tuple colour `u32::MAX`
+  (the text's own). The name read (`bound_player_client`) is the typed
+  component read with the raw component-patch decode as fallback, per the
+  slice-35 measurement that the typed read answers nothing on a client
+  snapshot. No ctl reply carries tooltip text, so the leg proves wording by
+  read-opened hover screenshots over parsed slot geometry (the pocketstorage
+  phase-M oracle), with a tooltip-box pixel differential against a plain
+  diamond.

@@ -116,6 +116,7 @@
     "gui.powah.jei.category.magmatic": "Magmatic Fluids",
     "gui.powah.jei.category.reactor.fuels": "Reactor Fuels",
     "gui.powah.jei.category.solid.coolant": "Solid Coolants",
+    "info.lollipop.owner": "Owner: %s",
     "info.powah.carbon": "Carbon",
     "info.powah.channel": "Channel: %s",
     "info.powah.charging.speed": "Charging Speed: %s FE/t",

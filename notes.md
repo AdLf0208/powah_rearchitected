@@ -7687,17 +7687,129 @@ orchestrator appends it to the retained PR).
 
 Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-review, rust-port
 
+## Slice 37 — the binding-card hover tooltip (0.2.37, pin `11cd443`)
+
+The card family's last named client-text gap closed: an unbound card shows the
+dark-gray bind hint, a bound card (plain or dimensional) names its owner. Gate first
+(`ports/_shared/evidence/powah/cardtooltip-slice37/gate.log`, green on all parts):
+upstream `item/BindingCardItem.java:82-90` (`appendHoverText`, one class for both
+card items — `Itms.java:42-45` registers plain `isMultiDim=false` and dim `true`,
+and the method never reads the flag): unbound (`stack.get(BOUND_PLAYER) == null`,
+:83-85) adds `Component.translatable("info.powah.click.to.bind")` styled
+`DARK_GRAY`; bound (:86-88) adds
+`Component.translatable("info.lollipop.owner", ChatFormatting.YELLOW +
+boundPlayer.name())` styled `GRAY` — the stored component name, never a live
+player lookup, so an other player's name reads verbatim and a self-bound card
+names the actor by the same line (no self/other branch). Jar lang exact:
+`info.powah.click.to.bind` is `Right click to bind.` (already carried) and
+`info.lollipop.owner` is `Owner: %s` (jar `assets/lollipop/lang/en_us.json`; this
+slice carries that one key into this package's lang). Licence re-cited from the
+jar: `LGPLv3`, LGPL-3.0-only rank 1.
+
+What shipped: `runtime::card_tooltip` (Unbound / Bound) with
+`CARD_TOOLTIP_UNBOUND_KEY` / `CARD_TOOLTIP_OWNER_KEY` beside `card_use`, with its
+TDD test (red first: 165 passed, 1 failed on the `todo!()` stub, forwarded); the
+glue in the shared `append_card_tooltip` (`src/powah.rs`), attached as
+`ItemPart::tooltip` to both `CardPart` and `DimCardPart` — the pin's
+`appendHoverText`-position collect hook (`TooltipEvent { stack, lines }`, tuple
+colour `u32::MAX` keeps the text's own). The unbound line is
+`Text::translate("info.powah.click.to.bind")` styled `dark_gray`; the bound line
+is the translated owner key styled `gray` with the name argument a yellow-styled
+literal, upstream's two-tone shape. The bound name is read by
+`bound_player_client`: the typed component read, with the slice-35 raw-patch
+decode as fallback (the typed read was measured answering nothing on a client
+render snapshot; a present-but-undecodable component decodes to none and takes
+the unbound branch, matching upstream's `stack.get` returning null). Suite
+**166 passed** (was 165).
+
+Build coordination: `BUILD_LOCAL` unset, forwarded first per step (unit, clippy,
+fmt, build x2, check all on the remote runner; fmt needed two import rewraps
+applied from the forwarded diffs). Scoped-local only after the logged forwarded
+failure of that exact step: `fits` (remote has no target tree, `FITS_EXIT:2` in
+`sdk-fits-forwarded.log`; local slot then ran the pin form, `11cd443 made for`,
+`FITS_EXIT:0`), `verify-sdk-package` (local python, precedent), the local
+launcher build (precedent), and `e2e` (forwarded attempt failed on the remote
+with the script path unresolved, `EXIT:127`, kept as
+`e2e-cardtooltip-forwarded-attempt.log`; scoped-local via `build-slot.sh e2e`
+with the launcher env, the slices 25-36 form).
+
+### In game (`tools/e2e-cardtooltip.sh`, launcher game `native-11cd443-8cd9a09afd8d`)
+
+No ctl reply carries tooltip text, so the leg follows the pocketstorage route:
+survival inventory screen, parsed slot items (`ctl screen`) and parsed slot
+bounds (`ctl ui`), hover by `ctl scroll-at`, `--offscreen` screenshots, a
+tooltip-box pixel differential against a plain-diamond name-only control, and
+the exact wording read from the PNGs (vision). All six frames were read-opened
+and agree with the parsed expectations; no discrepancy:
+
+- Self-bound control: an unbound plain card bound by use read name
+  `Player30403` with UUID ints `[-2010762856, -927187674, -1828177752,
+  -1109761281]` exactly the operator's own; its hover frame reads `Binding
+  Card` / `Owner: Player30403` (gray label, yellow name).
+- Other-player, both cards: written cards
+  (`powah:bound_player={gameProfileId:[I;1,2,3,4],name:'TooltipOther'}`) parsed
+  name and ints exact before the hover; the plain frame reads `Binding Card` /
+  `Owner: TooltipOther` and the dim frame reads `Binding Card (Dimensional)` /
+  `Owner: TooltipOther`.
+- Unbound controls beside them: the plain frame reads `Binding Card` / `Right
+  click to bind.` and the dim frame reads `Binding Card (Dimensional)` / `Right
+  click to bind.`, in dark gray, no owner line.
+- Diamond control: `Diamond` only, one line.
+- Box differential (tooltip fill only): diamond 111070 px; self-bound 124492,
+  other-plain 124779, unbound-plain 125111, unbound-dim 130911, other-dim
+  126026 — every card box strictly larger.
+- `SELFTEST=card-tooltip`: `FAIL: SELFTEST flipped: the other-bound plain card
+  drew a larger tooltip box than the plain diamond, as it should` + `EXIT:1`.
+  Control (unmodded): parsed `Unknown block type 'powah:binding_card'` +
+  `EXIT:1`.
+- Regressions on the same 0.2.37 package, all `PASS` + `EXIT:0`: boundlook,
+  nobinding, binding-card-dim, pane-lens, lens-of-ender, crystal-blocks,
+  charged-snowball, dry-ice, uraninite, reactor, thermo, magmator and link.
+  (One parallel batch collided on the shared launcher socket and spuriously
+  reddened boundlook/dim; those logs were rerun sequentially green — the kept
+  logs are the sequential runs.)
+
+### Coverage rows updated by this slice
+
+| family | verdict |
+|---|---|
+| `BindingCardItem.appendHoverText` unbound branch (`info.powah.click.to.bind`, dark gray) | **tested** — unbound plain and dim hovers read `Right click to bind.` verbatim beside the bound frames, box differential, SELFTEST inversion |
+| `BindingCardItem.appendHoverText` bound branch, other player (`info.lollipop.owner`, gray + yellow name) | **tested** — written plain and dim cards parsed name/ints exact before hover, frames read `Owner: TooltipOther` verbatim |
+| `BindingCardItem.appendHoverText` bound branch, self | **tested** — operator-bound plain card, UUID ints equal to the operator's, frame reads `Owner: Player30403` |
+| `info.lollipop.owner` lang key | **tested** — carried from the jar's lollipop lang this slice; both bound frames resolve it |
+
+### Changelog 0.2.37 (for the publish record)
+
+Version 0.2.37 carries, on top of 0.2.36: the binding-card hover tooltip. An
+unbound binding card (plain or dimensional) shows the dark-gray Right click to
+bind. line, and a bound card shows the gray Owner line naming the bound player
+in yellow, exactly upstream's appendHoverText for both card items; the name is
+the stored component name, so another player's card names them verbatim.
+Proven in game by inventory hover screenshots read per the vision rule (bound,
+unbound, self-bound and diamond-control frames agreeing with the parsed bounds
+and box counts) with SELFTEST=card-tooltip inverting to EXIT:1. Recut at pin
+11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.37** (this slice's behaviour change). Not published by this slice
+(the orchestrator appends it to the retained PR).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-review, rust-port
+
 ## Next slice
 
-**Family:** the binding-card hover tooltip — `BindingCardItem.appendHoverText`
-(`item/BindingCardItem.java:82-90`): an unbound card adds the dark-gray
-`info.powah.click.to.bind` line (`Right click to bind.`), a bound card adds the gray
-`info.lollipop.owner` line (`Owner: %s`) naming the bound player in yellow; this port
-shows neither. **Why it fits:** the last named client-text gap on the card family,
-logic/client tier, no new item behaviour; gate the pin's tooltip surface and a
-`ctl`-readable hover/screenshot route first, any absent part `blocked(<symbol>)`.
-**In-game assertion:** hold a written other-player-bound card and read its tooltip
-line naming them (parsed where the surface allows, else a read screenshot with the
-exact text), beside an unbound card showing `Right click to bind.` and no owner line;
-`SELFTEST=card-tooltip` inverts the owner-text expectation to EXIT:1. The GUIs stay
-outside this order.
+**Family:** the blocked energizing row recheck — `powah:uraninite` from one
+`c:ingots/uranium` at 30,000 FE (jar `RecipeProvider` load-gated on the tag
+being non-empty; this port's slice-31 `blocked(c:ingots/uranium)` row). The
+blocker named then — no tag member at 26.3 — has changed: our Mekanism port now
+registers `mekanism:ingot_uranium` in `c:ingots/uranium`
+(`ports/mekanism/data/c/tags/item/ingots/uranium.json`). **Why it fits:** a
+runtime energizing row is the established slice-5/24 shape (concrete member
+lists), logic tier, no new machine; gate first whether the orb can resolve the
+tag live at the pin (a host tag query) or whether the row must name the foreign
+member id, and whether a two-package launcher game can carry the co-install
+proof — any absent part stays `blocked(<symbol>)` with the re-audit recorded.
+**In-game assertion:** with the tag member present, the orb energizes one
+`mekanism:ingot_uranium` at exactly 30,000 FE into one `powah:uraninite`
+(parsed inventory counts before/after), a stone control energizes nothing;
+`SELFTEST=uranium-energizing` inverts the output expectation to EXIT:1. The
+GUIs stay outside this order.

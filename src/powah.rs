@@ -20,27 +20,28 @@ use mod_api::{
     self, AnalogOutputEvent, AttachmentCodec, AttachmentError, AttachmentType, BlockClick,
     BlockDropsEvent, BlockEntityPart, BlockEntityTickEvent, BlockEntityTickReply,
     BlockEntityTicksEvent, BlockEntityTypeKey, BlockFace, BlockPart, BlockSide, BlockUpdateFlags,
-    Command, CommandArgumentValue, Component, ComponentId, Compound, Direction, ENERGY,
+    ClientHost, Command, CommandArgumentValue, Component, ComponentId, Compound, Direction, ENERGY,
     EnergyHandler, Flow, Hand, HasAnalogOutputEvent, HearsProjectileImpactsEvent, Holder, Host,
     HostSide, HostTransaction, Identifier, InteractionResult, ItemComponentHandler, ItemDrop,
     ItemInteractMobEvent, ItemKey, ItemPart, ItemPlace, ItemStack, LevelDimension, LevelHost,
     LevelKey, LevelRef, ModContainer, ModEnergyBuffer, ModFluidTanks, NeighbourUpdate,
     OnBlockPlacedByEvent, PlayerRef, ProjectileImpactEvent, Registrar, ServerHost, Tag, Text,
-    Transaction, UseItemEvent, UseItemOnBlockEvent, move_energy,
+    TooltipEvent, Transaction, UseItemEvent, UseItemOnBlockEvent, move_energy,
 };
 
 use crate::runtime::{
-    BATTERY_TIER_COUNT, BatteryTier, CABLE_TIER_COUNT, CELL_TIER_COUNT, CableTier, CardUse,
-    CellTier, Channel, CreativeCellTier, DISCHARGER_TIER_COUNT, DimCardConversion, DischargerTier,
-    ENDER_TIER_COUNT, EnderTier, EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier,
-    HOPPER_TIER_COUNT, HopperTier, LensInstall, LinkAction, MAGMATOR_TANK_CAPACITY_MB,
-    MAGMATOR_TIER_COUNT, MAX_CHANNELS, Magmator, MagmatorTier, NO_BINDING_CHAT_KEY, Neighbour,
-    ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS, PaneLens, REACTOR_TANK_CAPACITY_MB,
-    REACTOR_TIER_COUNT, ROD_TIER_COUNT, Reactor, ReactorInputs, ReactorTier, RedstoneMode, RodTier,
-    SOLAR_TIER_COUNT, ScopedLinks, Sky, SolarTier, StoredClick, THERMO_TANK_CAPACITY_MB,
-    THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchMode,
-    battery_tier, cable_tier, card_use, cell_tier, charged_snowball_hit, check_redstone,
-    clamp_energy, comparator_strength, creative_after_give, creative_cell_tier, default_sides,
+    BATTERY_TIER_COUNT, BatteryTier, CABLE_TIER_COUNT, CARD_TOOLTIP_OWNER_KEY,
+    CARD_TOOLTIP_UNBOUND_KEY, CELL_TIER_COUNT, CableTier, CardTooltip, CardUse, CellTier, Channel,
+    CreativeCellTier, DISCHARGER_TIER_COUNT, DimCardConversion, DischargerTier, ENDER_TIER_COUNT,
+    EnderTier, EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier, HOPPER_TIER_COUNT,
+    HopperTier, LensInstall, LinkAction, MAGMATOR_TANK_CAPACITY_MB, MAGMATOR_TIER_COUNT,
+    MAX_CHANNELS, Magmator, MagmatorTier, NO_BINDING_CHAT_KEY, Neighbour, ORB_MAX_ENERGY,
+    ORB_OUTPUT_SLOT, ORB_SLOTS, PaneLens, REACTOR_TANK_CAPACITY_MB, REACTOR_TIER_COUNT,
+    ROD_TIER_COUNT, Reactor, ReactorInputs, ReactorTier, RedstoneMode, RodTier, SOLAR_TIER_COUNT,
+    ScopedLinks, Sky, SolarTier, StoredClick, THERMO_TANK_CAPACITY_MB, THERMO_TIER_COUNT,
+    TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchMode, battery_tier, cable_tier,
+    card_tooltip, card_use, cell_tier, charged_snowball_hit, check_redstone, clamp_energy,
+    comparator_strength, creative_after_give, creative_cell_tier, default_sides,
     dim_card_conversion, discharger_tier, ender_cell_tier, ender_gate_tier, furnator_tier,
     lens_install, lightning_point, link_in_range, magmator_tier, network_moves, pane_lens,
     push_amount, reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant, reactor_tier,
@@ -1621,6 +1622,18 @@ fn uuid_of(ints: [i32; 4]) -> u128 {
 /// a bound player.
 pub(crate) fn bound_player_of(stack: &mod_api::ItemStack) -> Option<BoundPlayerValue> {
     stack.get(&BoundPlayerComponent)
+}
+
+/// The bound player as a client-side stack snapshot carries him: the typed
+/// read first, then the raw component patch decoded by hand. Slice 35
+/// measured the typed read answering nothing on a client render snapshot,
+/// where the raw patch was present; the tooltip is drawn from such a
+/// snapshot, so it cannot rely on the typed read alone.
+pub(crate) fn bound_player_client(stack: &mod_api::ItemStack) -> Option<BoundPlayerValue> {
+    bound_player_of(stack).or_else(|| {
+        let raw = stack.components()?.as_nbt().get(&BOUND_PLAYER.into())?;
+        BoundPlayerComponent.decode(raw)
+    })
 }
 
 /// Whether the card `stack` draws with its bound look when the `property` it is asked
@@ -5931,6 +5944,11 @@ impl ItemPart for CardPart {
     fn use_item(&self, host: HostSide, event: &mut UseItemEvent<'_>) -> Option<InteractionResult> {
         bind_unbound_card(host, event)
     }
+
+    /// `appendHoverText` (slice 37): the shared card hover line.
+    fn tooltip(&self, _host: &dyn ClientHost, event: &mut TooltipEvent<'_>) {
+        append_card_tooltip(event);
+    }
 }
 
 /// The dimensional card's Part: upstream's `use` is the same `BindingCardItem.use` (one class,
@@ -5944,6 +5962,38 @@ pub(crate) struct DimCardPart;
 impl ItemPart for DimCardPart {
     fn use_item(&self, host: HostSide, event: &mut UseItemEvent<'_>) -> Option<InteractionResult> {
         bind_unbound_card(host, event)
+    }
+
+    /// `appendHoverText` (slice 37): upstream's one class carries both cards, so
+    /// the dim card's hover is the same shared line as the plain card's.
+    fn tooltip(&self, _host: &dyn ClientHost, event: &mut TooltipEvent<'_>) {
+        append_card_tooltip(event);
+    }
+}
+
+/// `BindingCardItem.appendHoverText` (:82-90), shared by both card Parts as
+/// upstream's one class shares it: an unbound card adds the dark-gray
+/// `info.powah.click.to.bind` line; a bound card adds the gray
+/// `info.lollipop.owner` line naming the bound player, their name in yellow
+/// (upstream's `ChatFormatting.YELLOW + boundPlayer.name()` argument under
+/// the line's `GRAY` style). The name is the component's stored name, read
+/// off the client snapshot per [`bound_player_client`].
+fn append_card_tooltip(event: &mut TooltipEvent<'_>) {
+    let bound = bound_player_client(event.stack);
+    match card_tooltip(bound.is_some()) {
+        CardTooltip::Unbound => {
+            let mut line = Text::translate(CARD_TOOLTIP_UNBOUND_KEY, Vec::new());
+            line.style.color = Some("dark_gray".to_string());
+            event.lines.push((line, u32::MAX));
+        }
+        CardTooltip::Bound => {
+            let bound = bound.expect("the Bound arm carries the bound player it branched on");
+            let mut name = Text::literal(bound.name);
+            name.style.color = Some("yellow".to_string());
+            let mut line = Text::translate(CARD_TOOLTIP_OWNER_KEY, vec![name]);
+            line.style.color = Some("gray".to_string());
+            event.lines.push((line, u32::MAX));
+        }
     }
 }
 
