@@ -946,3 +946,30 @@ and the `powah:bound` model variant is not carried (slice 12 deviation 5).
   but biomes interleave at quart resolution, so a locate-point 5x5 scan
   cannot prove generation in the located biome — slice 29's frozen-river
   count stands, but membership proofs need a quart-verified pure chunk.
+
+## Slice 40 — the c:tools/wrench compat tag
+
+- Jar tag (`Powah-6.2.10.jar`, sha256 `0e604a73...`):
+  `data/c/tags/item/tools/wrench.json`, 40 B, sha256
+  `ce48e085c264943defaedf01a843389945944e3de403518ecf18c4324c270e7a`:
+  pretty-printed `{"values": ["powah:wrench"]}`, no trailing newline.
+  The raw carry copy is byte-identical. The item tag is the only
+  `c:tools/*` file the jar ships (no block form).
+- Absence this session: no `data/c/tags/item/tools/` in the tree and no
+  `tools/wrench` entry in the delivered 0.2.39 zip; the `powah:wrench`
+  item itself was already carried (slice 19).
+- 26.3 upgrade in this port: carried byte-for-byte (generator
+  `tools/carry_slice40.py`), the same `c:` shape as `c:ices/dry`
+  (slice 29). Pinned by `wrench_tag_names_powah_wrench`; proven in game
+  by `execute if items entity @s weapon.mainhand #c:tools/wrench`
+  answering `Test passed. Count: 1` with the wrench held and
+  `Test failed` with a stick held (pin `condition_items` +
+  `run_conditional_terminal` pass_count translations).
+- Census this session, for slice 41: the jar also ships `c:` parent
+  and vanilla-member tags absent from this package — item `c:ices`
+  (parents `#c:ices/ice|packed|blue|dry`), `c:ices/ice|packed|blue`
+  (`minecraft:ice|packed_ice|blue_ice`), `c:ores` (parent of the four
+  uraninite tags), `c:storage_blocks` + `c:storage_blocks/quartz`,
+  `c:ingots` (`powah:steel_energized`), `c:raw_materials` (parent),
+  `c:gems` (four crystals), and block forms of `c:ices`, `c:ores`,
+  `c:storage_blocks`.

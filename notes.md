@@ -8096,3 +8096,154 @@ Test passed (parsed), a plain stick in the same hand fails the same test
 (parsed differential), `SELFTEST=wrench-tag` inverts the tag answer to
 EXIT:1; the existing wrench behaviour legs re-run green in the same
 batch. The GUIs stay outside this order.
+
+## Slice 40 — the c:tools/wrench compatibility tag (0.2.40, pin `11cd443`)
+
+The behaviour change that makes **0.2.40**: one file,
+`data/c/tags/item/tools/wrench.json`, carried byte-for-byte from the jar.
+Gate first (`ports/_shared/evidence/powah/wrenchtag-slice40/gate.log`,
+re-derived this session, no slot-status-first orphan: no powah lease or
+shell, 5/5 slots busy with other ports; jar
+`Powah-6.2.10.jar` sha256 `0e604a7356111c1dd44a00ea42fc1aa960d9faeb978261349df1138fcee4d0b4`):
+
+| Part | Verdict |
+|---|---|
+| jar tag file | **expressible, was absent** — exactly 40 B, `{"values": ["powah:wrench"]}` pretty-printed with no trailing newline, sha256 `ce48e085c264943defaedf01a843389945944e3de403518ecf18c4324c270e7a` (re-read from the jar this session; the raw carry copy is byte-identical). Absence re-verified: no `tools/` under `data/c/tags/item/` in the tree, no `tools/wrench` in the delivered 0.2.39 zip (unzip/grep exit 1); the wrench item itself was already carried (slice 19, `horizon/item/wrench.json` on the stick template, max stack 1) |
+| pin `c:` tag carry | **expressible** — same form as the shipped `c:ices/dry` tags (slice 29/39: byte-shaped `values` list, proven in game at slice 39, `execute if block #c:ices/dry` Test passed); the pin loads `data/<ns>/tags/<kind>/<path>.json` generically and resolves pack item tags for predicates (`mod.rs:3845` tag_entries) |
+| `execute if items … #c:tools/wrench` | **expressible** — pin `items.rs:1648` condition_items counts `stack_matches` over the named slot (item_predicate tag branch); terminal feedback in `execute.rs:516` answers the pass_count translation for a numeric `if items` pass (`Test passed. Count: %s`, lang 26.3) and the plain fail translation on failure (`Test failed`) |
+
+No `blocked(<symbol>)` part. Version **0.2.40** verified unused before
+the bump (grep over manifest/Cargo/notes: none).
+
+**TDD red then green.** Carry red: `tools/carry_slice40.py --check`
+exit 1 (`carry-red.log`, the one path absent). Rust red, forwarded:
+`powah::tests::wrench_tag_names_powah_wrench` cannot compile against the
+absent file — `couldn't read src/../data/c/tags/item/tools/wrench.json`,
+`TEST_EXIT:101` (`test-red.log`). Green: the generator writes the one
+file (40 B, sha256 `ce48e085...` as in the jar); the test pins the
+shipped file to exactly one `powah:` entry under one `values` list;
+suite **169 passed** (was 168), forwarded. One fmt diff on the new test
+was applied locally from the forwarded diff (slice-22 finding form) and
+re-checked forwarded green.
+
+Build coordination: `BUILD_LOCAL` unset, forwarded first per step —
+unit (red `TEST_EXIT:101`, then green), clippy, fmt, build x2, check,
+and fits (first forwarded fits with `--build nightly` failed
+`FITS_EXIT:2` on the remote's nightly resolution to the new-pin SDK;
+the retry with the explicit `11cd4438...` build hash forwarded green,
+`FITS_EXIT:0`). Scoped-local only after the logged forwarded failure of
+that exact step: `e2e` (forwarded `EXIT:127`, remote script path, kept
+as `e2e-wrenchtag-forwarded-attempt.log`; scoped-local via
+`build-slot.sh run --step e2e` with the launcher env, the slices 25-39
+form), the local `verify-sdk-package.py`, the dialect/carry checks
+(local python), and the launcher game build (below). The check step's
+first forwarded form named `target/horizon-mod/powah.hmod`, which the
+remote sync does not carry (`CHECK_EXIT:1`); the port-root `powah.hmod`
+form forwarded green, the slice-39 form.
+
+**Pin move disclosed.** The campaign pin moved to `7ec3f5b` mid-slice
+(2026-12-14); per the ruling in-flight `11cd443` slices finish as
+briefed, so this slice stayed at `11cd443` throughout and 0.2.40 names
+`11cd443`. One consequence: `launcher-game.sh` now hard-pins
+`7ec3f5b` and refused this package (`pins horizon 11cd443..., the
+launcher's Nightly is 7ec3f5b...`, exit 5 — logged forwarded and local
+as `launcher-build-forwarded-attempt.log` /
+`launcher-build-local-attempt.log`), and launcher 0.2.109 refused the
+old SDK index. The game was therefore built scoped-local by replicating
+the script's steps with the older launcher binary (0.2.78, the family
+that built the slice-39 game): instance `e2e` pinned to
+`nightly-2026-12-06-11cd443`, `native-build` against the local
+`11cd443` channel, record checked by the script's own rule (horizon
+`11cd443`, mods `[powah 0.2.40]`, `left_out` empty), exported to
+`native-11cd443-6026e49079d8` (`launcher-manual-11cd443.sh`, log
+`launcher-build-0.2.40.log`). The exported game carries the tag file
+byte-identical (sha256 `ce48e085...`).
+
+### Ladder (0.2.40, pin `11cd443`)
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **169 passed, 0 failed** (`TEST_EXIT:0` forwarded; red first `TEST_EXIT:101` forwarded) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` forwarded |
+| `cargo fmt --check` | `FMT_EXIT:0` forwarded (after the applied diff above) |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **828,102 B**, sha256 `98eb666a14dcda936144a94a2c1a4127ab09414f0424a5016e4aa52602cd40e3`, 1,297 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.40 (native-mod, format native-1/11cd443.../e59da90..., for 26.3)`, `CHECK_EXIT:0` forwarded |
+| `cargo horizon-mod fits powah.hmod --build 11cd4438...` | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` forwarded |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0 |
+| `check_261_dialect.py powah.hmod`; `carry_slice40.py --check`; slices 5/6/8/9/10/11/12/17/18/19/22/23/24/25/28/29/30/31/32/34/35 `--check` | exit 0 (384 recipe/loot files) |
+| launcher game `native-11cd443-6026e49079d8` (scoped-local replication, above) | powah 0.2.40 alone, exit 0 |
+
+### In game (launcher game `native-11cd443-6026e49079d8`; one sequential lease batch, mismatches=0)
+
+| Leg | Result |
+|---|---|
+| wrenchtag main | **`PASS` + `EXIT:0`** (`e2e-wrenchtag-0.2.40.log`): block probe read back `powah:energy_cell_starter`; wrench given and selected (inventory count 1 parsed); `execute if items entity @s weapon.mainhand #c:tools/wrench` answered `{"chat":["Test passed. Count: 1"],"ok":true}` (parsed exact); a plain stick then selected in the same hand answered `{"chat":["Test failed"],"ok":true}` (parsed exact differential) |
+| `SELFTEST=wrench-tag` | `FAIL: SELFTEST flipped: holding powah:wrench answered 'Test passed. Count: 1' in #c:tools/wrench, as it should` + `EXIT:1` |
+| control (unmodded game) | `FAIL: expected powah:energy_cell_starter at 6,100,60, got 'minecraft:air'` + `EXIT:1` |
+| wrench main (regression) | **`PASS` + `EXIT:0`** — fresh cell all six faces, wrench advances north all -> extract, stone keeps item, jar wrench recipe crafts with ingredients consumed |
+| dry-ice main (regression) | **`PASS` + `EXIT:0`** — natural generation, `/place feature` stone-only, `#c:ices/dry` readback, orb energizes two blue ice to 1 dry ice at exactly 10,000 FE |
+| uranium-energizing sole (regression, bounded form) | **`PASS` + `EXIT:0`** — powah-only game: `mekanism:ingot_uranium` refused parsed, iron matches no recipe, charged rod fills nothing (the co-install main leg is slice 38's and was not rebuilt this slice; stated bound) |
+| cardtooltip main (regression) | **`PASS` + `EXIT:0`** — diamond 110007 px; card boxes 123251/123231/123346/129442/124916 px; **vision: all six PNGs read-opened and agreeing with the parsed expectations, no discrepancy** (self-bound `Owner: Player75527`, other plain/dim `Owner: TooltipOther`, both unbound `Right click to bind.`, diamond `Diamond` only) |
+
+No rendered/screenshot claim is made for the wrenchtag leg itself (no
+PNG taken there; parsed ctl transcripts only). The cardtooltip frames
+above were read-opened (vision) and agree with the parsed expectations.
+
+**Upstream defects fixed: none. Product defects found: none.** (The
+missing tag was a carry omission, slice 38's order; the jar is correct.)
+
+### Coverage rows updated by this slice
+
+| family | verdict |
+|---|---|
+| `c:tools/wrench` item tag (`values [powah:wrench]`) | **tested** — held-wrench `execute if items` Test passed. Count: 1 parsed; stick in the same hand Test failed parsed; unit test pins the shipped file's exact membership |
+| `powah:wrench` item behaviour | **tested** (unchanged; wrench regression leg green same batch on 0.2.40) |
+| remaining jar `c:` tags (`c:ices` parent + ice/packed/blue members, `c:ores` parent, `c:storage_blocks` parent + quartz, `c:ingots`, `c:raw_materials` parent, `c:gems`, block and item forms) | **not carried** — census this session found them absent from the package; named in `## Next slice` below |
+| GUIs | not ported (outside this order, as every slice) |
+
+### Changelog 0.2.40 (for the publish record)
+
+Version 0.2.40 carries, on top of 0.2.39: the c:tools/wrench
+compatibility tag. The jar ships data/c/tags/item/tools/wrench.json
+with exactly one value, powah:wrench, and this package now carries
+that file byte-for-byte, so other mods' wrench-using machines find
+Powah's wrench under the common tag exactly as in the jar. Proven in
+game: holding powah:wrench, execute if items entity @s weapon.mainhand
+#c:tools/wrench answers Test passed. Count: 1 (parsed), a plain stick
+in the same hand fails the same test (parsed), SELFTEST=wrench-tag
+inverts to EXIT:1, and the wrench, dry-ice, uranium-energizing (sole
+form) and card-tooltip legs re-run green in the same batch. Recut at
+pin 11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.40** (this slice's behaviour change). Not published by
+this slice (the orchestrator appends it to the retained PR).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the remaining jar `c:` compatibility tags — the parent and
+vanilla-member tags this session's census found absent from the
+package (jar listing vs delivered zip, gate this session): item
+`c:ices` (parent of `#c:ices/ice`, `#c:ices/packed`, `#c:ices/blue`,
+`#c:ices/dry`) with its three vanilla-member children
+(`minecraft:ice`, `minecraft:packed_ice`, `minecraft:blue_ice`),
+`c:ores` (parent of the four uraninite ore tags), `c:storage_blocks`
+(parent, value `powah:uraninite_block`) with `c:storage_blocks/quartz`
+(`minecraft:quartz_block`), `c:ingots` (value `powah:steel_energized`),
+`c:raw_materials` (parent of `#c:raw_materials/uraninite`), and
+`c:gems` (the four crystal items), plus the block forms the jar ships
+(`c:ices`, `c:ores`, `c:storage_blocks` and their children). **Why it
+fits:** the slice-40 shape exactly — one-file carries of jar tag files
+in the form this package already ships for `c:ices/dry` /
+`c:tools/wrench`, no new hook; gate each file byte-exact from the jar
+first and any absent pin form is `blocked(<symbol>)` for that file
+only. **In-game assertion:** hold `powah:crystal_nitro` and
+`execute if items entity @s weapon.mainhand #c:gems` answers Test
+passed. Count: 1 (parsed) while a stick in the same hand fails it
+(parsed), place `minecraft:ice` and `execute if block ... #c:ices`
+passes through the parent tag (parsed), `SELFTEST=c-tags` inverts one
+tag answer to EXIT:1; the wrench-tag and dry-ice legs re-run green in
+the same batch. First step is the standing pin obligation: re-cut at
+`7ec3f5b` (the campaign pin moved mid-slice-40) and re-verify the tag
+forms there before carrying. The GUIs stay outside this order.

@@ -9860,4 +9860,28 @@ mod tests {
             "has_dry_ice names exactly the union, no more biomes"
         );
     }
+
+    /// Slice 40: the jar's `c:tools/wrench` item tag is exactly
+    /// `{"values": ["powah:wrench"]}` (40 B). Same `c:` carry shape as
+    /// `c:ices/dry` (slice 29); the wrench item itself is slice 19's.
+    /// Other mods' wrench-using machines find Powah's wrench under the
+    /// common tag exactly as in the jar.
+    #[test]
+    fn wrench_tag_names_powah_wrench() {
+        let tag = include_str!("../data/c/tags/item/tools/wrench.json");
+        assert!(
+            tag.contains("powah:wrench"),
+            "wrench tag is missing powah:wrench"
+        );
+        assert_eq!(
+            tag.matches("powah:").count(),
+            1,
+            "c:tools/wrench names exactly powah:wrench, no more items"
+        );
+        assert_eq!(
+            tag.matches("\"values\"").count(),
+            1,
+            "c:tools/wrench is the jar's single values list"
+        );
+    }
 }
