@@ -882,3 +882,33 @@ and the `powah:bound` model variant is not carried (slice 12 deviation 5).
   read-opened hover screenshots over parsed slot geometry (the pocketstorage
   phase-M oracle), with a tooltip-box pixel differential against a plain
   diamond.
+
+## Slice 38 — the uranium energizing row (`uraninite_from_uranium`)
+
+- Recipe (`data/RecipeProvider.java:1935-1937`):
+  `output.withConditions(new NotCondition(new TagEmptyCondition(ITags.Items.URANIUM_INGOTS))).accept(Powah.id("energizing/uraninite_from_uranium"), new EnergizingRecipe(Itms.URANINITE.toStack(), 30000, List.of(Ingredient.of(ITags.Items.URANIUM_INGOTS))), null)`
+  — one `c:ingots/uranium` ingot at 30,000 FE into one `powah:uraninite`,
+  the row existing only while the tag is non-empty. The generated jar JSON
+  (`Powah-6.2.10.jar`, sha256 `0e604a73...`):
+  `data/powah/recipe/energizing/uraninite_from_uranium.json` lines 12
+  (energy 30000), 13-16 (the tag ingredient), 18-21 (result x1
+  `powah:uraninite`), 2-10 (the not-tag-empty condition). The tag key is
+  `ITags.java:61` (`URANIUM_INGOTS = tag("ingots/uranium")`, `c:` namespace
+  via the Items `tag` helper).
+- 26.3 upgrade in this port: the tag row is not a concrete member list
+  (the slice-5 convention cannot name a foreign tag's members), so the
+  glue asks the game's merged tag service (`Tags::is_in_tag` through
+  `host.tags()`) per orb input and the pure rule `uranium_energizing`
+  decides — one filled slot answered in-tag matches, anything else (no
+  membership, wrong ingot, two slots, empty orb) refuses, and an
+  unavailable tag table matches nothing. Membership is re-asked every
+  tick and every readout, so no cache invalidation (the `tags_updated`
+  hook) is needed.
+- Co-install loading, measured: `--dev-mod` never selects a native
+  package as content (`crates/horizon-mod-package/src/selection.rs:46`
+  requires `!package.is_native()`), so the sibling package proves beside
+  this one only as a second compiled native mod in one launcher build
+  (`native-build` accepts a folder of packages). The sibling's own tag
+  file (`data/c/tags/item/ingots/uranium.json`:
+  `{"values":["mekanism:ingot_uranium"]}`) is byte-identical in its tree
+  and its delivered package.

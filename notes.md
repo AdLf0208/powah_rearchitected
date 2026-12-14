@@ -7813,3 +7813,152 @@ proof — any absent part stays `blocked(<symbol>)` with the re-audit recorded.
 (parsed inventory counts before/after), a stone control energizes nothing;
 `SELFTEST=uranium-energizing` inverts the output expectation to EXIT:1. The
 GUIs stay outside this order.
+
+## Slice 38 — the uranium energizing row (0.2.38, pin `11cd443`)
+
+Slice 24's coverage row (`uraninite_from_uranium` energizing row — not
+carried, its `c:ingots/uranium` tag empty in this world) and slice 37's
+next-slice proposal closed: the energizing orb now takes one ingot the
+game's merged `c:ingots/uranium` tag holds, at exactly 30,000 FE, into one
+`powah:uraninite`. Gate first
+(`ports/_shared/evidence/powah/uraniumenergizing-slice38/gate.log`), green
+on the first three parts, fourth part corrected by measurement (below):
+
+- upstream row: jar `data/powah/recipe/energizing/uraninite_from_uranium.json`
+  (energy 30000 at line 12, one `c:ingots/uranium` ingredient at 13-16,
+  result x1 `powah:uraninite` at 18-21, load-gated on the tag being
+  non-empty at 2-10); source `RecipeProvider.java:1935-1937` and
+  `ITags.java:61` (`URANIUM_INGOTS = tag("ingots/uranium")`, `c:` namespace).
+- sibling tag, verified from its current tree AND package (read-only):
+  `ports/mekanism/data/c/tags/item/ingots/uranium.json:1` is exactly
+  `{"values":["mekanism:ingot_uranium"]}`, identical inside
+  `ports/mekanism/mekanism.hmod`; the ingot item declaration is
+  `data/mekanism/horizon/item/ingot_uranium.json` in the same package.
+- pin tag surface: `Tags::key/is_in_tag/items` at this pin
+  (`crates/horizon-mod-vocab/src/world/tags.rs:24-108`, reached through
+  `host.tags()`), with port precedents asking live membership in the tick
+  and passing the answer into the pure rule (`bibliocraft/support.rs:407-414`,
+  `evilcraft/infuser.rs:366-368`, `rftoolsutility/lib.rs:2066`). No
+  `blocked(<symbol>)` part remained.
+
+**One brief premise refuted by measurement and replaced.** The co-install
+was briefed as mekanism content via `--dev-mod`. At this pin
+`content_packages_read` selects a dev package only when it is not native
+(`crates/horizon-mod-package/src/selection.rs:46`), so the native sibling
+package as `--dev-mod` contributed nothing: the probe leg launched the
+powah game + mekanism `--dev-mod` and `ctl give mekanism:ingot_uranium`
+parsed `unknown item` (kept log `e2e-uraniumenergizing-0.2.38.log` first
+run, EXIT:1; probe detail in `probe-devmod.log`). The replacement is
+stronger: ONE launcher game with both delivered packages compiled
+together (`tools/build-two-mod.sh`, the mekanismtools two-mod precedent —
+extract both delivered `.hmod` zips, `native-build` the folder of two).
+The sibling package sha is recorded at bundle build and drift-checked by
+the leg itself (it moved once under us during the slice: gate measured
+384,932 B `2512c3b2...` at 0.2.35-era bytes, the bundle and legs carry
+385,859 B `bc54826f...` mekanism 0.2.36).
+
+What shipped: `runtime::uranium_energizing` + `orb_step_tagged` (the tag
+row is deliberately not in the concrete `energizing()` list — its members
+are the running game's merged tag, answered per input by the glue, asked
+live every tick/read so a data reload needs no cache drop; an unresolved
+tag or unavailable tag table answers false and matches nothing, the jar's
+`tag_empty` refusal in a powah-only world) with its TDD test (red first:
+166 passed, 1 failed on the stub, forwarded TEST_EXIT:101); the glue
+(`uranium_tagged` in `src/powah.rs`, used by both `orb_tick` and
+`read_orb` so the rod fill and the `/powah info` readout agree). Suite
+**167 passed** (was 166). No content file changed; the 13 concrete rows
+are byte-identical in behaviour (the uraninite and charged-snowball
+regression legs re-prove two of them below).
+
+Build coordination: `BUILD_LOCAL` unset, forwarded first per step (unit,
+clippy, fmt after two forwarded-diff rewraps, build x2, check, and fits —
+fits was green forwarded this slice, FITS_EXIT:0, where slice 37 needed
+the scoped-local pin form). Scoped-local only after the logged forwarded
+failure of that exact step: `e2e` (forwarded EXIT:127, remote script path,
+kept as `e2e-uraniumenergizing-forwarded-attempt.log`; scoped-local via
+`build-slot.sh e2e` with the launcher env, the slices 25-37 form), the
+local `verify-sdk-package.py`, the dialect/carry checks (local python),
+and the local launcher + two-mod bundle builds (precedent).
+
+### Ladder (0.2.38, pin `11cd443`)
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **167 passed, 0 failed** (`TEST_EXIT:0` forwarded; red first TEST_EXIT:101) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` forwarded |
+| `cargo fmt --check` | `FMT_EXIT:0` forwarded (two rewraps applied) |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **826,931 B**, sha256 `53bebcf25aa5da0fe3a7c13f76a3e2a6607a469a329d457a7b287725b54acaef`, 1,296 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.38 (native-mod, format native-1/11cd443.../e59da90..., for 26.3)`, `CHECK_EXIT:0` forwarded |
+| `cargo horizon-mod fits powah.hmod --build 11cd443...` | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` forwarded |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0 |
+| `check_261_dialect.py powah.hmod`; `carry_slice5/6/8/9/10/11/12/17/18/19/22/23/24/25/28/29/30/31/32/34/35 --check` | exit 0 (384 recipe/loot files) |
+| launcher build (local) | `native-11cd443-a818b8bc09db`, exit 0 |
+| two-mod bundle build (local) | `native-11cd443-f8a43fd477aa` (powah 0.2.38 + mekanism 0.2.36 bc54826f...), `Checking 2 mods`, exit 0 |
+
+### In game (two-mod game `native-11cd443-f8a43fd477aa`; sole/control/regressions on the powah launcher game)
+
+| Leg | Result |
+|---|---|
+| uranium-energizing main (co-install) | **`PASS` + `EXIT:0`**: mekanism sha logged + drift-checked (385,859 B `bc54826f...` = bundle record); give parsed count 1; iron control parsed `0/0 FE (no recipe...)` with the iron kept and output null; uranium input slot parsed `{"count":1,"item":"mekanism:ingot_uranium"}`; info parsed `0/30000 FE (recipe powah:uraninite x1, inputs 1...)`; output slot parsed `{"count":1,"item":"powah:uraninite"}`, input slot null (consumed), rod parsed **170000** (200000 set − **30000 exact**) |
+| `SELFTEST=uranium-energizing` | `FAIL: SELFTEST flipped: one mekanism:ingot_uranium energized into exactly 1 powah:uraninite at exactly 30000 FE, as it should` + `EXIT:1` |
+| sole-package control (`SOLE=1`, powah-only game) | **`PASS` + `EXIT:0`**: give parsed `{"error":"unknown item mekanism:ingot_uranium"}`, inventory count 0; iron orb parsed no-recipe; rod set 200000 kept 200000 parsed (fills nothing); orb read back `powah:energizing_orb` — clean refusal, no crash |
+| control (unmodded game) | setblock probe parsed `Unknown block type 'powah:energizing_orb'` + `EXIT:1` |
+| cardtooltip main (regression) | **`PASS` + `EXIT:0`** — all six hover frames read-opened and agreeing with the parsed boxes (diamond 107518 px; self-bound 120515, other-plain 120705, unbound-plain 121173, unbound-dim 127050, other-dim 122435): frames read `Owner: Player84026`, `Owner: TooltipOther` on plain and dim, `Right click to bind.` on both unbound cards, `Diamond` only on the control |
+| boundlook, nobinding, binding-card-dim, pane-lens, lens-of-ender, crystal-blocks, charged-snowball, dry-ice, uraninite, reactor, thermo, magmator, link (regressions, same lease batch) | all **`PASS` + `EXIT:0`** (batch mismatches=0) |
+
+### Coverage rows updated by this slice
+
+| family | verdict |
+|---|---|
+| `uraninite_from_uranium` energizing row (one `c:ingots/uranium` ingot, 30,000 FE, x1) | **tested** — live tag membership in the two-package game: parsed 0/30000 recipe line, output x1, ingot consumed, rod −30000 exact; unit-pinned (tagged/untagged/wrong/two-slot/empty, completes at exactly 30000 not 29999) |
+| foreign-namespace member admission | **tested** — the row names no concrete id; `mekanism:ingot_uranium` (foreign namespace) matches only through the game's merged tag answer, and any other tag member would match the same way |
+| sole-package behaviour (tag empty/absent) | **tested** — powah-only game: the ingot cannot exist (parsed unknown-item refusal, count 0), the orb matches nothing for iron, a charged rod fills nothing, no crash; unit row refuses on `false` membership |
+| wrong-ingot differential | **tested** — plain iron in the same orb parsed `0/0 FE (no recipe)`, kept, output null, beside the uranium success |
+| slice 24 row `uraninite_from_uranium` not carried | closed (this slice) |
+
+### Changelog 0.2.38 (for the publish record)
+
+Version 0.2.38 carries, on top of 0.2.37: the uranium energizing row. The
+energizing orb accepts one ingot that the running game's merged
+c:ingots/uranium tag holds — asked live, so any mod's uranium ingot in
+that tag works and a world with an empty tag simply never matches, exactly
+the jar's tag-empty condition — at exactly 30,000 FE into one
+powah:uraninite. Proven in game in a two-package launcher build (this
+package plus the sibling Mekanism package compiled together, its sha256
+logged and drift-checked by the leg): one mekanism:ingot_uranium consumed,
+one powah:uraninite produced, the nitro rod falling by exactly 30,000 FE,
+beside a plain-iron control that matched no recipe; a powah-only sole
+game refused the foreign ingot cleanly and energized nothing.
+SELFTEST=uranium-energizing inverts to EXIT:1. Recut at pin
+11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.38** (this slice's behaviour change). Not published by this slice
+(the orchestrator appends it to the retained PR).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-review, rust-port
+
+## Next slice
+
+**Family:** dry-ice worldgen — natural `powah:dry_ice` generation (gap
+lines: slice 29's coverage row "dry ice worldgen | not ported — the same
+feature shape, a different family (recorded since slice 22)" and slice
+31's "dry-ice block | not ported (worldgen family)"). Jar facts (gate
+probe in this slice's evidence, `next-slice-gate-probe.log`): the jar
+ships `worldgen/configured_feature/dry_ice.json`,
+`worldgen/placed_feature/dry_ice.json`, the biome tag
+`tags/worldgen/biome/has_dry_ice.json` and
+`neoforge/biome_modifier/dry_ice.json` adding the placed feature to its
+biomes; the block, loot and energizing recipe are already carried
+(slices 29/31). **Why it fits:** the slice-24 uraninite ore shape exactly
+(placed-feature decode + biome modifier at this pin, proven in game
+there), `data`/`logic` tier with no new machine; gate which host forms
+the carried feature needs first (ore-template vs template placement,
+biome tag membership) and any absent part is `blocked(<symbol>)` for that
+part only. **In-game assertion:** on a fresh seed, find-block
+`powah:dry_ice` over the stated icy scan volume reads a count in the
+jar-band (parsed, with `ctl block` readback of a found block), `/place
+feature powah:dry_ice` writes into stone and writes none into air, the
+same seed unmodded reads 0; `SELFTEST=dry-ice-worldgen` inverts the
+natural count to EXIT:1. The GUIs and the `c:tools/wrench` compatibility
+tag declaration (jar `data/c/tags/item/tools/wrench.json`, absent from
+this package — a one-file companion carry) stay outside this order.

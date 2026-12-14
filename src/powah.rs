@@ -2449,6 +2449,23 @@ fn input_ids(host: &dyn Host, items: &[Option<mod_api::ItemStack>]) -> Vec<Strin
         .collect()
 }
 
+/// Whether each input stack's item is in the merged `c:ingots/uranium` tag,
+/// asked of the game live (the bibliocraft/evilcraft precedent: the tick
+/// asks `Tags::is_in_tag` and the pure rule decides). No cache is kept, so a
+/// data reload is honoured on the next tick; an unresolved tag or an
+/// unavailable tag table answers false, matching nothing rather than
+/// guessing a member list — a powah-only world refuses the row cleanly.
+fn uranium_tagged<'a>(host: &dyn Host, stacks: impl Iterator<Item = &'a ItemStack>) -> Vec<bool> {
+    let key = Identifier::parse(crate::runtime::URANIUM_INGOT_TAG)
+        .ok()
+        .and_then(|tag| host.tags().key(&tag));
+    stacks
+        .map(|stack| {
+            key.is_some_and(|key| host.tags().is_in_tag(stack.item(), key).unwrap_or(false))
+        })
+        .collect()
+}
+
 /// A loaded orb's state: its buffer and the recipe its six input slots match.
 pub(crate) fn read_orb(
     host: &mut dyn ServerHost,
@@ -2458,17 +2475,20 @@ pub(crate) fn read_orb(
     let entity = host.block_entity(level, pos)?;
     let saved = Tag::Compound(entity.data(&*host)?);
     let mut inputs = Vec::new();
+    let mut stacks = Vec::new();
     for slot in 1..ORB_SLOTS as u32 {
         // A slot the entity does not have yet (this pin grows a mod entity's
         // `items` with its container, but a freshly placed orb answers before its
         // first tick) reads as empty rather than as a missing orb.
         if let Ok(Some(stack)) = entity.item_slot(&*host, slot) {
             inputs.push(stack.item().id(&*host));
+            stacks.push(stack);
         }
     }
+    let tagged = uranium_tagged(&*host, stacks.iter());
     let recipe = {
         let ids: Vec<&str> = inputs.iter().map(String::as_str).collect();
-        crate::runtime::energize(&ids)
+        crate::runtime::energize(&ids).or_else(|| crate::runtime::uranium_energizing(&ids, &tagged))
     };
     Some(OrbState {
         energy: int(&saved, KEY_ENERGY),
@@ -2491,7 +2511,8 @@ fn orb_tick(host: &mut dyn ServerHost, event: &mut BlockEntityTickEvent<'_>) -> 
     let recorded = string(&saved, KEY_RECIPE);
     let inputs = input_ids(&*host, &event.entity.items);
     let ids: Vec<&str> = inputs.iter().map(String::as_str).collect();
-    let step = crate::runtime::orb_step(&ids, energy, recorded.as_deref());
+    let tagged = uranium_tagged(&*host, event.entity.items.iter().skip(1).flatten());
+    let step = crate::runtime::orb_step_tagged(&ids, energy, recorded.as_deref(), &tagged);
     let mut changed = resized;
 
     match step.recipe {

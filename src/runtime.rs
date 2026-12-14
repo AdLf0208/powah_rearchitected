@@ -1619,7 +1619,10 @@ pub struct EnergizingRecipe {
 /// one blaze-powder and the one blaze-rod blazing crystal, niotic, spirited and
 /// the nitro crystal, then the ender core slice 11's recipes are built on, then
 /// slice 24's four uraninite rows (poor ore, ore, dense ore, raw uraninite), then
-/// slice 29's dry-ice row, then slice 30's charged-snowball row.
+/// slice 29's dry-ice row, then slice 30's charged-snowball row. The jar's
+/// `uraninite_from_uranium` tag row is not in this list (slice 38): its
+/// members are the running game's merged tag, answered by the caller —
+/// see [`uranium_energizing`].
 #[must_use]
 pub fn energizing() -> &'static [EnergizingRecipe] {
     /// The jar's `data/powah/recipe/energizing/*.json`. Each jar ingredient is a
@@ -1778,6 +1781,41 @@ pub fn energize(inputs: &[&str]) -> Option<&'static EnergizingRecipe> {
     energizing().iter().find(|recipe| recipe.matches(inputs))
 }
 
+/// The item tag the jar's last uraninite row reads (`ITags.Items.URANIUM_INGOTS`).
+pub const URANIUM_INGOT_TAG: &str = "c:ingots/uranium";
+
+/// The jar's `uraninite_from_uranium` row, if `inputs` are exactly one filled
+/// slot whose item the game answered is in [`URANIUM_INGOT_TAG`].
+///
+/// The row's one ingredient is a tag, not a concrete id, so it cannot sit in
+/// [`energizing`] beside the concrete rows: its member list is whatever the
+/// merged tag holds in the running game (this port's Mekanism registers
+/// `mekanism:ingot_uranium` there; a powah-only world registers nothing and
+/// the row, like the jar's `tag_empty` condition, simply never matches). The
+/// caller answers membership per input and this rule decides; fetching the
+/// answer live each tick keeps a `/reload` honest with no cache to drop.
+#[must_use]
+pub fn uranium_energizing(
+    inputs: &[&str],
+    in_uranium_ingot_tag: &[bool],
+) -> Option<&'static EnergizingRecipe> {
+    static RECIPE: EnergizingRecipe = EnergizingRecipe {
+        // `data/powah/recipe/energizing/uraninite_from_uranium.json`: one
+        // `c:ingots/uranium` ingot at 30,000 FE makes one uraninite. The
+        // single ingredient slot names no concrete member — the empty list
+        // is the tag slot `in_uranium_ingot_tag` answers for; `matches` is
+        // not this row's test.
+        output: "powah:uraninite",
+        count: 1,
+        energy: 30_000,
+        ingredients: &[&[]],
+    };
+    match (inputs, in_uranium_ingot_tag) {
+        ([_], [true]) => Some(&RECIPE),
+        _ => None,
+    }
+}
+
 /// The charged snowball's thrown entity type (`entity/Entities.java:13`).
 pub const CHARGED_SNOWBALL_ENTITY: &str = "powah:charged_snowball";
 
@@ -1830,7 +1868,28 @@ pub struct OrbStep {
 /// from a harness `set`.
 #[must_use]
 pub fn orb_step(inputs: &[&str], energy: i32, recorded: Option<&str>) -> OrbStep {
-    let Some(recipe) = energize(inputs) else {
+    orb_step_for(energize(inputs), energy, recorded)
+}
+
+/// One orb tick where the game's tag answer for each input is known (the
+/// `uraninite_from_uranium` row): as [`orb_step`], with the tag row added.
+#[must_use]
+pub fn orb_step_tagged(
+    inputs: &[&str],
+    energy: i32,
+    recorded: Option<&str>,
+    in_uranium_ingot_tag: &[bool],
+) -> OrbStep {
+    let recipe = energize(inputs).or_else(|| uranium_energizing(inputs, in_uranium_ingot_tag));
+    orb_step_for(recipe, energy, recorded)
+}
+
+fn orb_step_for(
+    recipe: Option<&'static EnergizingRecipe>,
+    energy: i32,
+    recorded: Option<&str>,
+) -> OrbStep {
+    let Some(recipe) = recipe else {
         return OrbStep {
             recipe: None,
             energy: 0,
@@ -3304,6 +3363,58 @@ mod tests {
             "one wrong ingredient"
         );
         assert_eq!(energize(&[]), None, "an empty orb has no recipe");
+    }
+
+    #[test]
+    fn a_tagged_uranium_ingot_is_the_jars_last_uraninite_row() {
+        // `data/powah/recipe/energizing/uraninite_from_uranium.json`: one
+        // `c:ingots/uranium` ingot at 30,000 FE -> one `powah:uraninite`,
+        // load-gated on the tag being non-empty. The concrete list alone
+        // knows no foreign member, so the game's membership answer decides.
+        let recipe = uranium_energizing(&["mekanism:ingot_uranium"], &[true])
+            .expect("one ingot the game places in c:ingots/uranium");
+        assert_eq!(recipe.output, "powah:uraninite");
+        assert_eq!(recipe.count, 1, "the jar row makes one uraninite");
+        assert_eq!(recipe.energy, 30_000, "the jar row costs 30,000 FE");
+        assert_eq!(
+            energize(&["mekanism:ingot_uranium"]),
+            None,
+            "the concrete energizing list carries no foreign tag member"
+        );
+        assert_eq!(
+            uranium_energizing(&["mekanism:ingot_uranium"], &[false]),
+            None,
+            "without the tag membership (a powah-only world) the row refuses"
+        );
+        assert_eq!(
+            uranium_energizing(&["minecraft:iron_ingot"], &[false]),
+            None,
+            "a wrong ingot energizes nothing"
+        );
+        assert_eq!(
+            uranium_energizing(
+                &["mekanism:ingot_uranium", "mekanism:ingot_uranium"],
+                &[true, true]
+            ),
+            None,
+            "two filled slots are not the jar's one-ingredient row"
+        );
+        assert_eq!(
+            uranium_energizing(&[], &[]),
+            None,
+            "an empty orb has no tag row"
+        );
+        // The orb completes at exactly the row's 30,000 FE, not a tick early.
+        let waiting = orb_step_tagged(&["mekanism:ingot_uranium"], 29_999, None, &[true]);
+        assert_eq!(waiting.recipe, Some(recipe));
+        assert_eq!(waiting.energy, 29_999);
+        assert!(!waiting.done, "29,999 FE does not finish a 30,000 FE row");
+        let done = orb_step_tagged(&["mekanism:ingot_uranium"], 30_000, None, &[true]);
+        assert!(done.done, "30,000 FE finishes the row");
+        assert_eq!(done.energy, 0, "a finished orb holds no buffer");
+        let refused = orb_step_tagged(&["mekanism:ingot_uranium"], 30_000, None, &[false]);
+        assert_eq!(refused.recipe, None);
+        assert!(!refused.done, "an untagged ingot never energizes");
     }
 
     #[test]
