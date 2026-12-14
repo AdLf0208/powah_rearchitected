@@ -7962,3 +7962,137 @@ same seed unmodded reads 0; `SELFTEST=dry-ice-worldgen` inverts the
 natural count to EXIT:1. The GUIs and the `c:tools/wrench` compatibility
 tag declaration (jar `data/c/tags/item/tools/wrench.json`, absent from
 this package — a one-file companion carry) stay outside this order.
+
+## Slice 39 — dry-ice worldgen tag completion (0.2.39, pin `11cd443`)
+
+The slice-38 proposal above is **half wrong, measured**: dry-ice worldgen
+was already ported by slice 29 (0.2.29) — configured feature, placed
+feature, biome modifier, block, loot and energizing row, natural
+generation proven at seed 20261211 (772 in a frozen river). The stale
+rows it cites (`notes.md:6315`, and its own text) predate or contradict
+slice 29's tested coverage table. Gate first
+(`ports/_shared/evidence/powah/dryiceworldgen-slice39/gate.log`), re-read
+jar and delivered 0.2.38 package per part this session:
+
+| Part | Verdict |
+|---|---|
+| configured feature | expressible, **already carried** — authored 26.3 `worldgen/feature/dry_ice.json` (ore size 17, discard 0.0, stone+deepslate tag_match targets; jar `Features.java:54`, jar JSON identical values). Pin loads `worldgen/feature/` (`mod_content.rs:2681,2702`); the 1.21.1 folder is not loaded, hence the authored shape (slice 24 route) |
+| placed feature | expressible, **already carried byte-for-byte** (count 9, in_square, height uniform above_bottom 0..absolute 64, biome; `Features.java:34,65`) |
+| biome modifier | expressible, **already carried byte-for-byte** (`neoforge:add_features` onto `#powah:has_dry_ice`, `underground_ores`; `Features.java:107-108`; pin own-tag resolution `mod_content_biome_modifier_tests.rs:130,379`) |
+| `has_dry_ice` biome tag | expressible only as authored expansion (prepared bundle has no `c:`/`forge:` namespaces — `data/` holds only `minecraft`), and slice 29's expansion was **incomplete**: 8 biomes where the jar union `#c:icy` U `#forge:is_cold/overworld` names 20 in NeoForge 1.21.1 (`c:icy` = frozen_peaks, ice_spikes; `c:is_cold/overworld` = 20 incl. PR #1372's five additions). **Gated subset: complete the expansion to the 20-biome union** (adds cold_ocean, deep_cold_ocean, deep_frozen_ocean, grove, jagged_peaks, old_growth_pine_taiga, old_growth_spruce_taiga, stony_shore, taiga, windswept_forest, windswept_gravelly_hills, windswept_hills) |
+| `/place feature` semantics | expressible — ore targets replaceables only, so stone writes, air writes 0 (slice 29: 41/0; re-proven here) |
+| fresh-seed band | jar band from `Features.java:34,54,65`: 9 veins x size 17 per chunk (1..=153 per chunk; 1..=3825 over 5x5) |
+
+**Harness lesson (recorded, probes kept):** a 5x5-chunk scan around a
+`/locate biome` point does not prove generation in that biome — biomes
+interleave at quart (4-block) resolution. The first slice-39 run on the
+0.2.38 game read 378 around a grove point; probes traced the found blocks
+to snowy_plains quarts (a slice-29 biome) and read a pure plains scan at
+0. The leg therefore hunts a **pure chunk** (all 16 quarts verified as a
+newly-added biome at y=2) and counts there: 0.2.38 reads 0 (red,
+`e2e-dryiceworldgen-red2-0.2.38.log`), 0.2.39 reads in band.
+
+**TDD red then green.** Rust: `powah::tests::has_dry_ice_names_the_jars_full_cold_biome_union`
+pins the shipped tag file to exactly the 20-biome union — red first
+(167 passed, 1 failed, `has_dry_ice is missing minecraft:cold_ocean`,
+TEST_EXIT:101 forwarded); `carry_slice29.py --check` red on the same file
+(EXIT:1). Green: generator writes the completed tag, suite **168 passed**.
+Version **0.2.39** verified unused before the bump.
+
+Build coordination: `BUILD_LOCAL` unset, forwarded first per step (unit
+red TEST_EXIT:101 then green TEST_EXIT:0, clippy, fmt, build x2, check,
+and fits — **fits forwarded green this slice, FITS_EXIT:0**, the uranium
+slice form). Scoped-local only after the logged forwarded failure of that
+exact step: `e2e` (forwarded EXIT:127, remote script path, kept as
+`e2e-dryiceworldgen-forwarded-attempt.log`; scoped-local via
+`build-slot.sh e2e` with the launcher env, the slices 25-38 form), the
+local `verify-sdk-package.py`, the dialect/carry checks (local python),
+and the local launcher + two-mod bundle builds (precedent). Slot status
+first: no orphan powah leases.
+
+### Ladder (0.2.39, pin `11cd443`)
+
+| Check | Result |
+|---|---|
+| `cargo test --offline` | **168 passed, 0 failed** (`TEST_EXIT:0` forwarded; red first TEST_EXIT:101 forwarded) |
+| `cargo clippy --all-targets --offline -- -D warnings` | `CLIPPY_EXIT:0` forwarded |
+| `cargo fmt --check` | `FMT_EXIT:0` forwarded |
+| two builds, `rm -f Cargo.lock` before each | byte-identical, **827,664 B**, sha256 `8c77cf2bcbe970fe978f3ed302bb28e3afeeb8139d3f363f36f2221ee51b5c55`, 1,296 entries |
+| `cargo horizon-mod check powah.hmod` | `powah 0.2.39 (native-mod, format native-1/11cd443.../e59da90..., for 26.3)`, `CHECK_EXIT:0` forwarded |
+| `cargo horizon-mod fits powah.hmod --build 11cd443...` | `Powah:` / `11cd443  made for`, `FITS_EXIT:0` forwarded |
+| `python3 ports/tools/verify-sdk-package.py powah` (local) | **1/1**, exit 0 |
+| `check_261_dialect.py powah.hmod`; `carry_slice5/6/8/9/10/11/12/17/18/19/22/23/24/25/28/29/30/31/32/34/35 --check` | exit 0 (384 recipe/loot files) |
+| launcher build (local) | `native-11cd443-53d3b14ad71c`, exit 0 |
+| two-mod bundle build (local) | `native-11cd443-e56dc8f346cb` (powah 0.2.39 + mekanism 0.2.36 bc54826f...), `Checking 2 mods`, exit 0 |
+
+### In game (launcher game `native-11cd443-53d3b14ad71c`; uranium co-install on the two-mod game; one sequential lease batch, mismatches=0)
+
+| Leg | Result |
+|---|---|
+| dryiceworldgen main | **`PASS` + `EXIT:0`**: pure `minecraft:grove` chunk -736,-1616 (all 16 quarts verified at seed 20261214) read **106** by server fill count (jar band 1..=153); `find-block` first in-chunk entry -735,3,-1604 read back `powah:dry_ice` by `ctl block`, biome at the found block `minecraft:grove`; `/place feature powah:dry_ice` in stone wrote **38** (parsed), in air **0** (parsed exact); placed block read back by id, `#c:ices/dry` and `#minecraft:mineable/pickaxe` Test passed |
+| `SELFTEST=dry-ice-worldgen` | `FAIL: SELFTEST flipped: natural generation wrote 106 dry ice into the pure minecraft:grove chunk, as it should` + `EXIT:1` |
+| control (unmodded game) | setblock probe parsed `Unknown block type 'powah:dry_ice'`, `find-block` parsed `count 0, nearest []` + `EXIT:1` |
+| red on 0.2.38 (same leg, cached 0.2.38 launcher game, before the rebuild) | pure grove chunk -720,-1616 count **0** -> `FAIL` + `EXIT:1` (`e2e-dryiceworldgen-red2-0.2.38.log`); the earlier 5x5 red attempt passed spuriously on snowy_plains quarts and is kept with its probes as the harness lesson |
+| uranium-energizing main (co-install regression) | **`PASS` + `EXIT:0`** — mekanism sha drift-checked (385,859 B `bc54826f...`), iron refused, one `mekanism:ingot_uranium` -> 1 `powah:uraninite` at exactly 30000 FE |
+| cardtooltip main (regression) | **`PASS` + `EXIT:0`** — all six hover frames read-opened and agreeing with the parsed boxes (diamond 108108 px; self-bound 121016, other-plain 121188, unbound-plain 121565, unbound-dim 127593, other-dim 123055): frames read `Owner: Player67276`, `Owner: TooltipOther` on plain and dim, `Right click to bind.` on both unbound cards, `Diamond` only on the control |
+| dry-ice, uraninite (regressions, same batch) | **`PASS` + `EXIT:0`** each |
+
+No rendered/screenshot claim is made for the worldgen legs themselves (no
+PNG taken there; parsed ctl transcripts only). The cardtooltip frames
+above were read-opened (vision) and agree with the parsed expectations.
+
+**Upstream defects fixed: none. Product defect found and fixed:** slice
+29's authored `has_dry_ice` expansion omitted 12 of the 20 biomes the
+jar's two tags name, so dry ice never generated in grove, jagged_peaks,
+the taigas, the windswept hills/forest, stony shore or the cold oceans.
+The jar is correct; the port's translation was incomplete. The completed
+expansion is recorded in `tools/carry_slice29.py` (ICY_BIOMES) and pinned
+by the unit test above.
+
+### Coverage rows updated by this slice
+
+| family | verdict |
+|---|---|
+| configured feature (ore size 17, both hosts) | **tested** (already carried slice 29; re-proven by `/place feature` stone 38 / air 0 parsed) |
+| placed feature (9 veins, y -64..64) | **tested** (already carried; pure-chunk count 106 in band 1..=153) |
+| biome modifier + `has_dry_ice` tag | **tested, completed** — frozen biomes still generate (dry-ice regression leg) and a newly-admitted biome (grove, pure chunk) now generates; 0.2.38 reads 0 in the same pure chunk (red leg) |
+| natural generation negative (plains, in neither tag) | **tested by probe** on 0.2.38: pure plains scan count 0, find-block count 0 (probe-biomes-0.2.38.log) |
+| slice-38/stale "dry-ice worldgen not ported" rows | corrected by measurement (slice 29 shipped it; this slice completes its tag) |
+
+### Changelog 0.2.39 (for the publish record)
+
+Version 0.2.39 carries, on top of 0.2.38: the completed has_dry_ice
+biome tag. Slice 29 shipped the dry-ice worldgen pair with an authored
+expansion of the jar's two biome tags covering only the eight freezing
+biomes; the jar union (#c:icy plus #forge:is_cold/overworld in NeoForge
+1.21.1) names twenty, so dry ice now also generates underground in
+grove, jagged_peaks, taiga, both old-growth taigas, the windswept hills,
+forest and gravelly hills, stony shore and the three cold oceans.
+Proven in game at a fresh seed in a quart-verified pure grove chunk
+(count 106, jar band 1..=153 for one chunk; the same chunk reads 0 under
+0.2.38), with /place feature writing into stone and none into air, the
+unmodded game refusing the id, and SELFTEST=dry-ice-worldgen inverting
+to EXIT:1. Recut at pin 11cd4438f756aa5ed1fb90802dfde0cf7a9e38be.
+
+Version: **0.2.39** (this slice's behaviour change). Not published by
+this slice (the orchestrator appends it to the retained PR).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the `c:tools/wrench` compatibility tag declaration — the
+one-file companion carry slice 38's order named (jar
+`data/c/tags/item/tools/wrench.json`, verified absent from this package
+this session: no `data/c/tags/item/tools/` in tree or delivered zip).
+Jar facts: the tag file is exactly `{"values": ["powah:wrench"]}`; the
+`powah:wrench` item itself is already carried and proven (wrench legs).
+**Why it fits:** same data-carry shape as every `c:` tag this package
+ships (`c:ices/dry` precedents), no new hook; other mods' wrench-using
+machines find Powah's wrench under the common tag exactly as in the jar.
+**In-game assertion:** give `powah:wrench`, hold it, and
+`execute if items entity @s weapon.mainhand #c:tools/wrench` answers
+Test passed (parsed), a plain stick in the same hand fails the same test
+(parsed differential), `SELFTEST=wrench-tag` inverts the tag answer to
+EXIT:1; the existing wrench behaviour legs re-run green in the same
+batch. The GUIs stay outside this order.

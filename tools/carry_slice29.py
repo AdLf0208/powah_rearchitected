@@ -32,10 +32,11 @@ route):
   expansion**. The jar's tag is `[#c:icy, #forge:is_cold/overworld]`, both
   `required: false`, and neither tag exists in the prepared 26.3 bundle, so
   the carried file would resolve to no biome anywhere. The authored file
-  lists the vanilla biomes at freezing temperature that those two tags name
-  (the seven snowy/frozen land biomes plus frozen ocean), the same widening
-  slice 24's uraninite modifier needed in reverse (its jar tag already named
-  `#minecraft:is_overworld`).
+  lists the vanilla biomes those two tags name in NeoForge 1.21.1
+  (`#c:icy` U `#forge:is_cold/overworld` = the 20 `c:is_cold/overworld`
+  biomes; completed by slice 39 — slice 29 shipped only the eight at
+  freezing temperature), the same widening slice 24's uraninite modifier
+  needed in reverse (its jar tag already named `#minecraft:is_overworld`).
 * The block joins `data/minecraft/tags/block/mineable/pickaxe.json` (the
   jar's own member list). `needs_iron_tool` is deliberately untouched: the
   jar does not name dry ice there either (its memberships are the ores).
@@ -76,15 +77,32 @@ ENTRIES = ['"powah:dry_ice"']
 
 # The vanilla biomes at freezing temperature that the jar's `#c:icy` and
 # `#forge:is_cold/overworld` entries name, present at 26.3.
+# Slice 39 completes the expansion: the jar union is #c:icy (frozen_peaks,
+# ice_spikes) U #forge:is_cold/overworld (= c:is_cold/overworld in NeoForge
+# 21.1.x, 20 biomes incl. neoforged/NeoForge#1372's five additions) = 20.
+# Slice 29's eight omitted grove, jagged_peaks, both old-growth taigas,
+# taiga, the windswept hills/forest, stony shore and the three cold oceans.
 ICY_BIOMES = [
+    "minecraft:cold_ocean",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_frozen_ocean",
     "minecraft:frozen_ocean",
     "minecraft:frozen_peaks",
     "minecraft:frozen_river",
+    "minecraft:grove",
     "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
     "minecraft:snowy_beach",
     "minecraft:snowy_plains",
     "minecraft:snowy_slopes",
     "minecraft:snowy_taiga",
+    "minecraft:stony_shore",
+    "minecraft:taiga",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
 ]
 
 

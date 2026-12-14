@@ -9815,4 +9815,49 @@ mod tests {
             "past capacity reads clamped"
         );
     }
+
+    /// Slice 39: the jar's `has_dry_ice` tag is `[#c:icy,
+    /// #forge:is_cold/overworld]` (both required-false). Neither tag exists
+    /// in the prepared 26.3 bundle, so the shipped tag is the authored
+    /// expansion of their NeoForge 1.21.1 union: `c:icy` (frozen_peaks,
+    /// ice_spikes) plus `c:is_cold/overworld` (20 biomes, incl. the five
+    /// neoforged/NeoForge#1372 additions) = 20 biomes. Slice 29 shipped
+    /// only the eight freezing-land biomes and omitted 12 (grove,
+    /// jagged_peaks, the taigas, the windswept hills, stony shore and the
+    /// cold oceans), so dry ice never generated there. This pins the
+    /// shipped file to the full union.
+    #[test]
+    fn has_dry_ice_names_the_jars_full_cold_biome_union() {
+        let tag = include_str!("../data/powah/tags/worldgen/biome/has_dry_ice.json");
+        const UNION: [&str; 20] = [
+            "minecraft:cold_ocean",
+            "minecraft:deep_cold_ocean",
+            "minecraft:deep_frozen_ocean",
+            "minecraft:frozen_ocean",
+            "minecraft:frozen_peaks",
+            "minecraft:frozen_river",
+            "minecraft:grove",
+            "minecraft:ice_spikes",
+            "minecraft:jagged_peaks",
+            "minecraft:old_growth_pine_taiga",
+            "minecraft:old_growth_spruce_taiga",
+            "minecraft:snowy_beach",
+            "minecraft:snowy_plains",
+            "minecraft:snowy_slopes",
+            "minecraft:snowy_taiga",
+            "minecraft:stony_shore",
+            "minecraft:taiga",
+            "minecraft:windswept_forest",
+            "minecraft:windswept_gravelly_hills",
+            "minecraft:windswept_hills",
+        ];
+        for biome in UNION {
+            assert!(tag.contains(biome), "has_dry_ice is missing {biome}");
+        }
+        assert_eq!(
+            tag.matches("minecraft:").count(),
+            UNION.len(),
+            "has_dry_ice names exactly the union, no more biomes"
+        );
+    }
 }

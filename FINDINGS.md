@@ -912,3 +912,37 @@ and the `powah:bound` model variant is not carried (slice 12 deviation 5).
   file (`data/c/tags/item/ingots/uranium.json`:
   `{"values":["mekanism:ingot_uranium"]}`) is byte-identical in its tree
   and its delivered package.
+
+## Slice 39 — dry-ice worldgen tag completion (`has_dry_ice`)
+
+- The jar pair is already carried (slice 29): configured ore feature
+  (`Features.java:54`, size 17, both hosts `powah:dry_ice`), placed
+  feature (`Features.java:65`, 9 veins, uniform above_bottom 0..64),
+  biome modifier (`Features.java:107-108`, `neoforge:add_features` onto
+  `#powah:has_dry_ice`, `underground_ores`), block `Blcks.java:76`
+  rock 2.0/8.0. Jar JSONs re-read in `Powah-6.2.10.jar`
+  (`worldgen/configured_feature/dry_ice.json`,
+  `worldgen/placed_feature/dry_ice.json`,
+  `neoforge/biome_modifier/dry_ice.json`).
+- The tag the jar ships (`tags/worldgen/biome/has_dry_ice.json`) is
+  `[#c:icy, #forge:is_cold/overworld]`, both `required: false`. In
+  NeoForge 1.21.1: `c:icy` = frozen_peaks + ice_spikes;
+  `forge:is_cold/overworld` renamed `c:is_cold/overworld` = 20 biomes
+  (cold_ocean, deep_cold_ocean, deep_frozen_ocean, frozen_ocean,
+  frozen_peaks, frozen_river, grove, ice_spikes, jagged_peaks,
+  old_growth_pine_taiga, old_growth_spruce_taiga, snowy_beach,
+  snowy_plains, snowy_slopes, snowy_taiga, stony_shore, taiga,
+  windswept_forest, windswept_gravelly_hills, windswept_hills) — the
+  neoforged/NeoForge#1372 additions (old-growth spruce taiga, the three
+  windswept biomes, stony shore) included. Union = 20 (c:icy subset).
+- 26.3 upgrade in this port: neither `c:` nor `forge:` biome tags exist
+  in the prepared bundle (only the `minecraft` namespace), so the tag
+  ships as the authored expansion. Slice 29 expanded to the eight
+  freezing-temperature biomes; slice 39 completes it to the full union
+  (generator list `ICY_BIOMES` in `tools/carry_slice29.py`, pinned by
+  `has_dry_ice_names_the_jars_full_cold_biome_union`).
+- Measured pin behaviour (probes kept in evidence): the pin's modifier
+  resolution discriminates by tag (pure plains chunk reads 0 dry ice),
+  but biomes interleave at quart resolution, so a locate-point 5x5 scan
+  cannot prove generation in the located biome — slice 29's frozen-river
+  count stands, but membership proofs need a quart-verified pure chunk.
