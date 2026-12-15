@@ -9884,4 +9884,150 @@ mod tests {
             "c:tools/wrench is the jar's single values list"
         );
     }
+
+    /// Slice 41: the jar's remaining `c:` parent/vanilla-member tags are
+    /// carried byte-exact (16 files; gate census). Each row pins the
+    /// shipped file's exact membership from the jar's values list.
+    #[test]
+    fn c_tags_parents_and_children_match_the_jar() {
+        // (file, required substrings, counted prefix, exact count)
+        let cases: [(&str, &[&str], &str, usize); 16] = [
+            (
+                include_str!("../data/c/tags/block/ices.json"),
+                &[
+                    "#c:ices/ice",
+                    "#c:ices/packed",
+                    "#c:ices/blue",
+                    "#c:ices/dry",
+                ],
+                "#c:",
+                4,
+            ),
+            (
+                include_str!("../data/c/tags/block/ices/blue.json"),
+                &["minecraft:blue_ice"],
+                "minecraft:",
+                1,
+            ),
+            (
+                include_str!("../data/c/tags/block/ices/ice.json"),
+                &["minecraft:ice"],
+                "minecraft:",
+                1,
+            ),
+            (
+                include_str!("../data/c/tags/block/ices/packed.json"),
+                &["minecraft:packed_ice"],
+                "minecraft:",
+                1,
+            ),
+            (
+                include_str!("../data/c/tags/block/ores.json"),
+                &[
+                    "#c:ores/uraninite",
+                    "#c:ores/uraninite_regular",
+                    "#c:ores/uraninite_poor",
+                    "#c:ores/uraninite_dense",
+                ],
+                "#c:",
+                4,
+            ),
+            (
+                include_str!("../data/c/tags/block/storage_blocks.json"),
+                &["powah:uraninite_block"],
+                "powah:",
+                1,
+            ),
+            (
+                include_str!("../data/c/tags/item/gems.json"),
+                &[
+                    "powah:crystal_blazing",
+                    "powah:crystal_niotic",
+                    "powah:crystal_spirited",
+                    "powah:crystal_nitro",
+                ],
+                "powah:",
+                4,
+            ),
+            (
+                include_str!("../data/c/tags/item/ices.json"),
+                &[
+                    "#c:ices/ice",
+                    "#c:ices/packed",
+                    "#c:ices/blue",
+                    "#c:ices/dry",
+                ],
+                "#c:",
+                4,
+            ),
+            (
+                include_str!("../data/c/tags/item/ices/blue.json"),
+                &["minecraft:blue_ice"],
+                "minecraft:",
+                1,
+            ),
+            (
+                include_str!("../data/c/tags/item/ices/ice.json"),
+                &["minecraft:ice"],
+                "minecraft:",
+                1,
+            ),
+            (
+                include_str!("../data/c/tags/item/ices/packed.json"),
+                &["minecraft:packed_ice"],
+                "minecraft:",
+                1,
+            ),
+            (
+                include_str!("../data/c/tags/item/ingots.json"),
+                &["powah:steel_energized"],
+                "powah:",
+                1,
+            ),
+            (
+                include_str!("../data/c/tags/item/ores.json"),
+                &[
+                    "#c:ores/uraninite",
+                    "#c:ores/uraninite_regular",
+                    "#c:ores/uraninite_poor",
+                    "#c:ores/uraninite_dense",
+                ],
+                "#c:",
+                4,
+            ),
+            (
+                include_str!("../data/c/tags/item/raw_materials.json"),
+                &["#c:raw_materials/uraninite"],
+                "#c:",
+                1,
+            ),
+            (
+                include_str!("../data/c/tags/item/storage_blocks.json"),
+                &["powah:uraninite_block"],
+                "powah:",
+                1,
+            ),
+            (
+                include_str!("../data/c/tags/item/storage_blocks/quartz.json"),
+                &["minecraft:quartz_block"],
+                "minecraft:",
+                1,
+            ),
+        ];
+        for (tag, required, prefix, count) in cases {
+            for want in required {
+                assert!(tag.contains(want), "c: tag is missing {want}: {tag}");
+            }
+            assert_eq!(
+                tag.matches(prefix).count(),
+                count,
+                "c: tag names exactly {count} {prefix} values: {tag}"
+            );
+            assert_eq!(
+                tag.matches("\"values\"").count(),
+                1,
+                "c: tag is the jar's single values list: {tag}"
+            );
+        }
+    }
 }

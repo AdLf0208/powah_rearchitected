@@ -8220,30 +8220,153 @@ this slice (the orchestrator appends it to the retained PR).
 
 Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
 
+## Slice 41 — the remaining c: compatibility tags, recut at 7ec3f5b (0.2.41)
+
+Slice 40's tail `## Next slice` (quoted verbatim in the gate log,
+`ports/_shared/evidence/powah-slice41/gate.log`) closed: the sixteen jar
+`c:` tag files the census found absent from the 0.2.40 package are now
+carried byte-exact, and the package is re-cut at the campaign pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19` as its first step required.
+
+**Gate (logged before any edit).** Licence `LGPL-3.0-only` rank 1
+(`licence-gate.py powah` exit 0, dispatchable); registry OURS on main
+(`dispatch-gate.py powah` exit 0, Update route); class `content` /
+tier `machines` (ledger). Census (`gate.log` + `census.log`): the jar
+`Powah-6.2.10.jar` ships 34 `data/c/tags/` files; the raw carry tree is
+byte-identical to the jar for all 34; 18 were already in the package
+byte-equal, and exactly these 16 were missing — item `ices.json`,
+`ices/ice|packed|blue.json`, `ores.json`, `storage_blocks.json`,
+`storage_blocks/quartz.json`, `ingots.json`, `raw_materials.json`,
+`gems.json`, and block `ices.json`, `ices/ice|packed|blue.json`,
+`ores.json`, `storage_blocks.json` (the jar ships no block quartz, gems,
+ingots or raw-materials form). Pin surface at `7ec3f5b`:
+`crates/horizon-client/src/game/administration/commands/items.rs:1733`
+(`condition_items` / `stack_matches`),
+`.../commands/execute.rs:531` (`run_conditional_terminal`),
+`.../functions/pack_tag_tests.rs:1` (a pack's own item/block tags admit
+and match `if items`/`if block`). No part blocked; no new hook.
+Version 0.2.41 verified unused against registry main (GitLab raw
+`mods/powah.toml`).
+
+**What shipped.** `tools/carry_slice41.py` (the slice-40 shape: write /
+`--check` against the carry tree) carries the 16 files; one unit test
+(`c_tags_parents_and_children_match_the_jar`, RED first forwarded
+`TEST_EXIT:101` on the 16 missing `include_str!` files, then green)
+pins each file's exact membership; manifest version 0.2.40 -> 0.2.41
+and `[native] horizon` `11cd443...` -> `7ec3f5b...` (mixins unchanged),
+description gains the slice-41 sentence. `runtime.rs` unchanged.
+Package: **832,053 B**, sha256
+`e454fcfbf454c0d61ab997603fd7a9f3c52bcbe71acd1c639b8301260924a707`,
+1,313 entries (1,297 + 16).
+
+**Ladder (forwarded-first; queue snapshot 3-4/5 local e2e running, so
+every compile step forwarded, bare PATH).** `local-pipeline.sh powah`
+first run: unit PASS remote (170 passed), clippy PASS remote, fmt FAIL
+remote+local (two over-long test lines — fixed, re-checked forwarded
+`FMT_EXIT:0`), build x2/check/fits PASS remote, verify FAIL only
+because the port-root package was still the 0.2.40 bytes (the remote
+build lands in `target/horizon-mod/`). Final-bytes steps, each forwarded
+with `BUILD_LOCAL` unset: `cargo test --offline` **170 passed**
+(`TEST_EXIT:0`), clippy `-D warnings` `CLIPPY_EXIT:0`, fmt
+`FMT_EXIT:0`, build x2 byte-identical (832,053 B, sha above), root file
+copied from `target/horizon-mod/powah.hmod`,
+`cargo horizon-mod check powah.hmod` `CHECK_EXIT:0`
+(`powah 0.2.41 (native-mod, format native-1/7ec3f5b.../e59da90..., for 26.3)`),
+`fits --build 7ec3f5b...` `FITS_EXIT:0` (`7ec3f5b  made for`),
+`verify-sdk-package.py powah` **1/1 exit 0** on the final package,
+carry_slice41 `--check` exit 0, carry_slice40 `--check` exit 0 (tree
+unchanged for slice 40's file).
+
+**In game — Tier G hosted acceptance leg (first attempt, before any
+local e2e).** Author repo `AdLf0208/powah_rearchitected` (registry
+`source`); branch `test/github-actions-powah` carries the exact slice
+bytes (commit `06716af`, + workflow-only commits `e886a2b` adding the
+wrench-tag/dry-ice regression steps and `ecd504f` adding the unmodded
+control step; source bytes identical in all three). Template
+`ports/_shared/github-actions/template-pipeline.yml` adapted per
+`github-actions-pipeline.md` (`MOD_ID=powah`, branch, `RUN_SELFTEST`
+with `SELFTEST=c-tags`, legs `tools/e2e-ctags.sh` /
+`e2e-wrenchtag.sh` / `e2e-dryice.sh` + control). Runs: `49516220786`
+success (ctags+selftest), `49517470569` success (+ regressions),
+**`49521249081` success (final, all legs incl. control)** — ladder and
+e2e jobs green; native-build with the **released launcher 0.2.110**
+direct (`native-build.log` EXIT:0, powah 1 of 1, no pin-built override
+needed). Logs mirrored in
+`ports/_shared/evidence/github-actions-probes/powah/run-49521249081/`
+and canonical copies in `ports/_shared/evidence/powah-e2e/`:
+
+| Leg (hosted, run 49521249081) | Result |
+|---|---|
+| ctags main | **`PASS` + `EXIT:0`** — crystal_nitro held: `{"chat":["Test passed. Count: 1"],"ok":true}` parsed; stick same hand `Test failed` parsed; `minecraft:ice` placed: `execute if block ... #c:ices` -> `{"chat":["Test passed"],"ok":true}` parsed |
+| `SELFTEST=c-tags` | `FAIL: SELFTEST flipped: holding powah:crystal_nitro answered 'Test passed. Count: 1' in #c:gems, as it should` + `EXIT:1` |
+| control (unmodded game) | `FAIL: expected powah:energy_cell_starter at 6,100,60, got 'minecraft:air'` + `EXIT:1` |
+| wrench-tag regression | **`PASS` + `EXIT:0`** (wrench Count: 1 parsed, stick failed parsed) |
+| dry-ice regression | **`PASS` + `EXIT:0`** — natural generation at pin `7ec3f5b`, tags, mining, orb at 10,000 FE |
+
+No local leased e2e was needed: this slice makes no vision claim (all
+legs are parsed `ctl` transcripts under `--offscreen`; no PNG was taken
+and no visual check is claimed), and no hosted leg failed on timing.
+GitHub API secondary rate-limiting delayed *watching* one run (the
+push-triggered runs completed server-side regardless); both attempts
+are recorded above.
+
+**Upstream defects fixed: none. Product defects found: none.** (The
+missing tags were carry omissions, slice 40's order; the jar is correct.
+The one jar asymmetry found at gate — no block form of
+`c:storage_blocks/quartz` — is the jar's own shape and is carried as-is.)
+
+### Coverage rows updated by this slice
+
+| family | verdict |
+|---|---|
+| item `c:ices` parent + `ice`/`packed`/`blue` children, `c:ores` parent, `c:storage_blocks` parent + `quartz`, `c:ingots`, `c:raw_materials` parent, `c:gems` | **tested** — unit test pins all 16 files' exact membership; held `crystal_nitro` answers Count: 1 in `#c:gems` parsed, stick fails parsed, `SELFTEST=c-tags` EXIT:1, control EXIT:1 |
+| block `c:ices` parent + children, `c:ores`, `c:storage_blocks` | **tested** — placed `minecraft:ice` answers `Test passed` for `#c:ices` through the parent parsed; unit test pins membership |
+| `c:tools/wrench`, dry-ice worldgen/tags (regressions) | **tested** — hosted legs green same run (`49521249081`) at pin `7ec3f5b` |
+| GUIs / guide book | not ported (outside this order, as every slice) |
+
+### Changelog 0.2.41 (for the publish record)
+
+Version 0.2.41 carries, on top of 0.2.40: the remaining jar c:
+compatibility tags. Sixteen tag files the jar ships — the c:ices,
+c:ores, c:storage_blocks and c:raw_materials parents, their
+vanilla-member children (ice, packed ice, blue ice, quartz block),
+c:ingots (energized steel) and c:gems (the four crystals), in item
+and block forms as the jar ships them — are now carried byte-for-byte,
+so every jar c: tag (34 files) resolves in this package exactly as in
+the jar. Proven in game hosted (Tier G run 49521249081): holding
+powah:crystal_nitro, execute if items entity @s weapon.mainhand
+#c:gems answers Test passed. Count: 1 (parsed), a plain stick fails
+(parsed), placed minecraft:ice answers Test passed for execute if
+block #c:ices through the parent tag (parsed), SELFTEST=c-tags and
+the unmodded control invert to EXIT:1, and the wrench-tag and
+dry-ice legs re-run green in the same run. Recut at pin
+7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+Version: **0.2.41** (this slice's behaviour change). Not published by
+this slice (the orchestrator appends it to the retained PR).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
 ## Next slice
 
-**Family:** the remaining jar `c:` compatibility tags — the parent and
-vanilla-member tags this session's census found absent from the
-package (jar listing vs delivered zip, gate this session): item
-`c:ices` (parent of `#c:ices/ice`, `#c:ices/packed`, `#c:ices/blue`,
-`#c:ices/dry`) with its three vanilla-member children
-(`minecraft:ice`, `minecraft:packed_ice`, `minecraft:blue_ice`),
-`c:ores` (parent of the four uraninite ore tags), `c:storage_blocks`
-(parent, value `powah:uraninite_block`) with `c:storage_blocks/quartz`
-(`minecraft:quartz_block`), `c:ingots` (value `powah:steel_energized`),
-`c:raw_materials` (parent of `#c:raw_materials/uraninite`), and
-`c:gems` (the four crystal items), plus the block forms the jar ships
-(`c:ices`, `c:ores`, `c:storage_blocks` and their children). **Why it
-fits:** the slice-40 shape exactly — one-file carries of jar tag files
-in the form this package already ships for `c:ices/dry` /
-`c:tools/wrench`, no new hook; gate each file byte-exact from the jar
-first and any absent pin form is `blocked(<symbol>)` for that file
-only. **In-game assertion:** hold `powah:crystal_nitro` and
-`execute if items entity @s weapon.mainhand #c:gems` answers Test
-passed. Count: 1 (parsed) while a stick in the same hand fails it
-(parsed), place `minecraft:ice` and `execute if block ... #c:ices`
-passes through the parent tag (parsed), `SELFTEST=c-tags` inverts one
-tag answer to EXIT:1; the wrench-tag and dry-ice legs re-run green in
-the same batch. First step is the standing pin obligation: re-cut at
-`7ec3f5b` (the campaign pin moved mid-slice-40) and re-verify the tag
-forms there before carrying. The GUIs stay outside this order.
+**Family:** the pin re-verification batch at `7ec3f5b` — the legs last
+proven at `11cd443` in slice 40's local batch that this slice's recut
+has not yet re-run at the new pin: the main `tools/e2e.sh` scenario
+(furnator fuel/carbon, cable move, cell comparator), `tools/e2e-wrench.sh`
+(face cycle + jar recipe craft with ingredients consumed),
+`tools/e2e-uraniumenergizing.sh` sole form (mekanism ingot refused
+parsed, iron matches no recipe, charged rod fills nothing), and
+`tools/e2e-cardtooltip.sh` (the vision leg: bound/unbound/other card
+owners and the diamond control, read-opened PNGs agreeing with the
+parsed bounds — this leg stays a local leased run because screenshots
+never upload). **Why it fits:** AGENTS.md's re-check rule — a pin delta
+is re-verified before other work at the new pin, and slice 41 already
+re-cut the package to `7ec3f5b`; this is evidence-only re-proof of
+shipped behaviour (no version bump unless a defect is found, in which
+case fix-and-bump per the evidence-only ruling), Tier G for the
+non-vision legs and one local leased leg for the card-tooltip vision
+claim. **In-game assertion:** each leg's own parsed PASS line + `EXIT:0`
+at pin `7ec3f5b` with its `SELFTEST` inversion at `EXIT:1` (main/wrench/
+uranium legs hosted in the same Tier G workflow; card-tooltip frames
+read-opened locally and agreeing with the parsed ownership lines). The
+GUIs and guide book stay outside this order.
