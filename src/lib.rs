@@ -152,11 +152,12 @@ impl Hooks for Mod {
         // the generator row), and one coolant tank every face reaches
         // (`Registrar::block_fluids` — upstream's `ITankHolder` tank, filled by
         // bucket through the use hook and by neighbours through the `FLUIDS`
-        // capability). Its container is the magmator's one charge slot.
+        // capability). Its container and menu are the thermo's own
+        // (`ThermoContainer`, `powah:thermo`).
         for (index, (block, name)) in powah::THERMOS.into_iter().enumerate() {
             let tier = runtime::thermo_tier(index).expect("every thermo id is on the ladder");
             let thermo = registrar.block_key(block);
-            registrar.block_container(&thermo, powah::magmator_container());
+            registrar.block_container(&thermo, powah::thermo_container());
             registrar.block_energy(&thermo, powah::thermo_battery(tier));
             registrar.block_fluids(&thermo, powah::thermo_tanks());
             let kind = powah::declare(registrar, name);
@@ -250,10 +251,12 @@ impl Hooks for Mod {
         // Every energy hopper tier: a buffer with the tier's own capacity, transfer and charging
         // rate and **no slots of its own** — it charges the container on the face its `facing`
         // names (upstream's `devices.hoppers`, a `ChargingConfig`, over `AbstractEnergyBlock`'s
-        // default `Transfer.ALL`).
+        // default `Transfer.ALL`). Its container is the pin's minimum one hidden menu slot
+        // (`hopper_container`): upstream's `EnergyHopperContainer` holds only the player's 36.
         for (index, (block, name)) in powah::HOPPERS.into_iter().enumerate() {
             let tier = runtime::hopper_tier(index).expect("every hopper id is on the ladder");
             let hopper = registrar.block_key(block);
+            registrar.block_container(&hopper, powah::hopper_container());
             registrar.block_energy(&hopper, powah::hopper_battery(tier));
             let kind = powah::declare(registrar, name);
             let part = powah::HopperPart::new(Arc::clone(&self.queue), tier);

@@ -498,6 +498,13 @@ pub struct Reactor {
     pub carbon_temp: i32,
     pub redstone_temp: i32,
     pub running: bool,
+    /// Gen mode (`ReactorTile.genModeOn`, saved as `gen_mode`): when on, the
+    /// hysteresis in [`Reactor::check_gen_mode`] stops generation at a full
+    /// buffer and resumes it at or below 70%.
+    pub gen_mode: bool,
+    /// Whether the tick's processes run (`ReactorTile.generate`, saved as
+    /// `generate`): true unless gen mode stopped the reactor at a full buffer.
+    pub generate: bool,
 }
 
 impl Default for Reactor {
@@ -519,6 +526,8 @@ impl Default for Reactor {
             carbon_temp: 0,
             redstone_temp: 0,
             running: false,
+            gen_mode: false,
+            generate: true,
         }
     }
 }
@@ -535,11 +544,46 @@ impl Reactor {
     }
 
     /// One server tick of `ReactorTile.postTick`'s in-build half (the caller
-    /// has already applied the redstone gate and the builder): process fuel,
-    /// carbon, redstone and temperature in upstream's order, then — while
-    /// `generating` (buffer not full, fuel aboard) — spend fuel at
-    /// `calcConsumption` and store `calcProduction` truncated.
+    /// has already applied the redstone gate and the builder): the `generate`
+    /// gate around the processes, then the gen-mode hysteresis.
+    ///
+    /// Upstream gates the four processes and production on
+    /// `checkRedstone() && generate`: with `generate` false nothing runs (the
+    /// fuel slot is not even loaded), and the reactor is not running.
+    /// `checkGenMode` runs after that block, gate or no gate, and can reopen
+    /// it for the next tick.
     pub fn tick(&mut self, tier: ReactorTier, inputs: ReactorInputs) -> ReactorTick {
+        let took = if self.generate {
+            self.process(tier, inputs)
+        } else {
+            self.running = false;
+            ReactorTick::default()
+        };
+        self.check_gen_mode(tier);
+        took
+    }
+
+    /// `ReactorTile.checkGenMode`: gen mode arms a hysteresis on the buffer.
+    /// At a full buffer generation stops; it resumes only once the buffer
+    /// reads at or below 70% (`Energy.getPercent`, `(long) (subSized() * 100)`
+    /// over a truncated `stored / capacity`). Upstream runs this check after
+    /// the gated process block, every built tick.
+    pub fn check_gen_mode(&mut self, tier: ReactorTier) {
+        if !self.gen_mode {
+            return;
+        }
+        if self.energy >= tier.capacity {
+            self.generate = false;
+        } else if (self.energy as f32 / tier.capacity as f32 * 100.0) as i64 <= 70 {
+            self.generate = true;
+        }
+    }
+
+    /// The process half of [`Reactor::tick`], run only while `generate` is on:
+    /// process fuel, carbon, redstone and temperature in upstream's order,
+    /// then — while `generating` (buffer not full, fuel aboard) — spend fuel
+    /// at `calcConsumption` and store `calcProduction` truncated.
+    fn process(&mut self, tier: ReactorTier, inputs: ReactorInputs) -> ReactorTick {
         // A `Ticker`'s three moves, upstream's exact arithmetic.
         fn empty(ticks: f64) -> bool {
             ticks <= 0.0
@@ -2119,10 +2163,17 @@ impl TransferType {
 }
 
 /// The six faces a fresh machine starts with: upstream's `SideConfig.init` fills every
-/// face with the storage's own `getTransferType()` (before NBT is read).
+/// face it can present with the storage's own `getTransferType()` (before NBT is read),
+/// and `setType` refuses a face `isEnergyPresent` denies, so those stay `NONE`.
 #[must_use]
-pub fn default_sides(default: TransferType) -> [TransferType; 6] {
-    [default; 6]
+pub fn default_sides(default: TransferType, faces: [bool; 6]) -> [TransferType; 6] {
+    std::array::from_fn(|face| {
+        if faces[face] {
+            default
+        } else {
+            TransferType::None
+        }
+    })
 }
 
 /// The face type the wrench's CONFIG-mode click leaves on a machine. Upstream's
@@ -2135,6 +2186,169 @@ pub fn default_sides(default: TransferType) -> [TransferType; 6] {
 #[must_use]
 pub fn wrench_next_face(current: TransferType, default: TransferType) -> TransferType {
     current.next(default)
+}
+
+// ---------------------------------------------------------------------------
+// The machine screens' buttons: `AbstractEnergyScreen` / `AbstractTileScreen`
+// ---------------------------------------------------------------------------
+
+/// The id of the all-sides button: upstream's `NextEnergyConfigPacket` sends
+/// `6` for `SideConfig.nextTypeAll`.
+pub const BUTTON_ALL_SIDES: i32 = 6;
+/// The id of the redstone button. Upstream sends it as its own packet
+/// (`NextRedstoneModePacket`); this port's one `menu_button` id space carries
+/// both, so the redstone widget takes the id after the seven side ones.
+pub const BUTTON_REDSTONE: i32 = 7;
+/// The id of the reactor's gen-mode widget. Upstream sends it as its own
+/// packet (`SwitchGenModePacket`); this port's one `menu_button` id space
+/// carries it too, after the redstone widget.
+pub const BUTTON_GEN_MODE: i32 = 8;
+/// The id of the first ender cell channel button. `EnderCellScreen.init` adds
+/// one `IconButton` per channel, and this port's one `menu_button` id space
+/// carries them after the gen-mode widget (upstream sends `SetChannelPacket`).
+pub const BUTTON_CHANNEL_FIRST: i32 = 9;
+
+/// What one button press changes on a machine.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonPress {
+    /// The redstone mode the machine saves now.
+    Redstone(RedstoneMode),
+    /// The six face types the machine saves now.
+    Sides([TransferType; 6]),
+}
+
+/// The button under a press at `at`, in GUI pixels from the screen's top left,
+/// or `None` over no button.
+#[must_use]
+pub fn screen_button(at: [f32; 2]) -> Option<i32> {
+    /// The jar's widgets as `(x, y, width, height, id)`, relative to the screen's
+    /// top left: the six side buttons in `Direction` ordinal order (DOWN..EAST),
+    /// the all-sides button, then the redstone button.
+    const BUTTONS: [(f32, f32, f32, f32, i32); 8] = [
+        (184.0, 20.0, 5.0, 5.0, 0),
+        (184.0, 8.0, 5.0, 5.0, 1),
+        (184.0, 14.0, 5.0, 5.0, 2),
+        (190.0, 20.0, 5.0, 5.0, 3),
+        (178.0, 14.0, 5.0, 5.0, 4),
+        (190.0, 14.0, 5.0, 5.0, 5),
+        (190.0, 8.0, 5.0, 5.0, BUTTON_ALL_SIDES),
+        (178.0, 34.0, 9.0, 8.0, BUTTON_REDSTONE),
+    ];
+    let [x, y] = at;
+    BUTTONS
+        .iter()
+        .find(|(bx, by, w, h, _)| x >= *bx && x < bx + w && y >= *by && y < by + h)
+        .map(|(.., id)| *id)
+}
+
+/// The reactor's gen-mode widget under a press at `at`, in GUI pixels from the
+/// screen's top left, or `None` over nothing. `ReactorScreen.init` adds an
+/// 8 x 8 `IconButton` at `(leftPos - 11, topPos + 10)` - outside the panel - so
+/// only the reactor's screen owns it; the caller decides the family.
+#[must_use]
+pub fn gen_mode_button(at: [f32; 2]) -> Option<i32> {
+    let [x, y] = at;
+    let inside = (-11.0..-3.0).contains(&x) && (10.0..18.0).contains(&y);
+    inside.then_some(BUTTON_GEN_MODE)
+}
+
+/// The channel button under a press at `at`, in GUI pixels from the screen's
+/// top left, or `None` over no button. `EnderCellScreen.init` adds a 12 x 12
+/// `IconButton` at `(leftPos + 5 + i * 14, topPos + 55)` for each of the tile's
+/// `getMaxChannels()` channels (`Textures.ENDER_CELL_BTN_0/1` are 12 x 12), so
+/// the caller passes the tier's channel count.
+#[must_use]
+pub fn channel_button(at: [f32; 2], channels: i32) -> Option<i32> {
+    let [x, y] = at;
+    if !(55.0..67.0).contains(&y) {
+        return None;
+    }
+    let mut left = 5.0;
+    for index in 0..channels.max(0) {
+        if (left..left + 12.0).contains(&x) {
+            return Some(BUTTON_CHANNEL_FIRST + index);
+        }
+        left += 14.0;
+    }
+    None
+}
+
+/// The channel a channel-button id selects, clamped to the tier's own count -
+/// the values upstream's GUI offers - or `None` for an id no channel button
+/// owns. Upstream's `SetChannelPacket` sets a `RangedInt(12)` that the screen
+/// gates with `getMaxChannels()`; this port clamps exactly like `/powah
+/// channel`.
+#[must_use]
+pub fn channel_press(id: i32, channels: i32) -> Option<i32> {
+    let index = id - BUTTON_CHANNEL_FIRST;
+    if !(0..MAX_CHANNELS).contains(&index) {
+        return None;
+    }
+    Some(channel_clamped(index, channels))
+}
+
+/// Upstream's `SideConfig.nextTypeAll`: when every face the machine can present
+/// agrees, advance each with `Transfer.next(default)`; otherwise put every present
+/// face back to `ALL`. A face `isEnergyPresent` denies keeps its saved type
+/// (`setType` refuses it).
+#[must_use]
+pub fn next_all_sides(
+    sides: [TransferType; 6],
+    default: TransferType,
+    faces: [bool; 6],
+) -> [TransferType; 6] {
+    let mut seen: Option<TransferType> = None;
+    let mut agree = true;
+    for face in 0..6 {
+        if !faces[face] {
+            continue;
+        }
+        match seen {
+            None => seen = Some(sides[face]),
+            Some(kind) if kind == sides[face] => {}
+            Some(_) => {
+                agree = false;
+                break;
+            }
+        }
+    }
+    std::array::from_fn(|face| {
+        if !faces[face] {
+            sides[face]
+        } else if agree {
+            sides[face].next(default)
+        } else {
+            TransferType::All
+        }
+    })
+}
+
+/// What button `id` changes, given the machine's saved redstone mode and face
+/// types, its own transfer type and which faces it can present
+/// (`isEnergyPresent`): the jar's `NextRedstoneModePacket` / `NextEnergyConfigPacket`
+/// effects without the network. `None` for an id no widget owns, and for a side
+/// widget whose face the machine does not present (`SideConfig.setType` refuses it).
+#[must_use]
+pub fn button_press(
+    id: i32,
+    mode: RedstoneMode,
+    sides: [TransferType; 6],
+    default: TransferType,
+    faces: [bool; 6],
+) -> Option<ButtonPress> {
+    if id == BUTTON_REDSTONE {
+        return Some(ButtonPress::Redstone(mode.next()));
+    }
+    if id == BUTTON_ALL_SIDES {
+        return Some(ButtonPress::Sides(next_all_sides(sides, default, faces)));
+    }
+    let face = usize::try_from(id).ok().filter(|face| *face < 6)?;
+    if !faces[face] {
+        return None;
+    }
+    let mut sides = sides;
+    sides[face] = sides[face].next(default);
+    Some(ButtonPress::Sides(sides))
 }
 
 /// The mode a held wrench is in. Upstream stores this on the stack as the `WRENCH_MODE`
@@ -2509,11 +2723,31 @@ mod tests {
 
     #[test]
     fn a_fresh_machines_six_faces_all_start_at_its_own_default_type() {
-        assert_eq!(default_sides(TransferType::All), [TransferType::All; 6]);
         assert_eq!(
-            default_sides(TransferType::Extract),
+            default_sides(TransferType::All, [true; 6]),
+            [TransferType::All; 6]
+        );
+        assert_eq!(
+            default_sides(TransferType::Extract, [true; 6]),
             [TransferType::Extract; 6],
-            "a furnator, a solar panel and a discharger default to give only"
+            "a furnator and a discharger default to give only on every face"
+        );
+        // A solar panel presents only its bottom face (`SolarTile.isEnergyPresent`):
+        // `SideConfig.init` sets that one and leaves the rest NONE.
+        assert_eq!(
+            default_sides(
+                TransferType::Extract,
+                [true, false, false, false, false, false]
+            ),
+            [
+                TransferType::Extract,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+            ],
+            "a solar panel is an energy side on its bottom face only"
         );
     }
 
@@ -5310,11 +5544,314 @@ mod tests {
     }
 
     #[test]
+    fn gen_mode_stops_the_tick_at_a_full_buffer_and_resumes_at_seventy_percent() {
+        let starter = reactor_tier(0).expect("the starter tier");
+        let fuel = ReactorInputs {
+            fuel: Some((100, 700)),
+            ..ReactorInputs::default()
+        };
+        let mut state = Reactor::new();
+        state.energy = starter.capacity;
+        state.gen_mode = true;
+        let first = state.tick(starter, fuel);
+        let second = state.tick(starter, fuel);
+        assert!(
+            first.fuel_taken,
+            "the tick that first reads the full buffer still runs: the check lands after it"
+        );
+        assert!(!second.fuel_taken, "then the process block stops");
+        assert!(!state.generate, "and the saved flag is off");
+        // 176,000 / 250,000 = 70.4% truncates to 70: the check re-arms generation.
+        state.energy = 176_000;
+        let third = state.tick(starter, fuel);
+        let fourth = state.tick(starter, fuel);
+        assert!(!third.fuel_taken, "the tick that reads 70% is still gated");
+        assert!(fourth.fuel_taken, "the one after it resumes");
+        assert!(state.generate);
+    }
+
+    #[test]
+    fn the_gen_mode_percentage_is_truncated_like_the_jars() {
+        let starter = reactor_tier(0).expect("the starter tier");
+        // `Energy.getPercent` is `(long) (subSized() * 100)`: 70.4% reads 70
+        // and resumes; 72% reads 72 and stays stopped.
+        for (energy, resumes) in [(176_000, true), (180_000, false)] {
+            let mut state = Reactor::new();
+            state.energy = energy;
+            state.gen_mode = true;
+            state.generate = false;
+            state.check_gen_mode(starter);
+            assert_eq!(state.generate, resumes, "at {energy} FE");
+        }
+    }
+
+    #[test]
     fn an_empty_reactor_is_inert() {
         let starter = reactor_tier(0).expect("the starter tier");
         let mut state = Reactor::new();
         let step = state.tick(starter, ReactorInputs::default());
         assert_eq!(step, ReactorTick::default(), "nothing happens");
         assert_eq!(state, Reactor::new(), "and nothing is left behind");
+    }
+
+    #[test]
+    fn the_button_rectangles_are_the_jars_widgets() {
+        // `AbstractEnergyScreen.init` -> `addSideConfigButtons(0, 4)`: 5x5 buttons at
+        // (176 + xOffset + 8, 4 + yOffset + 10) over the offsets
+        // [(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)] for `Direction.from3DDataValue`
+        // DOWN, UP, NORTH, SOUTH, WEST, EAST; the all button at (176 + 14, 4 + 4).
+        // `AbstractTileScreen.addRedstoneButton(0, 31)`: 9x8 at (176 + 2, 31 + 3).
+        let centres = [
+            ([186.5, 22.5], 0),
+            ([186.5, 10.5], 1),
+            ([186.5, 16.5], 2),
+            ([192.5, 22.5], 3),
+            ([180.5, 16.5], 4),
+            ([192.5, 16.5], 5),
+            ([192.5, 10.5], BUTTON_ALL_SIDES),
+            ([182.5, 38.0], BUTTON_REDSTONE),
+        ];
+        for (at, id) in centres {
+            assert_eq!(screen_button(at), Some(id), "the button at {at:?}");
+        }
+        // A hit box includes its top-left corner and excludes its far edge.
+        assert_eq!(screen_button([184.0, 20.0]), Some(0));
+        assert_eq!(screen_button([189.0, 20.0]), None, "5 px wide: 184..189");
+        assert_eq!(screen_button([184.0, 25.0]), None, "5 px tall: 20..25");
+        assert_eq!(screen_button([178.0, 34.0]), Some(BUTTON_REDSTONE));
+        assert_eq!(screen_button([186.9, 34.0]), Some(BUTTON_REDSTONE));
+        assert_eq!(screen_button([187.0, 34.0]), None, "9 px wide: 178..187");
+        assert_eq!(screen_button([187.0, 42.0]), None, "8 px tall: 34..42");
+        assert_eq!(
+            screen_button([4.0, 4.0]),
+            None,
+            "the charge slot is not a button"
+        );
+        assert_eq!(screen_button([0.0, 0.0]), None);
+    }
+
+    #[test]
+    fn the_gen_mode_widget_is_an_8_by_8_rectangle_outside_the_panel() {
+        // `ReactorScreen.init`: `new IconButton(leftPos - 11, topPos + 10, ...)`
+        // over an 8 x 8 texture (`Textures.REACTOR_GEN_MODE_OFF/ON`).
+        assert_eq!(gen_mode_button([-11.0, 10.0]), Some(BUTTON_GEN_MODE));
+        assert_eq!(
+            gen_mode_button([-7.0, 14.0]),
+            Some(BUTTON_GEN_MODE),
+            "centre"
+        );
+        assert_eq!(gen_mode_button([-3.1, 17.9]), Some(BUTTON_GEN_MODE));
+        assert_eq!(gen_mode_button([-3.0, 14.0]), None, "8 px wide: -11..-3");
+        assert_eq!(gen_mode_button([-7.0, 18.0]), None, "8 px tall: 10..18");
+        assert_eq!(
+            gen_mode_button([178.0, 34.0]),
+            None,
+            "not the redstone button"
+        );
+        assert_eq!(
+            screen_button([-7.0, 14.0]),
+            None,
+            "the standard table has no widget there"
+        );
+    }
+
+    #[test]
+    fn the_channel_buttons_are_the_jars_row_of_icon_buttons() {
+        // `EnderCellScreen.init`: `new IconButton(leftPos + 5 + i * 14,
+        // topPos + 55, ...)` for `i in 0..getMaxChannels()`; the
+        // `Textures.ENDER_CELL_BTN_0/1` textures are 12 x 12.
+        assert_eq!(
+            channel_button([5.0, 55.0], 2),
+            Some(BUTTON_CHANNEL_FIRST),
+            "the top-left corner is inside"
+        );
+        assert_eq!(channel_button([16.9, 66.9], 2), Some(BUTTON_CHANNEL_FIRST));
+        assert_eq!(channel_button([17.0, 61.0], 2), None, "12 px wide: 5..17");
+        assert_eq!(
+            channel_button([19.0, 61.0], 2),
+            Some(BUTTON_CHANNEL_FIRST + 1),
+            "the next starts 14 px later"
+        );
+        assert_eq!(channel_button([31.0, 61.0], 2), None);
+        assert_eq!(channel_button([11.0, 54.9], 2), None);
+        assert_eq!(channel_button([11.0, 67.0], 2), None, "12 px tall: 55..67");
+        assert_eq!(
+            channel_button([11.0, 61.0], 1),
+            Some(BUTTON_CHANNEL_FIRST),
+            "a starter cell draws one button"
+        );
+        assert_eq!(channel_button([25.0, 61.0], 1), None, "no second");
+        assert_eq!(
+            channel_button([160.0, 61.0], MAX_CHANNELS),
+            Some(BUTTON_CHANNEL_FIRST + 11),
+            "the nitro cell's twelfth button: 5 + 11 * 14 = 159"
+        );
+        assert_eq!(
+            channel_button([11.0, 61.0], 0),
+            None,
+            "a tier with no channel answers none"
+        );
+    }
+
+    #[test]
+    fn a_channel_button_is_clamped_to_the_tiers_own_offering() {
+        // `SetChannelPacket` sets `RangedInt(12)`; the screen only draws
+        // `getMaxChannels()` buttons, and this port clamps like `/powah channel`.
+        assert_eq!(channel_press(BUTTON_CHANNEL_FIRST, 1), Some(0));
+        assert_eq!(channel_press(BUTTON_CHANNEL_FIRST + 1, 2), Some(1));
+        assert_eq!(
+            channel_press(BUTTON_CHANNEL_FIRST + 11, MAX_CHANNELS),
+            Some(11)
+        );
+        assert_eq!(
+            channel_press(BUTTON_CHANNEL_FIRST + 5, 2),
+            Some(1),
+            "a basic cell offers 0 and 1"
+        );
+        assert_eq!(
+            channel_press(BUTTON_CHANNEL_FIRST - 1, 2),
+            None,
+            "the redstone widget is not a channel"
+        );
+        assert_eq!(
+            channel_press(BUTTON_CHANNEL_FIRST + MAX_CHANNELS, MAX_CHANNELS),
+            None
+        );
+    }
+
+    #[test]
+    fn the_all_button_cycles_every_face_only_when_they_agree() {
+        assert_eq!(
+            next_all_sides([TransferType::All; 6], TransferType::All, [true; 6]),
+            [TransferType::Extract; 6],
+            "all equal: every face advances"
+        );
+        assert_eq!(
+            next_all_sides([TransferType::Extract; 6], TransferType::All, [true; 6]),
+            [TransferType::Receive; 6]
+        );
+        // A mixed set goes back to ALL, upstream's `nextTypeAll` else branch.
+        let mixed = [
+            TransferType::All,
+            TransferType::Extract,
+            TransferType::All,
+            TransferType::All,
+            TransferType::All,
+            TransferType::All,
+        ];
+        assert_eq!(
+            next_all_sides(mixed, TransferType::All, [true; 6]),
+            [TransferType::All; 6]
+        );
+        // A give-only machine toggles its own type and NONE.
+        assert_eq!(
+            next_all_sides([TransferType::Extract; 6], TransferType::Extract, [true; 6]),
+            [TransferType::None; 6]
+        );
+        // A solar panel presents only its bottom face: one face always agrees
+        // with itself, and the five it cannot present keep what they hold.
+        let solar = [true, false, false, false, false, false];
+        let fresh = default_sides(TransferType::Extract, solar);
+        assert_eq!(
+            next_all_sides(fresh, TransferType::Extract, solar),
+            [
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+            ],
+            "the one present face advances, the absent ones keep NONE"
+        );
+        assert_eq!(
+            next_all_sides([TransferType::Extract; 6], TransferType::Extract, solar),
+            [
+                TransferType::None,
+                TransferType::Extract,
+                TransferType::Extract,
+                TransferType::Extract,
+                TransferType::Extract,
+                TransferType::Extract,
+            ],
+            "only the present face is written, though the others hold EXTRACT"
+        );
+    }
+
+    #[test]
+    fn a_button_press_names_what_it_changes() {
+        let default = TransferType::All;
+        let sides = [TransferType::All; 6];
+        let all_faces = [true; 6];
+        assert_eq!(
+            button_press(
+                BUTTON_REDSTONE,
+                RedstoneMode::Ignore,
+                sides,
+                default,
+                all_faces
+            ),
+            Some(ButtonPress::Redstone(RedstoneMode::On))
+        );
+        assert_eq!(
+            button_press(
+                BUTTON_REDSTONE,
+                RedstoneMode::Off,
+                sides,
+                default,
+                all_faces
+            ),
+            Some(ButtonPress::Redstone(RedstoneMode::Ignore))
+        );
+        assert_eq!(
+            button_press(0, RedstoneMode::Ignore, sides, default, all_faces),
+            Some(ButtonPress::Sides([
+                TransferType::Extract,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+            ])),
+            "the down face advances alone"
+        );
+        assert_eq!(
+            button_press(
+                BUTTON_ALL_SIDES,
+                RedstoneMode::Ignore,
+                sides,
+                default,
+                all_faces
+            ),
+            Some(ButtonPress::Sides([TransferType::Extract; 6]))
+        );
+        assert_eq!(
+            button_press(8, RedstoneMode::Ignore, sides, default, all_faces),
+            None,
+            "no widget owns id 8"
+        );
+        assert_eq!(
+            button_press(-1, RedstoneMode::Ignore, sides, default, all_faces),
+            None
+        );
+        // The solar's one face: a press on UP is refused, DOWN is not.
+        let solar = [true, false, false, false, false, false];
+        assert_eq!(
+            button_press(1, RedstoneMode::Ignore, sides, TransferType::Extract, solar),
+            None,
+            "`SideConfig.setType` refuses a face the solar does not present"
+        );
+        assert_eq!(
+            button_press(0, RedstoneMode::Ignore, sides, TransferType::Extract, solar),
+            Some(ButtonPress::Sides([
+                TransferType::None,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+            ])),
+            "the down face toggles EXTRACT -> NONE, the rest are left as they were"
+        );
     }
 }

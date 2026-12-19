@@ -24,29 +24,31 @@ use mod_api::{
     EnergyHandler, Flow, Hand, HasAnalogOutputEvent, HearsProjectileImpactsEvent, Holder, Host,
     HostSide, HostTransaction, Identifier, InteractionResult, ItemComponentHandler, ItemDrop,
     ItemInteractMobEvent, ItemKey, ItemPart, ItemPlace, ItemStack, LevelDimension, LevelHost,
-    LevelKey, LevelRef, ModContainer, ModEnergyBuffer, ModFluidTanks, NeighbourUpdate,
-    OnBlockPlacedByEvent, PlayerRef, ProjectileImpactEvent, Registrar, ServerHost, Tag, Text,
-    TooltipEvent, Transaction, UseItemEvent, UseItemOnBlockEvent, move_energy,
+    LevelKey, LevelRef, MenuButtonEvent, ModContainer, ModEnergyBuffer, ModFluidTanks,
+    NeighbourUpdate, OnBlockPlacedByEvent, PlayerRef, ProjectileImpactEvent, Registrar, Screen,
+    ScreenClickEvent, ScreenEvent, ServerHost, Tag, Text, TooltipEvent, Transaction, UseItemEvent,
+    UseItemOnBlockEvent, UseWithoutItemEvent, move_energy,
 };
 
 use crate::runtime::{
-    BATTERY_TIER_COUNT, BatteryTier, CABLE_TIER_COUNT, CARD_TOOLTIP_OWNER_KEY,
-    CARD_TOOLTIP_UNBOUND_KEY, CELL_TIER_COUNT, CableTier, CardTooltip, CardUse, CellTier, Channel,
-    CreativeCellTier, DISCHARGER_TIER_COUNT, DimCardConversion, DischargerTier, ENDER_TIER_COUNT,
-    EnderTier, EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator, FurnatorTier, HOPPER_TIER_COUNT,
-    HopperTier, LensInstall, LinkAction, MAGMATOR_TANK_CAPACITY_MB, MAGMATOR_TIER_COUNT,
-    MAX_CHANNELS, Magmator, MagmatorTier, NO_BINDING_CHAT_KEY, Neighbour, ORB_MAX_ENERGY,
-    ORB_OUTPUT_SLOT, ORB_SLOTS, PaneLens, REACTOR_TANK_CAPACITY_MB, REACTOR_TIER_COUNT,
-    ROD_TIER_COUNT, Reactor, ReactorInputs, ReactorTier, RedstoneMode, RodTier, SOLAR_TIER_COUNT,
-    ScopedLinks, Sky, SolarTier, StoredClick, THERMO_TANK_CAPACITY_MB, THERMO_TIER_COUNT,
-    TRANSMITTER_TIER_COUNT, Thermo, ThermoTier, TransferType, WrenchMode, battery_tier, cable_tier,
-    card_tooltip, card_use, cell_tier, charged_snowball_hit, check_redstone, clamp_energy,
+    BATTERY_TIER_COUNT, BUTTON_GEN_MODE, BatteryTier, ButtonPress, CABLE_TIER_COUNT,
+    CARD_TOOLTIP_OWNER_KEY, CARD_TOOLTIP_UNBOUND_KEY, CELL_TIER_COUNT, CableTier, CardTooltip,
+    CardUse, CellTier, Channel, CreativeCellTier, DISCHARGER_TIER_COUNT, DimCardConversion,
+    DischargerTier, ENDER_TIER_COUNT, EnderTier, EnergizingRecipe, FURNATOR_TIER_COUNT, Furnator,
+    FurnatorTier, HOPPER_TIER_COUNT, HopperTier, LensInstall, LinkAction,
+    MAGMATOR_TANK_CAPACITY_MB, MAGMATOR_TIER_COUNT, MAX_CHANNELS, Magmator, MagmatorTier,
+    NO_BINDING_CHAT_KEY, Neighbour, ORB_MAX_ENERGY, ORB_OUTPUT_SLOT, ORB_SLOTS, PaneLens,
+    REACTOR_TANK_CAPACITY_MB, REACTOR_TIER_COUNT, ROD_TIER_COUNT, Reactor, ReactorInputs,
+    ReactorTier, RedstoneMode, RodTier, SOLAR_TIER_COUNT, ScopedLinks, Sky, SolarTier, StoredClick,
+    THERMO_TANK_CAPACITY_MB, THERMO_TIER_COUNT, TRANSMITTER_TIER_COUNT, Thermo, ThermoTier,
+    TransferType, WrenchMode, battery_tier, button_press, cable_tier, card_tooltip, card_use,
+    cell_tier, channel_button, channel_press, charged_snowball_hit, check_redstone, clamp_energy,
     comparator_strength, creative_after_give, creative_cell_tier, default_sides,
     dim_card_conversion, discharger_tier, ender_cell_tier, ender_gate_tier, furnator_tier,
-    lens_install, lightning_point, link_in_range, magmator_tier, network_moves, pane_lens,
-    push_amount, reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant, reactor_tier,
-    rod_tier, rotate_facing, thermo_coolant_temperature, thermo_heat, thermo_tier,
-    wrench_next_face,
+    gen_mode_button, lens_install, lightning_point, link_in_range, magmator_tier, network_moves,
+    pane_lens, push_amount, reactor_coolant_temperature, reactor_fuel, reactor_solid_coolant,
+    reactor_tier, rod_tier, rotate_facing, screen_button, thermo_coolant_temperature, thermo_heat,
+    thermo_tier, wrench_next_face,
 };
 
 /// The energizing orb block and its item.
@@ -70,6 +72,48 @@ pub(crate) const RODS: [(&str, &str); ROD_TIER_COUNT] = [
 pub(crate) const FURNATOR: &str = "powah:furnator_starter";
 /// The starter energy cell block and its item.
 pub(crate) const CELL: &str = "powah:energy_cell_starter";
+/// The energy cell screen's menu type: one content-owned menu shared by every cell
+/// tier and the creative cell (upstream's one `EnergyCellScreen` over
+/// `EnergyCellContainer`), declared in `data/powah/horizon/menu/energy_cell.json`.
+pub(crate) const CELL_MENU: &str = "powah:energy_cell";
+/// The furnator screen's menu type: one content-owned menu shared by every furnator
+/// tier (upstream's one `FurnatorScreen` over `FurnatorContainer`), declared in
+/// `data/powah/horizon/menu/furnator.json`.
+pub(crate) const FURNATOR_MENU: &str = "powah:furnator";
+/// The discharger screen's menu type: one content-owned menu shared by every
+/// discharger tier (upstream's one `DischargerScreen` over `DischargerContainer`),
+/// declared in `data/powah/horizon/menu/discharger.json`.
+pub(crate) const DISCHARGER_MENU: &str = "powah:discharger";
+/// The hopper screen's menu type: one content-owned menu shared by every hopper
+/// tier (upstream's one `EnergyHopperScreen` over `EnergyHopperContainer`),
+/// declared in `data/powah/horizon/menu/hopper.json`.
+pub(crate) const HOPPER_MENU: &str = "powah:energy_hopper";
+/// The solar screen's menu type: one content-owned menu shared by every solar
+/// tier (upstream's one `SolarScreen` over `SolarContainer`), declared in
+/// `data/powah/horizon/menu/solar.json`.
+pub(crate) const SOLAR_MENU: &str = "powah:solar";
+/// The thermo generator screen's menu type: one content-owned menu shared by
+/// every thermo tier (upstream's one `ThermoScreen` over `ThermoContainer`),
+/// declared in `data/powah/horizon/menu/thermo.json`.
+pub(crate) const THERMO_MENU: &str = "powah:thermo";
+/// The magmator screen's menu type: one content-owned menu shared by every
+/// magmator tier (upstream's one `MagmatorScreen` over `MagmatorContainer`),
+/// declared in `data/powah/horizon/menu/magmator.json`.
+pub(crate) const MAGMATOR_MENU: &str = "powah:magmator";
+/// The player transmitter screen's menu type: one content-owned menu shared by
+/// every transmitter tier (upstream's one `PlayerTransmitterScreen` over
+/// `PlayerTransmitterContainer`), declared in
+/// `data/powah/horizon/menu/player_transmitter.json`.
+pub(crate) const TRANSMITTER_MENU: &str = "powah:player_transmitter";
+/// The ender cell screen's menu type: the ender cell's menu (upstream's
+/// `EnderCellScreen` over `EnderCellContainer`), declared in
+/// `data/powah/horizon/menu/ender_cell.json`. The ender gate opens the same
+/// container upstream, but its screen is a later slice.
+pub(crate) const ENDER_CELL_MENU: &str = "powah:ender_cell";
+/// The reactor screen's menu type: the reactor's menu (upstream's
+/// `ReactorScreen` over `ReactorContainer`), declared in
+/// `data/powah/horizon/menu/reactor.json`.
+pub(crate) const REACTOR_MENU: &str = "powah:reactor";
 /// The creative energy cell block and its item: upstream's `EnergyCellTile` at
 /// `Tier.CREATIVE`, a source whose `getTransferType()` is `Transfer.EXTRACT`.
 pub(crate) const CREATIVE_CELL: &str = "powah:energy_cell_creative";
@@ -469,6 +513,16 @@ pub(crate) fn item_slots(block: &str) -> usize {
     Kind::of(block).map_or(0, kind_item_slots)
 }
 
+/// The first slot a machine charges an energy item in: every machine charges from slot 0 except
+/// an ender cell and an ender gate, whose slot 0 is the extender (`AbstractEnderTile.canInsert`)
+/// and whose `chargeItems(1, 3)` therefore starts at 1.
+fn first_charge_slot(block: &str) -> usize {
+    match Kind::of(block) {
+        Some(Kind::EnderCell(_) | Kind::EnderGate(_)) => ENDER_EXTENDER_SLOT + 1,
+        _ => CHARGE_SLOT,
+    }
+}
+
 /// The buffer a machine's own item carries when the machine is broken
 /// (upstream's `keepEnergy`): its tier's capacity, `None` when the machine keeps
 /// nothing (the cable, the orb).
@@ -502,7 +556,7 @@ pub(crate) fn keep_capacity(block: &str) -> Option<i32> {
 }
 
 /// A cell's container: upstream's two item slots (`EnergyCellTile`), every face
-/// reaching both, no menu (this port has no GUI).
+/// reaching both, and the menu its screen opens (`EnergyCellContainer`).
 pub(crate) fn cell_container() -> ModContainer {
     let slots: Vec<usize> = (0..CELL_SLOTS).collect();
     ModContainer {
@@ -510,14 +564,178 @@ pub(crate) fn cell_container() -> ModContainer {
         faces: std::array::from_fn(|_| slots.clone()),
         inputs: slots.clone(),
         outputs: slots,
-        menu: None,
+        menu: Some(CELL_MENU.to_owned()),
     }
 }
 
+/// The energy cell's screen (`EnergyCellScreen` over `EnergyCellContainer`):
+/// vanilla's 176 x 166 panel, the two charge slots at the jar's `(4, 4)` and
+/// `(4, 29)`, and the player inventory's first row at `(8, 59)`. The FE gauge and
+/// the text lines the jar draws are `screen_draw` work this subset does not carry.
+pub(crate) fn cell_screen() -> Screen {
+    Screen {
+        width: 176.0,
+        height: 166.0,
+        slots: vec![Some([4.0, 4.0]), Some([4.0, 29.0])],
+        inventory_y: 59.0,
+        inventory_x: 8.0,
+        ..Screen::default()
+    }
+}
+
+/// The screen of a cell-family block: every energy cell tier and the creative cell
+/// share upstream's `EnergyCellScreen`; anything else has none.
+fn cell_family_screen(block: &str) -> Option<Screen> {
+    matches!(Kind::of(block), Some(Kind::Cell(_) | Kind::CreativeCell(_))).then(cell_screen)
+}
+
+/// The button under a press on a cell-family screen, or none: upstream's
+/// `AbstractEnergyScreen` side buttons, its all button and `AbstractTileScreen`'s
+/// redstone button. A right press is not a button press (vanilla's
+/// `Button.mouseClicked` takes the left one only), and a block with no screen
+/// answers none.
+fn energy_screen_click(event: &ScreenClickEvent<'_>) -> Option<i32> {
+    button_screen(event.block)?;
+    if event.right {
+        return None;
+    }
+    // The reactor's gen-mode widget sits outside the panel and exists on its
+    // screen alone (`ReactorScreen.init`).
+    if matches!(Kind::of(event.block), Some(Kind::Reactor(_)))
+        && let Some(id) = gen_mode_button(event.at)
+    {
+        return Some(id);
+    }
+    // The ender cell's channel row: one 12 x 12 button per tier channel at the
+    // jar's `(5 + i * 14, 55)` (`EnderCellScreen.init`).
+    if let Some(channels) = ender_channels(event.block)
+        && let Some(id) = channel_button(event.at, channels)
+    {
+        return Some(id);
+    }
+    screen_button(event.at)
+}
+
+/// The screen of a machine that carries upstream's `AbstractEnergyScreen`
+/// widgets: the cell family (`EnergyCellScreen`), the discharger family
+/// (`DischargerScreen`), the furnator family (`FurnatorScreen`), the hopper
+/// family (`EnergyHopperScreen`), the solar family (`SolarScreen`), the thermo
+/// family (`ThermoScreen`), the magmator family (`MagmatorScreen`), the
+/// player transmitter family (`PlayerTransmitterScreen`) and the ender cell
+/// family (`EnderCellScreen`). Anything else has none.
+fn button_screen(block: &str) -> Option<Screen> {
+    cell_family_screen(block)
+        .or_else(|| discharger_family_screen(block))
+        .or_else(|| furnator_family_screen(block))
+        .or_else(|| hopper_family_screen(block))
+        .or_else(|| solar_family_screen(block))
+        .or_else(|| thermo_family_screen(block))
+        .or_else(|| magmator_family_screen(block))
+        .or_else(|| transmitter_family_screen(block))
+        .or_else(|| ender_cell_family_screen(block))
+        .or_else(|| reactor_family_screen(block))
+}
+
+/// Apply one menu button press to a machine's saved state: the effect of the
+/// jar's `NextEnergyConfigPacket` / `NextRedstoneModePacket` on the block entity
+/// the menu belongs to, without the network. Returns whether anything was written.
+fn energy_screen_button(block: &str, saved: &mut Compound, id: i32) -> bool {
+    energy_screen_button_faces(block, saved, id, energy_faces(block))
+}
+
+/// [`energy_screen_button`] over an explicit face set: the ender gate presents
+/// only the face its block state's `facing` names, so its menu passes that mask.
+fn energy_screen_button_faces(
+    block: &str,
+    saved: &mut Compound,
+    id: i32,
+    faces: [bool; 6],
+) -> bool {
+    if button_screen(block).is_none() {
+        return false;
+    }
+    if id == BUTTON_GEN_MODE {
+        return reactor_gen_mode_button(block, saved);
+    }
+    // The ender cell's channel buttons: upstream's `SetChannelPacket` sets the
+    // tile's channel, gated by the tier's `getMaxChannels`.
+    if let Some(channels) = ender_channels(block)
+        && let Some(channel) = channel_press(id, channels)
+    {
+        saved.insert(KEY_CHANNEL.into(), Tag::Int(channel));
+        return true;
+    }
+    let default = Kind::of(block).map_or(TransferType::None, default_transfer);
+    match button_press(
+        id,
+        saved_mode(saved),
+        side_types_on(block, saved, faces),
+        default,
+        faces,
+    ) {
+        Some(ButtonPress::Redstone(mode)) if has_redstone_mode(block) => {
+            saved.insert(KEY_REDSTONE_MODE.into(), Tag::Int(mode.ordinal()));
+            true
+        }
+        Some(ButtonPress::Sides(sides)) if has_side_config(block) => {
+            saved.insert(
+                KEY_SIDE_TRANSFER.into(),
+                Tag::IntArray(sides.iter().map(|side| side.ordinal()).collect()),
+            );
+            true
+        }
+        _ => false,
+    }
+}
+
+/// The reactor's gen-mode widget: upstream's `SwitchGenModePacket` toggles
+/// `ReactorTile.genModeOn` (`setGenModeOn(!isGenModeOn())`). Turning it off also
+/// clears the stop it armed: upstream's `checkGenMode` writes `generate` only
+/// while the mode is on, so a toggle at a full buffer leaves the reactor
+/// stopped forever (fixed here; notes.md's upstream-defect entry).
+fn reactor_gen_mode_button(block: &str, saved: &mut Compound) -> bool {
+    if !matches!(Kind::of(block), Some(Kind::Reactor(_))) {
+        return false;
+    }
+    let on = match saved.get(&KEY_GEN_MODE.into()) {
+        Some(Tag::Int(value)) => *value != 0,
+        _ => false,
+    };
+    saved.insert(KEY_GEN_MODE.into(), Tag::Int(i32::from(!on)));
+    if on {
+        saved.insert(KEY_GENERATE.into(), Tag::Int(1));
+    }
+    true
+}
+
+/// The furnator's screen (`FurnatorScreen` over `FurnatorContainer`): vanilla's
+/// 176 x 166 panel, the charge slot at the jar's `(4, 54)`, the fuel slot at
+/// `(87, 18)`, and the player inventory's first row at `(8, 84)`. The FE and carbon
+/// gauges and the tooltip text the jar draws are `screen_draw` work this subset does
+/// not carry.
+pub(crate) fn furnator_screen() -> Screen {
+    Screen {
+        width: 176.0,
+        height: 166.0,
+        slots: vec![Some([4.0, 54.0]), Some([87.0, 18.0])],
+        inventory_y: 84.0,
+        inventory_x: 8.0,
+        ..Screen::default()
+    }
+}
+
+/// The screen of a furnator: every furnator tier shares upstream's
+/// `FurnatorScreen`; anything else has none.
+fn furnator_family_screen(block: &str) -> Option<Screen> {
+    matches!(Kind::of(block), Some(Kind::Furnator(_))).then(furnator_screen)
+}
+
 /// A discharger's container: upstream's seven slots (`EnergyDischargerTile`'s
-/// `inv.add(7)`, slot limit 1), every face reaching all seven, no menu. Upstream's
-/// `canInsert` takes only dischargeable items there; a container declaration cannot
-/// express that at this pin, so the tick leaves an item with no buffer alone.
+/// `inv.add(7)`, slot limit 1), every face reaching all seven, and its own menu
+/// (`DischargerContainer`, declared in `data/powah/horizon/menu/discharger.json`).
+/// Upstream's `canInsert` takes only dischargeable items there; a container
+/// declaration cannot express that at this pin, so the tick leaves an item with
+/// no buffer alone.
 pub(crate) fn discharger_container() -> ModContainer {
     let slots: Vec<usize> = (0..DISCHARGER_SLOTS).collect();
     ModContainer {
@@ -525,13 +743,270 @@ pub(crate) fn discharger_container() -> ModContainer {
         faces: std::array::from_fn(|_| slots.clone()),
         inputs: slots.clone(),
         outputs: slots,
-        menu: None,
+        menu: Some(DISCHARGER_MENU.to_owned()),
+    }
+}
+
+/// The discharger's screen (`DischargerScreen` over `DischargerContainer`):
+/// vanilla's 176 x 166 panel, the seven slots at the jar's `5 + i * 25, 54`, and
+/// the player inventory's first row at `(8, 84)`. The FE gauge and the two text
+/// lines the jar draws are `screen_draw` work this subset does not carry.
+pub(crate) fn discharger_screen() -> Screen {
+    Screen {
+        width: 176.0,
+        height: 166.0,
+        slots: (0..DISCHARGER_SLOTS)
+            .map(|i| Some([5.0 + 25.0 * i as f32, 54.0]))
+            .collect(),
+        inventory_y: 84.0,
+        inventory_x: 8.0,
+        ..Screen::default()
+    }
+}
+
+/// The screen of a discharger: every tier shares upstream's `DischargerScreen`;
+/// anything else has none.
+fn discharger_family_screen(block: &str) -> Option<Screen> {
+    matches!(Kind::of(block), Some(Kind::Discharger(_))).then(discharger_screen)
+}
+
+/// A hopper's container: upstream's `EnergyHopperContainer` holds **no** slots of
+/// its own (`EnergyHopperTile.getSlotLimit` 0, `canInsert`/`canExtract` false) -
+/// only the player's 36. The pin's menu type needs at least one slot, so one is
+/// declared here, reached by no face and no input, and the screen hides it:
+/// `native_hidden_slots` then keeps it out of the menu the server routes to.
+pub(crate) fn hopper_container() -> ModContainer {
+    ModContainer {
+        slots: 1,
+        faces: std::array::from_fn(|_| Vec::new()),
+        inputs: Vec::new(),
+        outputs: Vec::new(),
+        menu: Some(HOPPER_MENU.to_owned()),
+    }
+}
+
+/// The energy hopper's screen (`EnergyHopperScreen` over `EnergyHopperContainer`):
+/// the `WIDE_ENERGY` 176 x 141 panel, no container slots of its own (the one the
+/// menu type needs is hidden), and the player inventory's first row at the jar's
+/// `(8, 59)` - its hotbar 58 below, as `addPlayerInventory(inventory, 8, 59, 4)`
+/// lays it out. The FE gauge and the two text lines the jar draws are
+/// `screen_draw` work this subset does not carry.
+pub(crate) fn hopper_screen() -> Screen {
+    Screen {
+        width: 176.0,
+        height: 141.0,
+        slots: vec![None],
+        inventory_y: 59.0,
+        inventory_x: 8.0,
+        ..Screen::default()
+    }
+}
+
+/// The screen of a hopper: every tier shares upstream's `EnergyHopperScreen`;
+/// anything else has none.
+fn hopper_family_screen(block: &str) -> Option<Screen> {
+    matches!(Kind::of(block), Some(Kind::Hopper(_))).then(hopper_screen)
+}
+
+/// A solar panel's screen (`SolarScreen` over `SolarContainer`): the
+/// `WIDE_ENERGY` 176 x 141 panel, no container slots of its own (upstream adds
+/// none; the pin's menu type needs one, hidden here), and the player inventory's
+/// first row at the jar's `(8, 59)` - its hotbar 58 below, as
+/// `addPlayerInventory(inventory, 8, 59, 4)` lays it out. The FE gauge and the
+/// text lines the jar draws are `screen_draw` work this subset does not carry.
+pub(crate) fn solar_screen() -> Screen {
+    Screen {
+        width: 176.0,
+        height: 141.0,
+        slots: vec![None],
+        inventory_y: 59.0,
+        inventory_x: 8.0,
+        ..Screen::default()
+    }
+}
+
+/// The screen of a solar panel: every tier shares upstream's `SolarScreen`;
+/// anything else has none.
+fn solar_family_screen(block: &str) -> Option<Screen> {
+    matches!(Kind::of(block), Some(Kind::Solar(_))).then(solar_screen)
+}
+
+/// The thermo generator's screen (`ThermoScreen` over `ThermoContainer`): the
+/// 176 x 166 `THERMO` panel, its one charge slot at the jar's `(4, 54)`, and the
+/// player inventory's first row at `(8, 84)`. The FE gauge, the coolant tank
+/// area and the percent text the jar draws are `screen_draw` work this subset
+/// does not carry.
+pub(crate) fn thermo_screen() -> Screen {
+    Screen {
+        width: 176.0,
+        height: 166.0,
+        slots: vec![Some([4.0, 54.0])],
+        inventory_y: 84.0,
+        inventory_x: 8.0,
+        ..Screen::default()
+    }
+}
+
+/// The screen of a thermo generator: every tier shares upstream's
+/// `ThermoScreen`; anything else has none.
+fn thermo_family_screen(block: &str) -> Option<Screen> {
+    matches!(Kind::of(block), Some(Kind::Thermo(_))).then(thermo_screen)
+}
+
+/// The magmator's screen (`MagmatorScreen` over `MagmatorContainer`): the
+/// 176 x 166 `MAGMATOR` panel, its one charge slot at the jar's `(4, 54)`, and
+/// the player inventory's first row at `(8, 84)`. The FE gauge, the heat
+/// animation, the lava tank area and the tooltip text the jar draws are
+/// `screen_draw` work this subset does not carry.
+pub(crate) fn magmator_screen() -> Screen {
+    Screen {
+        width: 176.0,
+        height: 166.0,
+        slots: vec![Some([4.0, 54.0])],
+        inventory_y: 84.0,
+        inventory_x: 8.0,
+        ..Screen::default()
+    }
+}
+
+/// The screen of a magmator: every tier shares upstream's `MagmatorScreen`;
+/// anything else has none.
+fn magmator_family_screen(block: &str) -> Option<Screen> {
+    matches!(Kind::of(block), Some(Kind::Magmator(_))).then(magmator_screen)
+}
+
+/// The player transmitter's screen (`PlayerTransmitterScreen` over
+/// `PlayerTransmitterContainer`): the 176 x 141 `PLAYER_TRANSMITTER` panel, its
+/// one card slot at the jar's `(4, 29)`, and the player inventory's first row at
+/// `(8, 59)`. The FE gauge, the card-present icon and the two text lines the jar
+/// draws are `screen_draw` work this subset does not carry.
+pub(crate) fn transmitter_screen() -> Screen {
+    Screen {
+        width: 176.0,
+        height: 141.0,
+        slots: vec![Some([4.0, 29.0])],
+        inventory_y: 59.0,
+        inventory_x: 8.0,
+        ..Screen::default()
+    }
+}
+
+/// The screen of a player transmitter: every tier shares upstream's
+/// `PlayerTransmitterScreen`; anything else has none.
+fn transmitter_family_screen(block: &str) -> Option<Screen> {
+    matches!(Kind::of(block), Some(Kind::Transmitter(_))).then(transmitter_screen)
+}
+
+/// The ender cell's screen (`EnderCellScreen` over `EnderCellContainer`): the
+/// 176 x 164 `ENDER_CELL` panel, the extender slot at the jar's `(0, 1000)`
+/// (off the panel, where upstream places it), the two charge slots at `(4, 4)`
+/// and `(4, 29)`, and the player inventory's first row at `(8, 82)`. The FE
+/// gauge, the channel buttons, the text lines and the slot highlight the jar
+/// draws are `screen_draw`/widget work this subset does not carry.
+pub(crate) fn ender_cell_screen() -> Screen {
+    Screen {
+        width: 176.0,
+        height: 164.0,
+        slots: vec![Some([0.0, 1000.0]), Some([4.0, 4.0]), Some([4.0, 29.0])],
+        inventory_y: 82.0,
+        inventory_x: 8.0,
+        ..Screen::default()
+    }
+}
+
+/// The screen of an ender cell or gate: both open upstream's `EnderCellContainer`
+/// (menu type `powah:ender_cell`), and `Screens` registers that type to
+/// `EnderCellScreen` - the jar has no `EnderGateScreen` and no ENDER_GATE
+/// texture; anything else has none.
+fn ender_cell_family_screen(block: &str) -> Option<Screen> {
+    matches!(
+        Kind::of(block),
+        Some(Kind::EnderCell(_) | Kind::EnderGate(_))
+    )
+    .then(ender_cell_screen)
+}
+
+/// The channels an ender block's tier offers (`EnderCellTile.getMaxChannels`,
+/// the count `EnderCellScreen` draws buttons for), `None` for any other block.
+fn ender_channels(block: &str) -> Option<i32> {
+    match Kind::of(block) {
+        Some(Kind::EnderCell(tier) | Kind::EnderGate(tier)) => Some(tier.channels),
+        _ => None,
+    }
+}
+
+/// The reactor's screen (`ReactorScreen` over `ReactorContainer`): the
+/// 176 x 166 `REACTOR` panel, its five machine slots at the jar's `(4, 54)`,
+/// `(73, 29)`, `(31, 6)`, `(31, 52)` and `(120, 52)`, and the player
+/// inventory's first row at `(8, 84)`. The FE and ticker gauges, the text lines
+/// and the gen-mode widget the jar draws are `screen_draw`/widget work this
+/// subset does not carry.
+pub(crate) fn reactor_screen() -> Screen {
+    Screen {
+        width: 176.0,
+        height: 166.0,
+        slots: vec![
+            Some([4.0, 54.0]),
+            Some([73.0, 29.0]),
+            Some([31.0, 6.0]),
+            Some([31.0, 52.0]),
+            Some([120.0, 52.0]),
+        ],
+        inventory_y: 84.0,
+        inventory_x: 8.0,
+        ..Screen::default()
+    }
+}
+
+/// The screen of a reactor: the core and its parts share one block id and
+/// upstream's `ReactorScreen`; anything else has none.
+fn reactor_family_screen(block: &str) -> Option<Screen> {
+    matches!(Kind::of(block), Some(Kind::Reactor(_))).then(reactor_screen)
+}
+
+/// The screen of an idle machine that has one: a cell (every tier and the
+/// creative cell) or a discharger. A cable and a rod have none.
+fn idle_screen(block: &str) -> Option<Screen> {
+    cell_family_screen(block).or_else(|| discharger_family_screen(block))
+}
+
+/// A player's empty-handed use of a machine opens its menu when the block has
+/// one (`EnergyCellTile`'s, `EnergyDischargerTile`'s, `FurnatorTile`'s and
+/// `EnergyCellTile`'s `useWithoutItem` → `ServerPlayer.openMenu`): the pin's
+/// mod-side open, because a mod block never produces the vanilla
+/// `PlayerEffect::OpenMenu` (measured by the GUI audit). The wrench keeps its
+/// own click (`use_item_on_block`); any other item's use runs before this hook,
+/// as upstream's `useItemOn` does. `screen` is the family's screen table, so a
+/// block with no screen never opens a menu.
+fn open_machine_menu(
+    host: &mut dyn ServerHost,
+    event: &mut UseWithoutItemEvent<'_>,
+    screen: fn(&str) -> Option<Screen>,
+) -> Option<InteractionResult> {
+    let click = event.click;
+    if click.hand != Hand::Main {
+        return None;
+    }
+    if let Some(stack) = click.stack
+        && stack.item().id(&*host) == WRENCH
+    {
+        return None;
+    }
+    let level = host.level(click.dimension.key().id())?;
+    let block = block_at(&*host, level, click.pos)?;
+    screen(&block)?;
+    let player = host.player(click.player)?;
+    let entity = host.block_entity(level, click.pos)?;
+    match player.open_menu(host, entity) {
+        Ok(true) => Some(InteractionResult::Success),
+        _ => None,
     }
 }
 
 /// A solar panel's container: upstream's one charge slot (`SolarTile`'s `inv.add(1)`, slot limit
-/// 1, chargeables only), every face reaching it, no menu. The slot rule is the tick's, as a
-/// declaration cannot express a per-slot `canInsert` at this pin.
+/// 1, chargeables only), every face reaching it, and the menu its screen opens (`SolarContainer`
+/// declares no slot of its own, so the screen hides the one the pin's menu type needs). The slot
+/// rule is the tick's, as a declaration cannot express a per-slot `canInsert` at this pin.
 pub(crate) fn solar_container() -> ModContainer {
     let slots: Vec<usize> = (0..SOLAR_SLOTS).collect();
     ModContainer {
@@ -539,7 +1014,7 @@ pub(crate) fn solar_container() -> ModContainer {
         faces: std::array::from_fn(|_| slots.clone()),
         inputs: slots.clone(),
         outputs: slots,
-        menu: None,
+        menu: Some(SOLAR_MENU.to_owned()),
     }
 }
 
@@ -691,6 +1166,11 @@ const KEY_BASE_TEMP: &str = "base_temp";
 const KEY_CARBON_TEMP: &str = "carbon_temp";
 const KEY_REDSTONE_TEMP: &str = "redstone_temp";
 const KEY_RUNNING: &str = "running";
+/// The reactor's gen-mode switch (`ReactorTile.genModeOn`, upstream's
+/// `gen_mode`) and the runtime flag it arms (`generate`): both saved as ints
+/// here, like `running`.
+const KEY_GEN_MODE: &str = "gen_mode";
+const KEY_GENERATE: &str = "generate";
 /// The reactor builder's state (`Builder.read`/`write`'s `built`, upstream's
 /// own key, as an int here) and this port's build delay between parts.
 const KEY_BUILT: &str = "built";
@@ -1100,15 +1580,54 @@ pub(crate) fn default_transfer(kind: Kind) -> TransferType {
     }
 }
 
+/// The faces of `block` that upstream's `isEnergyPresent` admits: every face of a machine
+/// but a solar panel's, whose `SolarTile` overrides it with `Direction.DOWN` only. The
+/// ender gate and the energizing rod override it too (their `facing` face); a gate's is
+/// read from its block state by [`energy_faces_at`], and a rod has no screen or readout
+/// that asks here.
+pub(crate) fn energy_faces(block: &str) -> [bool; 6] {
+    let mut faces = [true; 6];
+    if matches!(Kind::of(block), Some(Kind::Solar(_))) {
+        faces = [false; 6];
+        faces[Direction::Down as usize] = true;
+    }
+    faces
+}
+
+/// The faces `block` presents at `pos`, from its own block state where the set is not
+/// the id's alone: `EnderGateTile.isEnergyPresent` is the block's `facing` face only.
+/// [`energy_faces`] answers every machine whose set is a property of the id.
+pub(crate) fn energy_faces_at(
+    host: &dyn ServerHost,
+    level: LevelRef,
+    pos: [i32; 3],
+    block: &str,
+) -> [bool; 6] {
+    let Some(Kind::EnderGate(_)) = Kind::of(block) else {
+        return energy_faces(block);
+    };
+    let Some(facing) = facing_at(host, level, pos) else {
+        return energy_faces(block);
+    };
+    let mut faces = [false; 6];
+    faces[facing as usize] = true;
+    faces
+}
+
 /// The six face types held in `saved`, or the machine's default when no valid
 /// `side_transfer_type` is saved yet (upstream's `init` before the first tick).
 pub(crate) fn side_types(block: &str, saved: &Compound) -> [TransferType; 6] {
+    side_types_on(block, saved, energy_faces(block))
+}
+
+/// [`side_types`] over an explicit face set (an ender gate's is its block state's).
+fn side_types_on(block: &str, saved: &Compound, faces: [bool; 6]) -> [TransferType; 6] {
     let default = Kind::of(block).map_or(TransferType::None, default_transfer);
     match saved.get(&KEY_SIDE_TRANSFER.into()) {
         Some(Tag::IntArray(values)) if values.len() == 6 => {
             std::array::from_fn(|index| TransferType::from_ordinal(values[index]))
         }
-        _ => default_sides(default),
+        _ => default_sides(default, faces),
     }
 }
 
@@ -1187,10 +1706,12 @@ pub(crate) fn side_line(host: &mut dyn ServerHost, pos: [i32; 3]) -> String {
         return "That block has no side config.".to_owned();
     }
     let default = Kind::of(&block).map_or(TransferType::None, default_transfer);
+    let faces = energy_faces_at(&*host, level, pos, &block);
     let types = host
         .block_entity(level, pos)
         .and_then(|entity| entity.data(&*host))
-        .map_or(default_sides(default), |saved| side_types(&block, &saved));
+        .map(|saved| side_types_on(&block, &saved, faces))
+        .unwrap_or_else(|| default_sides(default, faces));
     side_text(pos, types, level.game_time(&*host).unwrap_or(0))
 }
 
@@ -1257,18 +1778,18 @@ pub(crate) fn declare(registrar: &mut dyn Registrar, name: &str) -> BlockEntityT
 }
 
 /// The furnator's container: the charge slot then the fuel slot, every face
-/// reaching both, no menu (this port has no GUI). Upstream's own `canInsert`
-/// gates the slots (fuel in 1, chargeables in 0); a container declaration cannot
-/// express a per-slot rule at this pin — a refusal on one slot cancels a click on
-/// another (HANDOVER §9l) — so the tick decides instead, as it already did for
-/// the fuel.
+/// reaching both, and the menu its screen opens (`FurnatorContainer`). Upstream's
+/// own `canInsert` gates the slots (fuel in 1, chargeables in 0); a container
+/// declaration cannot express a per-slot rule at this pin — a refusal on one slot
+/// cancels a click on another (HANDOVER §9l) — so the tick decides instead, as it
+/// already did for the fuel.
 pub(crate) fn container() -> ModContainer {
     ModContainer {
         slots: FURNATOR_SLOTS,
         faces: std::array::from_fn(|_| vec![CHARGE_SLOT, FUEL_SLOT]),
         inputs: vec![CHARGE_SLOT, FUEL_SLOT],
         outputs: vec![CHARGE_SLOT, FUEL_SLOT],
-        menu: None,
+        menu: Some(FURNATOR_MENU.to_owned()),
     }
 }
 
@@ -1298,15 +1819,32 @@ pub(crate) fn magmator_battery(tier: MagmatorTier) -> ModEnergyBuffer {
 }
 
 /// A magmator's container: upstream's one charge slot (`MagmatorTile`'s
-/// `inv.add(1)`, chargeables only, slot limit 1), every face reaching it, no
-/// menu (this port has no GUI).
+/// `inv.add(1)`, chargeables only, slot limit 1), every face reaching it, and
+/// the menu its screen opens (`MagmatorContainer`), declared in
+/// `data/powah/horizon/menu/magmator.json`. The slot rule is the tick's, as a
+/// declaration cannot express a per-slot `canInsert` at this pin.
 pub(crate) fn magmator_container() -> ModContainer {
     ModContainer {
         slots: 1,
         faces: std::array::from_fn(|_| vec![0]),
         inputs: vec![0],
         outputs: vec![0],
-        menu: None,
+        menu: Some(MAGMATOR_MENU.to_owned()),
+    }
+}
+
+/// A thermo generator's container: upstream's one charge slot (`ThermoTile`'s
+/// `inv.add(1)`, chargeables only, slot limit 1), every face reaching it, and
+/// the menu its screen opens (`ThermoContainer`), declared in
+/// `data/powah/horizon/menu/thermo.json`. The slot rule is the tick's, as a
+/// declaration cannot express a per-slot `canInsert` at this pin.
+pub(crate) fn thermo_container() -> ModContainer {
+    ModContainer {
+        slots: 1,
+        faces: std::array::from_fn(|_| vec![0]),
+        inputs: vec![0],
+        outputs: vec![0],
+        menu: Some(THERMO_MENU.to_owned()),
     }
 }
 
@@ -1360,7 +1898,8 @@ pub(crate) fn reactor_battery(tier: ReactorTier) -> ModEnergyBuffer {
 
 /// A reactor's container: upstream's five slots (`ReactorTile`'s `inv.add(5)`:
 /// charge, fuel, carbon, redstone, solid coolant), every face reaching all
-/// five, no menu (this port has no GUI). Upstream's per-slot `canInsert`
+/// five, and its own menu (`ReactorContainer`, declared in
+/// `data/powah/horizon/menu/reactor.json`). Upstream's per-slot `canInsert`
 /// rules are the tick's, as every machine's are at this pin.
 pub(crate) fn reactor_container() -> ModContainer {
     let slots: Vec<usize> = (0..REACTOR_SLOTS).collect();
@@ -1369,7 +1908,7 @@ pub(crate) fn reactor_container() -> ModContainer {
         faces: std::array::from_fn(|_| slots.clone()),
         inputs: slots.clone(),
         outputs: slots,
-        menu: None,
+        menu: Some(REACTOR_MENU.to_owned()),
     }
 }
 
@@ -1507,9 +2046,11 @@ pub(crate) fn hopper_battery(tier: HopperTier) -> ModEnergyBuffer {
 }
 
 /// An ender cell's or an ender gate's container: upstream's three slots (`AbstractEnderTile`'s
-/// `inv.add(3)`), slot 0 the extender and 1-2 the charge slots, every face reaching all three, no
-/// menu. Upstream's per-slot `canInsert` (an `IEnderExtender` in slot 0, chargeables after it)
-/// cannot be expressed by a container declaration at this pin, so the tick decides what it takes.
+/// `inv.add(3)`), slot 0 the extender and 1-2 the charge slots, every face reaching all three, and
+/// the ender cell's menu (`EnderCellContainer`, declared in
+/// `data/powah/horizon/menu/ender_cell.json`). Upstream's per-slot `canInsert` (an `IEnderExtender`
+/// in slot 0, chargeables after it) cannot be expressed by a container declaration at this pin, so
+/// the tick decides what it takes.
 pub(crate) fn ender_container() -> ModContainer {
     let slots: Vec<usize> = (0..ENDER_SLOTS).collect();
     ModContainer {
@@ -1517,7 +2058,7 @@ pub(crate) fn ender_container() -> ModContainer {
         faces: std::array::from_fn(|_| slots.clone()),
         inputs: slots.clone(),
         outputs: slots,
-        menu: None,
+        menu: Some(ENDER_CELL_MENU.to_owned()),
     }
 }
 
@@ -1534,9 +2075,11 @@ pub(crate) fn transmitter_battery(tier: crate::runtime::TransmitterTier) -> ModE
 }
 
 /// A player transmitter's container: upstream's one slot (`PlayerTransmitterTile`'s `inv.add(1)`,
-/// slot limit 1, a card with a bound player only), every face reaching it, no menu. Upstream's
-/// per-slot `canInsert` cannot be expressed by a container declaration at this pin, so a card
-/// without a bound player may sit there and the tick simply charges nothing.
+/// slot limit 1, a card with a bound player only), every face reaching it, and its own menu
+/// (`PlayerTransmitterContainer`, declared in
+/// `data/powah/horizon/menu/player_transmitter.json`). Upstream's per-slot `canInsert` cannot be
+/// expressed by a container declaration at this pin, so a card without a bound player may sit
+/// there and the tick simply charges nothing.
 pub(crate) fn transmitter_container() -> ModContainer {
     let slots: Vec<usize> = (0..TRANSMITTER_SLOTS).collect();
     ModContainer {
@@ -1544,7 +2087,7 @@ pub(crate) fn transmitter_container() -> ModContainer {
         faces: std::array::from_fn(|_| slots.clone()),
         inputs: slots.clone(),
         outputs: slots,
-        menu: None,
+        menu: Some(TRANSMITTER_MENU.to_owned()),
     }
 }
 
@@ -1992,12 +2535,61 @@ impl BlockPart for EnderPart {
     fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
         event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
     }
+
+    /// A player's empty-handed use of an ender cell opens its menu
+    /// (`EnderCellBlock` inherits `AbstractBlock.useWithoutItem` →
+    /// `ServerPlayer.openMenu` over the `EnderCellContainer` its `getContainer`
+    /// returns): the pin's mod-side open, the same route the cell's, the
+    /// furnator's, the hopper's, the solar's, the thermo's, the magmator's and the
+    /// transmitter's Parts take, because a mod block never produces the vanilla
+    /// `PlayerEffect::OpenMenu`. The wrench keeps its own click
+    /// (`use_item_on_block`); any other item's use runs before this hook, as
+    /// upstream's `useItemOn` does.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        open_machine_menu(host, event, ender_cell_family_screen)
+    }
 }
 
 #[mod_api::horizon_part]
 impl BlockEntityPart for EnderPart {
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// An ender cell's or gate's screen, laid out over its menu (`EnderCellScreen`).
+    fn screen(&self, _host: &dyn Host, event: &mut ScreenEvent<'_>) -> Option<Screen> {
+        ender_cell_family_screen(event.block)
+    }
+
+    /// The server half of a press on that screen's button: `clickMenuButton` on
+    /// the block entity's own menu (`AbstractEnergyScreen`'s side-config and
+    /// redstone widgets). The block entity is out of the world during the call,
+    /// so the change is written into its saved compound, which the engine puts
+    /// back, exactly as a tick's write is.
+    fn menu_button(&self, host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let block = event.entity.id().to_owned();
+        // `EnderGateTile.isEnergyPresent` is the block state's `facing` face only,
+        // so the press's face mask is read where the gate stands; the ender cell
+        // presents every face.
+        let faces = match level_now(host) {
+            Some(level) => energy_faces_at(&*host, level, event.context.pos, &block),
+            None => energy_faces(&block),
+        };
+        energy_screen_button_faces(&block, &mut event.entity.nbt, event.context.id, faces);
+    }
+
+    /// A press on the ender cell screen's own button, named for the server's
+    /// `menu_button`.
+    fn screen_click(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenClickEvent<'_>,
+    ) -> Option<i32> {
+        energy_screen_click(event)
     }
 
     /// One server tick (`AbstractEnderTile.postTick`): queue the position for the level's move
@@ -2035,13 +2627,21 @@ impl BlockEntityPart for EnderPart {
     }
 }
 
+/// The capacity an `IEnderExtender` item adds to an ender channel: an energy cell item's tier
+/// capacity or a battery's. `None` for any other item.
+fn extender_capacity(item: &str) -> Option<i32> {
+    cell_of(item)
+        .map(|cell| cell.capacity)
+        .or_else(|| battery_item_of(item).map(|battery| battery.capacity))
+}
+
 /// `AbstractEnderTile.onSlotChanged` for slot 0: an extender item's capacity joins the channel and
 /// the item's own charge is spent into it, then the item is consumed. Answers whether anything
 /// changed.
 ///
-/// The extenders this package carries are the seven energy cell items (`EnergyCellItem implements
-/// IEnderExtender`; a battery is not part of any slice), so `getExtendedCapacity` is the cell
-/// tier's capacity and `getExtendedEnergy` is the FE the item's own payload holds.
+/// The extenders this package carries are the seven energy cell items and the seven battery items
+/// (`EnergyCellItem` and `BatteryItem` both implement `IEnderExtender`), so `getExtendedCapacity`
+/// is the item's tier capacity and `getExtendedEnergy` is the FE the item's own payload holds.
 fn absorb_extender(
     host: &mut dyn ServerHost,
     items: &mut [Option<mod_api::ItemStack>],
@@ -2052,7 +2652,7 @@ fn absorb_extender(
         return false;
     };
     let id = stack.item().id(&*host);
-    let Some(capacity) = cell_of(&id).map(|cell| cell.capacity) else {
+    let Some(capacity) = extender_capacity(&id) else {
         return false;
     };
     let mut store = read_channels(host);
@@ -2259,6 +2859,12 @@ pub(crate) fn read_reactor(saved: &Tag, tier: ReactorTier) -> Reactor {
         carbon_temp: int(saved, KEY_CARBON_TEMP),
         redstone_temp: int(saved, KEY_REDSTONE_TEMP),
         running: int(saved, KEY_RUNNING) != 0,
+        gen_mode: int(saved, KEY_GEN_MODE) != 0,
+        // Upstream's field starts true, and only a reactor that ran a gated
+        // tick ever writes the key: an absent one reads as true.
+        generate: saved
+            .get(KEY_GENERATE)
+            .is_none_or(|_| int(saved, KEY_GENERATE) != 0),
     }
 }
 
@@ -2293,6 +2899,14 @@ pub(crate) fn write_reactor(saved: &mut Tag, state: &Reactor) {
     nbt.insert(
         KEY_RUNNING.into(),
         Tag::Int(if state.running { 1 } else { 0 }),
+    );
+    nbt.insert(
+        KEY_GEN_MODE.into(),
+        Tag::Int(if state.gen_mode { 1 } else { 0 }),
+    );
+    nbt.insert(
+        KEY_GENERATE.into(),
+        Tag::Int(if state.generate { 1 } else { 0 }),
     );
 }
 
@@ -2942,8 +3556,8 @@ pub(crate) fn reactor_line(
     format!(
         "Reactor at {x},{y},{z}: {energy}/{} FE (comparator {}, built {built}, \
          fluid {fluid} {amount} mB, fuel {}/{}, temp {}, carbon {}/{}, redstone {}/{}, \
-         solid {}/{}/{}, btemp {}, ctemp {}, rtemp {}, running {}, eticks {}, \
-         fuelitem {}, carbonitem {}, redstoneitem {}, soliditem {}, charge {}, \
+         solid {}/{}/{}, btemp {}, ctemp {}, rtemp {}, running {}, gen mode {}, generate {}, \
+         eticks {}, fuelitem {}, carbonitem {}, redstoneitem {}, soliditem {}, charge {}, \
          {} FE/t a side{redstone}, t={time})",
         tier.capacity,
         comparator_strength(energy, tier.capacity),
@@ -2961,6 +3575,8 @@ pub(crate) fn reactor_line(
         state.carbon_temp,
         state.redstone_temp,
         state.running,
+        if state.gen_mode { "on" } else { "off" },
+        state.generate,
         entity_ticks,
         slot_text(&slots[0]),
         slot_text(&slots[1]),
@@ -3524,10 +4140,12 @@ pub(crate) fn set_side_type(
         return SideOutcome::NoBlock;
     };
     let default = Kind::of(&block).map_or(TransferType::None, default_transfer);
+    let faces = energy_faces_at(&*host, level, pos, &block);
     let mut types = host
         .block_entity(level, pos)
         .and_then(|entity| entity.data(&*host))
-        .map_or(default_sides(default), |saved| side_types(&block, &saved));
+        .map(|saved| side_types_on(&block, &saved, faces))
+        .unwrap_or_else(|| default_sides(default, faces));
     types[face as usize] = kind;
     let mut patch = Compound::new();
     patch.insert(
@@ -4010,10 +4628,12 @@ pub(crate) fn on_wrench_use(host: HostSide, event: &mut UseItemOnBlockEvent<'_>)
                 return Flow::Continue;
             }
             let default = Kind::of(&block).map_or(TransferType::None, default_transfer);
+            let faces = energy_faces_at(&*host, level, click.pos, &block);
             let current = host
                 .block_entity(level, click.pos)
                 .and_then(|entity| entity.data(&*host))
-                .map_or(default_sides(default), |saved| side_types(&block, &saved));
+                .map(|saved| side_types_on(&block, &saved, faces))
+                .unwrap_or_else(|| default_sides(default, faces));
             let next = wrench_next_face(current[face as usize], default);
             match set_side_type(host, click.pos, face, next) {
                 SideOutcome::Set(..) => Flow::Cancel,
@@ -4434,6 +5054,20 @@ impl BlockPart for FurnatorPart {
     fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
         event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
     }
+
+    /// A player's empty-handed use of a furnator opens its menu
+    /// (`FurnatorTile`'s `useWithoutItem` → `ServerPlayer.openMenu`): the pin's
+    /// mod-side open, the same route the cell's Part takes, because a mod block
+    /// never produces the vanilla `PlayerEffect::OpenMenu`. The wrench keeps its
+    /// own click (`use_item_on_block`); any other item's use runs before this hook,
+    /// as upstream's `useItemOn` does.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        open_machine_menu(host, event, furnator_family_screen)
+    }
 }
 
 #[mod_api::horizon_part]
@@ -4441,6 +5075,31 @@ impl BlockEntityPart for FurnatorPart {
     /// `EntityBlock.getTicker`: it ticks. Never clear a value an earlier mod set.
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// A furnator's screen, laid out over its menu (`FurnatorScreen`).
+    fn screen(&self, _host: &dyn Host, event: &mut ScreenEvent<'_>) -> Option<Screen> {
+        furnator_family_screen(event.block)
+    }
+
+    /// The server half of a press on that screen's button: `clickMenuButton` on
+    /// the block entity's own menu (`AbstractEnergyScreen`'s side-config and
+    /// redstone widgets). The block entity is out of the world during the call,
+    /// so the change is written into its saved compound, which the engine puts
+    /// back, exactly as a tick's write is.
+    fn menu_button(&self, _host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let block = event.entity.id().to_owned();
+        energy_screen_button(&block, &mut event.entity.nbt, event.context.id);
+    }
+
+    /// A press on the furnator screen's own button, named for the server's
+    /// `menu_button`.
+    fn screen_click(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenClickEvent<'_>,
+    ) -> Option<i32> {
+        energy_screen_click(event)
     }
 
     /// One server tick: load the fuel upstream would, burn one tick of carbon,
@@ -4500,6 +5159,21 @@ impl BlockPart for MagmatorPart {
     fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
         event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
     }
+
+    /// A player's empty-handed use of a magmator opens its menu
+    /// (`MagmatorTile`'s inherited `useWithoutItem` → `ServerPlayer.openMenu`):
+    /// the pin's mod-side open, the same route the cell's, the furnator's, the
+    /// hopper's, the solar's and the thermo's Parts take, because a mod block
+    /// never produces the vanilla `PlayerEffect::OpenMenu`. The wrench keeps its
+    /// own click (`use_item_on_block`); any other item's use runs before this
+    /// hook, as upstream's `useItemOn` does.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        open_machine_menu(host, event, magmator_family_screen)
+    }
 }
 
 #[mod_api::horizon_part]
@@ -4507,6 +5181,31 @@ impl BlockEntityPart for MagmatorPart {
     /// `EntityBlock.getTicker`: it ticks. Never clear a value an earlier mod set.
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// A magmator's screen, laid out over its menu (`MagmatorScreen`).
+    fn screen(&self, _host: &dyn Host, event: &mut ScreenEvent<'_>) -> Option<Screen> {
+        magmator_family_screen(event.block)
+    }
+
+    /// The server half of a press on that screen's button: `clickMenuButton` on
+    /// the block entity's own menu (`AbstractEnergyScreen`'s side-config and
+    /// redstone widgets). The block entity is out of the world during the call,
+    /// so the change is written into its saved compound, which the engine puts
+    /// back, exactly as a tick's write is.
+    fn menu_button(&self, _host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let block = event.entity.id().to_owned();
+        energy_screen_button(&block, &mut event.entity.nbt, event.context.id);
+    }
+
+    /// A press on the magmator screen's own button, named for the server's
+    /// `menu_button`.
+    fn screen_click(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenClickEvent<'_>,
+    ) -> Option<i32> {
+        energy_screen_click(event)
     }
 
     /// One server tick: drain the tank when the buffer is empty, produce one
@@ -4594,6 +5293,21 @@ impl BlockPart for ThermoPart {
     fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
         event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
     }
+
+    /// A player's empty-handed use of a thermo generator opens its menu
+    /// (`ThermoTile`'s inherited `useWithoutItem` → `ServerPlayer.openMenu`): the
+    /// pin's mod-side open, the same route the cell's, the furnator's, the
+    /// hopper's and the solar's Parts take, because a mod block never produces
+    /// the vanilla `PlayerEffect::OpenMenu`. The wrench keeps its own click
+    /// (`use_item_on_block`); any other item's use runs before this hook, as
+    /// upstream's `useItemOn` does.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        open_machine_menu(host, event, thermo_family_screen)
+    }
 }
 
 #[mod_api::horizon_part]
@@ -4601,6 +5315,31 @@ impl BlockEntityPart for ThermoPart {
     /// `EntityBlock.getTicker`: it ticks. Never clear a value an earlier mod set.
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// A thermo generator's screen, laid out over its menu (`ThermoScreen`).
+    fn screen(&self, _host: &dyn Host, event: &mut ScreenEvent<'_>) -> Option<Screen> {
+        thermo_family_screen(event.block)
+    }
+
+    /// The server half of a press on that screen's button: `clickMenuButton` on
+    /// the block entity's own menu (`AbstractEnergyScreen`'s side-config and
+    /// redstone widgets). The block entity is out of the world during the call,
+    /// so the change is written into its saved compound, which the engine puts
+    /// back, exactly as a tick's write is.
+    fn menu_button(&self, _host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let block = event.entity.id().to_owned();
+        energy_screen_button(&block, &mut event.entity.nbt, event.context.id);
+    }
+
+    /// A press on the thermo screen's own button, named for the server's
+    /// `menu_button`.
+    fn screen_click(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenClickEvent<'_>,
+    ) -> Option<i32> {
+        energy_screen_click(event)
     }
 
     /// One server tick: generate from the tank's coolant over the block below,
@@ -4729,6 +5468,22 @@ impl BlockPart for ReactorPart {
     fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
         event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
     }
+
+    /// A player's empty-handed use of a reactor opens the core's menu
+    /// (`ReactorBlock.useWithoutItem` over `AbstractBlock.useWithoutItem` →
+    /// `ServerPlayer.openMenu` over the `ReactorContainer` its `getContainer`
+    /// returns): the pin's mod-side open, the same route every machine Part
+    /// takes. A part forwards to its core when that core is built; the core
+    /// opens its own. The wrench keeps its own click (`use_item_on_block`);
+    /// any other item's use runs before this hook, as upstream's `useItemOn`
+    /// does.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        open_reactor_menu(host, event)
+    }
 }
 
 #[mod_api::horizon_part]
@@ -4738,6 +5493,32 @@ impl BlockEntityPart for ReactorPart {
     /// mod set.
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// A reactor's screen, laid out over its menu (`ReactorScreen`). The core
+    /// and its parts share one block id, so both answer it.
+    fn screen(&self, _host: &dyn Host, event: &mut ScreenEvent<'_>) -> Option<Screen> {
+        reactor_family_screen(event.block)
+    }
+
+    /// The server half of a press on that screen's button: `clickMenuButton` on
+    /// the core's menu (`AbstractEnergyScreen`'s side-config and all widgets,
+    /// `AbstractTileScreen`'s redstone widget). The block entity is out of the
+    /// world during the call, so the change is written into its saved
+    /// compound, which the engine puts back, exactly as a tick's write is.
+    fn menu_button(&self, _host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let block = event.entity.id().to_owned();
+        energy_screen_button(&block, &mut event.entity.nbt, event.context.id);
+    }
+
+    /// A press on the reactor screen's own button, named for the server's
+    /// `menu_button`.
+    fn screen_click(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenClickEvent<'_>,
+    ) -> Option<i32> {
+        energy_screen_click(event)
     }
 
     /// One server tick of the core: build the volume while unbuilt, then
@@ -4757,6 +5538,48 @@ impl BlockEntityPart for ReactorPart {
         if !changed {
             *event.reply = BlockEntityTickReply::Unchanged;
         }
+    }
+}
+
+/// A player's empty-handed use of a reactor block opens the core's menu: the
+/// core (`lit=true`, this port's carrier for upstream's `core` state) opens its
+/// own, and a part forwards to a same-tier core only when that core is built
+/// (`ReactorBlock.useWithoutItem`'s `isBuilt()` check) because the core is
+/// what owns the reactor's state.
+fn open_reactor_menu(
+    host: &mut dyn ServerHost,
+    event: &mut UseWithoutItemEvent<'_>,
+) -> Option<InteractionResult> {
+    let click = event.click;
+    if click.hand != Hand::Main {
+        return None;
+    }
+    if let Some(stack) = click.stack
+        && stack.item().id(&*host) == WRENCH
+    {
+        return None;
+    }
+    let level = host.level(click.dimension.key().id())?;
+    let block = block_at(&*host, level, click.pos)?;
+    reactor_family_screen(&block)?;
+    let target = if reactor_is_core(&*host, level, click.pos) {
+        click.pos
+    } else {
+        let core = reactor_core_at(&*host, level, click.pos, &block)?;
+        let built = host
+            .block_entity(level, core)
+            .and_then(|entity| entity.data(&*host))
+            .is_some_and(|saved| int(&Tag::Compound(saved), KEY_BUILT) != 0);
+        if !built {
+            return None;
+        }
+        core
+    };
+    let player = host.player(click.player)?;
+    let entity = host.block_entity(level, target)?;
+    match player.open_menu(host, entity) {
+        Ok(true) => Some(InteractionResult::Success),
+        _ => None,
     }
 }
 
@@ -5028,6 +5851,13 @@ fn reactor_tick(
             || step.redstone_taken
             || step.solid_taken
             || state != before;
+    } else {
+        // `checkGenMode` runs outside the redstone gate upstream: a closed
+        // gate still lets the hysteresis re-arm generation. Its write-back
+        // needs the diff, or an `Unchanged` reply discards it.
+        let before = state;
+        state.check_gen_mode(tier);
+        changed |= state != before;
     }
     write_reactor(&mut saved, &state);
     let Tag::Compound(nbt) = &mut saved else {
@@ -5314,12 +6144,52 @@ impl BlockPart for IdlePart {
             event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
         }
     }
+
+    /// A player's use of a cell or a discharger opens its menu (`EnergyCellTile`'s
+    /// and `EnergyDischargerTile`'s `useWithoutItem` → `ServerPlayer.openMenu`):
+    /// the pin's mod-side open, because a mod block never produces the vanilla
+    /// `PlayerEffect::OpenMenu` (measured by the GUI audit). The wrench keeps its own
+    /// click (`use_item_on_block`); any other item's use runs before this hook, as
+    /// upstream's `useItemOn` does.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        open_machine_menu(host, event, idle_screen)
+    }
 }
 
 #[mod_api::horizon_part]
 impl BlockEntityPart for IdlePart {
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// A cell's or a discharger's screen, laid out over its menu
+    /// (`EnergyCellScreen` / `DischargerScreen`); a cable and a rod have no GUI
+    /// and answer none.
+    fn screen(&self, _host: &dyn Host, event: &mut ScreenEvent<'_>) -> Option<Screen> {
+        idle_screen(event.block)
+    }
+
+    /// The server half of a press on that screen's button: `clickMenuButton` on
+    /// the block entity's own menu. The block entity is out of the world during
+    /// the call, so the change is written into its fields, which the engine puts
+    /// back, exactly as a tick's write is.
+    fn menu_button(&self, _host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let block = event.entity.id().to_owned();
+        energy_screen_button(&block, &mut event.entity.nbt, event.context.id);
+    }
+
+    /// A press on the cell screen's own button, named for the server's
+    /// `menu_button` (`AbstractEnergyScreen`'s side-config and redstone widgets).
+    fn screen_click(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenClickEvent<'_>,
+    ) -> Option<i32> {
+        energy_screen_click(event)
     }
 
     /// The cell and the rod store their FE in their saved compound and the cable
@@ -5383,12 +6253,51 @@ impl BlockPart for CreativeCellPart {
     fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
         event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
     }
+
+    /// A player's use of the creative cell opens its menu - the cell's own
+    /// `EnergyCellScreen` at `Tier.CREATIVE`, declared on the container this
+    /// block already registers (`cell_container`). Upstream's `EnergyCellTile.useWithoutItem`
+    /// is the same method the other cell tiers answer, so this is the same
+    /// `open_machine_menu` route, gated by the cell family's screen table.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        open_machine_menu(host, event, cell_family_screen)
+    }
 }
 
 #[mod_api::horizon_part]
 impl BlockEntityPart for CreativeCellPart {
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// The creative cell shares the cell screen (`EnergyCellScreen` at
+    /// `Tier.CREATIVE`).
+    fn screen(&self, _host: &dyn Host, event: &mut ScreenEvent<'_>) -> Option<Screen> {
+        cell_family_screen(event.block)
+    }
+
+    /// The server half of a press on that screen's button: `clickMenuButton` on
+    /// the block entity's own menu (`AbstractEnergyScreen`'s side-config and
+    /// redstone widgets). The block entity is out of the world during the call,
+    /// so the change is written into its saved compound, which the engine puts
+    /// back, exactly as a tick's write is.
+    fn menu_button(&self, _host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let block = event.entity.id().to_owned();
+        energy_screen_button(&block, &mut event.entity.nbt, event.context.id);
+    }
+
+    /// A press on the creative cell screen's own button, named for the server's
+    /// `menu_button` (`AbstractEnergyScreen`'s side-config and redstone widgets).
+    fn screen_click(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenClickEvent<'_>,
+    ) -> Option<i32> {
+        energy_screen_click(event)
     }
 
     fn block_entity_tick(&self, host: &mut dyn ServerHost, event: &mut BlockEntityTickEvent<'_>) {
@@ -5447,12 +6356,53 @@ impl BlockPart for HopperPart {
     fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
         event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
     }
+
+    /// A player's empty-handed use of a hopper opens its menu
+    /// (`EnergyHopperTile`'s `useWithoutItem` -> `ServerPlayer.openMenu`, the
+    /// `EnergyHopperContainer` over `EnergyHopperScreen`): the pin's mod-side
+    /// open, because a mod block never produces the vanilla
+    /// `PlayerEffect::OpenMenu`. The wrench keeps its own click
+    /// (`use_item_on_block`); any other item's use runs before this hook, as
+    /// upstream's `useItemOn` does.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        open_machine_menu(host, event, hopper_family_screen)
+    }
 }
 
 #[mod_api::horizon_part]
 impl BlockEntityPart for HopperPart {
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// The hopper's screen (`EnergyHopperScreen` over its menu): the wide energy
+    /// panel with the player's 36 slots and none of the hopper's own.
+    fn screen(&self, _host: &dyn Host, event: &mut ScreenEvent<'_>) -> Option<Screen> {
+        hopper_family_screen(event.block)
+    }
+
+    /// The server half of a press on that screen's button: `clickMenuButton` on
+    /// the block entity's own menu (`AbstractEnergyScreen`'s side-config and
+    /// redstone widgets). The block entity is out of the world during the call,
+    /// so the change is written into its saved compound, which the engine puts
+    /// back, exactly as a tick's write is.
+    fn menu_button(&self, _host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let block = event.entity.id().to_owned();
+        energy_screen_button(&block, &mut event.entity.nbt, event.context.id);
+    }
+
+    /// A press on the hopper screen's own button, named for the server's
+    /// `menu_button`.
+    fn screen_click(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenClickEvent<'_>,
+    ) -> Option<i32> {
+        energy_screen_click(event)
     }
 
     /// One server tick: queue this position for the level's move phase (the faced container is
@@ -5504,12 +6454,52 @@ impl BlockPart for SolarPart {
     fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
         event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
     }
+
+    /// A player's empty-handed use of a solar panel opens its menu
+    /// (`SolarTile`'s inherited `useWithoutItem` → `ServerPlayer.openMenu`): the
+    /// pin's mod-side open, the same route the cell's, the furnator's and the
+    /// hopper's Parts take, because a mod block never produces the vanilla
+    /// `PlayerEffect::OpenMenu`. The wrench keeps its own click
+    /// (`use_item_on_block`); any other item's use runs before this hook, as
+    /// upstream's `useItemOn` does.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        open_machine_menu(host, event, solar_family_screen)
+    }
 }
 
 #[mod_api::horizon_part]
 impl BlockEntityPart for SolarPart {
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// A solar panel's screen, laid out over its menu (`SolarScreen`).
+    fn screen(&self, _host: &dyn Host, event: &mut ScreenEvent<'_>) -> Option<Screen> {
+        solar_family_screen(event.block)
+    }
+
+    /// The server half of a press on that screen's button: `clickMenuButton` on
+    /// the block entity's own menu (`AbstractEnergyScreen`'s side-config and
+    /// redstone widgets). The block entity is out of the world during the call,
+    /// so the change is written into its saved compound, which the engine puts
+    /// back, exactly as a tick's write is.
+    fn menu_button(&self, _host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let block = event.entity.id().to_owned();
+        energy_screen_button(&block, &mut event.entity.nbt, event.context.id);
+    }
+
+    /// A press on the solar screen's own button, named for the server's
+    /// `menu_button`.
+    fn screen_click(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenClickEvent<'_>,
+    ) -> Option<i32> {
+        energy_screen_click(event)
     }
 
     /// One server tick: queue this position for the level's move phase, then charge the slot and
@@ -5628,12 +6618,52 @@ impl BlockPart for TransmitterPart {
     fn analog_output(&self, _level: &dyn LevelHost, event: &mut AnalogOutputEvent) {
         event.output = cached_reading(event.dimension, [event.pos.x, event.pos.y, event.pos.z]);
     }
+
+    /// A player's empty-handed use of a transmitter opens its menu
+    /// (`PlayerTransmitterTile`'s inherited `useWithoutItem` → `ServerPlayer.openMenu`):
+    /// the pin's mod-side open, the same route the cell's, the furnator's, the
+    /// hopper's, the solar's, the thermo's and the magmator's Parts take, because a
+    /// mod block never produces the vanilla `PlayerEffect::OpenMenu`. The wrench
+    /// keeps its own click (`use_item_on_block`); any other item's use runs before
+    /// this hook, as upstream's `useItemOn` does.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        open_machine_menu(host, event, transmitter_family_screen)
+    }
 }
 
 #[mod_api::horizon_part]
 impl BlockEntityPart for TransmitterPart {
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// A transmitter's screen, laid out over its menu (`PlayerTransmitterScreen`).
+    fn screen(&self, _host: &dyn Host, event: &mut ScreenEvent<'_>) -> Option<Screen> {
+        transmitter_family_screen(event.block)
+    }
+
+    /// The server half of a press on that screen's button: `clickMenuButton` on
+    /// the block entity's own menu (`AbstractEnergyScreen`'s side-config and
+    /// redstone widgets). The block entity is out of the world during the call,
+    /// so the change is written into its saved compound, which the engine puts
+    /// back, exactly as a tick's write is.
+    fn menu_button(&self, _host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let block = event.entity.id().to_owned();
+        energy_screen_button(&block, &mut event.entity.nbt, event.context.id);
+    }
+
+    /// A press on the transmitter screen's own button, named for the server's
+    /// `menu_button`.
+    fn screen_click(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut ScreenClickEvent<'_>,
+    ) -> Option<i32> {
+        energy_screen_click(event)
     }
 
     /// `PlayerTransmitterTile.postTick`: clamp the buffer into the tier, then — behind
@@ -6609,10 +7639,11 @@ pub(crate) enum SetItemOutcome {
     NoBlock,
 }
 
-/// Set the FE the item in a machine's charge slot carries (`/powah item`): the
+/// Set the FE the item in a machine's first charge slot carries (`/powah item`): the
 /// harness control the in-game check uses to leave an item an exact room. The
-/// item is rewritten through its own place's component handler, the write a
-/// charge takes, so a stack splits one off.
+/// slot is [`first_charge_slot`] - 1 for an ender cell, whose slot 0 is the
+/// extender - and the item is rewritten through its own place's component
+/// handler, the write a charge takes, so a stack splits one off.
 pub(crate) fn set_item_energy(
     host: &mut dyn ServerHost,
     pos: [i32; 3],
@@ -6630,10 +7661,11 @@ pub(crate) fn set_item_energy(
     if item_slots(&block) == 0 {
         return SetItemOutcome::NoSlot;
     }
+    let slot = first_charge_slot(&block);
     let Some(entity) = host.block_entity(level, pos) else {
         return SetItemOutcome::NoBlock;
     };
-    let Ok(Some(stack)) = entity.item_slot(&*host, CHARGE_SLOT as u32) else {
+    let Ok(Some(stack)) = entity.item_slot(&*host, slot as u32) else {
         return SetItemOutcome::NotChargeable;
     };
     let item = stack.item().id(&*host).to_owned();
@@ -6648,7 +7680,7 @@ pub(crate) fn set_item_energy(
         level,
         pos,
         side: None,
-        slot: CHARGE_SLOT,
+        slot,
     };
     let handler = ItemComponentHandler::new(
         place,
@@ -6671,10 +7703,11 @@ pub(crate) fn set_item_energy(
     }
 }
 
-/// `/powah item <pos>` — the charge of the energy item in a machine's charge
-/// slot, with its tier's capacity and transfer and the level's own clock. An
-/// opt-in readout: it is never added to `/powah info`, whose lines every earlier
-/// leg asserts byte-for-byte. The battery ladder is proven through this reply.
+/// `/powah item <pos>` — the charge of the energy item in a machine's first
+/// charge slot ([`first_charge_slot`]), with its tier's capacity and transfer and
+/// the level's own clock. An opt-in readout: it is never added to `/powah info`,
+/// whose lines every earlier leg asserts byte-for-byte. The battery ladder is
+/// proven through this reply.
 pub(crate) fn item_charge_line(host: &mut dyn ServerHost, pos: [i32; 3]) -> String {
     let Some(level) = level_now(host) else {
         return "No Powah block there.".to_owned();
@@ -6685,10 +7718,11 @@ pub(crate) fn item_charge_line(host: &mut dyn ServerHost, pos: [i32; 3]) -> Stri
     if item_slots(&block) == 0 {
         return "That machine has no item charge slot.".to_owned();
     }
+    let slot = first_charge_slot(&block);
     let Some(entity) = host.block_entity(level, pos) else {
         return "No Powah block there.".to_owned();
     };
-    let Ok(Some(stack)) = entity.item_slot(&*host, CHARGE_SLOT as u32) else {
+    let Ok(Some(stack)) = entity.item_slot(&*host, slot as u32) else {
         return "The charge slot holds no item that carries FE.".to_owned();
     };
     let item = stack.item().id(&*host).to_owned();
@@ -7389,7 +8423,9 @@ pub(crate) fn word(argument: Option<&CommandArgumentValue>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime::{CELL_CAPACITY, CELL_TRANSFER, FURNATOR_CAPACITY, FURNATOR_TRANSFER};
+    use crate::runtime::{
+        BUTTON_CHANNEL_FIRST, CELL_CAPACITY, CELL_TRANSFER, FURNATOR_CAPACITY, FURNATOR_TRANSFER,
+    };
 
     /// The review finding (2026-11-18): both usages act on any loaded machine at
     /// player-chosen coordinates, so a level-0 registration lets a non-operator
@@ -7599,6 +8635,11 @@ mod tests {
         let container = ender_container();
         assert_eq!(container.slots, 3, "`AbstractEnderTile`'s `inv.add(3)`");
         assert_eq!(
+            container.menu.as_deref(),
+            Some(ENDER_CELL_MENU),
+            "the ender cell's container carries its own menu now"
+        );
+        assert_eq!(
             item_slots("powah:ender_cell_starter"),
             2,
             "`chargeItems(1, 3)` charges the two slots after the extender"
@@ -7623,6 +8664,58 @@ mod tests {
             battery_of("powah:ender_cell_starter"),
             None,
             "the channel answers the capability; the block declares no buffer of its own"
+        );
+    }
+
+    #[test]
+    fn a_machines_first_charge_slot_comes_after_its_extender() {
+        // `AbstractEnderTile` keeps the extender in slot 0 (`canInsert`), so
+        // `postTick`'s `chargeItems(1, 3)` charges 1 and 2: `/powah item` must
+        // never write the extender's own payload.
+        assert_eq!(first_charge_slot("powah:ender_cell_starter"), 1);
+        assert_eq!(first_charge_slot("powah:ender_gate_nitro"), 1);
+        // Every other machine charges from slot 0: the furnator's
+        // `chargeItems(1)` (its fuel is slot 1), a cell's `chargeItems(2)`, a
+        // discharger's seven slots, a solar panel's one.
+        assert_eq!(first_charge_slot("powah:furnator_starter"), 0);
+        assert_eq!(first_charge_slot("powah:energy_cell_starter"), 0);
+        assert_eq!(first_charge_slot("powah:energy_discharger_starter"), 0);
+        assert_eq!(first_charge_slot("powah:solar_panel_starter"), 0);
+        // A block with no charge slots still answers 0; callers ask `item_slots` first.
+        assert_eq!(first_charge_slot("powah:energy_cable_starter"), 0);
+    }
+
+    #[test]
+    fn every_battery_and_cell_item_is_an_extender_with_its_own_capacity() {
+        // `AbstractEnderTile.onSlotChanged` takes any `IEnderExtender`, and
+        // `getExtendedCapacity` is the item's own `getEnergyInfo().capacity()`:
+        // upstream `EnergyCellItem` and `BatteryItem` both implement it, so a
+        // battery extends a channel by its tier's capacity exactly like a cell.
+        for (index, (id, _)) in CELLS.iter().enumerate() {
+            let tier = cell_tier(index).expect("a cell tier on the ladder");
+            assert_eq!(
+                extender_capacity(id),
+                Some(tier.capacity),
+                "{id} extends by its tier's capacity"
+            );
+        }
+        for (index, id) in BATTERIES.iter().enumerate() {
+            let tier = battery_tier(index).expect("a battery tier on the ladder");
+            assert_eq!(
+                extender_capacity(id),
+                Some(tier.capacity),
+                "{id} extends by its tier's capacity"
+            );
+        }
+        assert_eq!(
+            extender_capacity("minecraft:stone"),
+            None,
+            "a stone is no IEnderExtender"
+        );
+        assert_eq!(
+            extender_capacity(BINDING_CARD),
+            None,
+            "a card is no IEnderExtender"
         );
     }
 
@@ -8222,7 +9315,11 @@ mod tests {
             std::array::from_fn(|_| vec![CHARGE_SLOT, FUEL_SLOT]),
             "every face reaches both slots"
         );
-        assert_eq!(container.menu, None, "this port has no GUI");
+        assert_eq!(
+            container.menu.as_deref(),
+            Some(FURNATOR_MENU),
+            "the furnator's use opens its own screen (`FurnatorContainer`)"
+        );
     }
 
     #[test]
@@ -8232,7 +9329,233 @@ mod tests {
         assert_eq!(container.inputs, vec![0, 1]);
         assert_eq!(container.outputs, vec![0, 1]);
         assert_eq!(container.faces, std::array::from_fn(|_| vec![0, 1]));
-        assert_eq!(container.menu, None, "this port has no GUI");
+        assert_eq!(
+            container.menu.as_deref(),
+            Some(CELL_MENU),
+            "the cell's use opens its own screen (`EnergyCellContainer`)"
+        );
+    }
+
+    #[test]
+    fn the_cell_screen_is_upstreams_layout() {
+        let screen = cell_screen();
+        assert_eq!((screen.width, screen.height), (176.0, 166.0));
+        assert_eq!(
+            screen.slots,
+            vec![Some([4.0, 4.0]), Some([4.0, 29.0])],
+            "`EnergyCellContainer`'s two slots"
+        );
+        assert_eq!((screen.inventory_x, screen.inventory_y), (8.0, 59.0));
+        assert!(!screen.own_labels && !screen.own_background);
+        // The same layout for every tier and the creative cell, and none for a cable.
+        assert_eq!(cell_family_screen(CELL), Some(screen.clone()));
+        assert_eq!(
+            cell_family_screen(CREATIVE_CELL),
+            Some(screen.clone()),
+            "the creative cell is the same screen at Tier.CREATIVE"
+        );
+        assert_eq!(cell_family_screen(CABLE), None, "a cable opens nothing");
+    }
+
+    #[test]
+    fn the_cell_screen_answers_the_jars_button_rectangles() {
+        let click = |at: [f32; 2], right: bool| {
+            energy_screen_click(&ScreenClickEvent {
+                block: CELL,
+                data: &[],
+                at,
+                right,
+            })
+        };
+        assert_eq!(click([186.5, 22.5], false), Some(0), "the down face");
+        assert_eq!(
+            click([192.5, 10.5], false),
+            Some(crate::runtime::BUTTON_ALL_SIDES)
+        );
+        assert_eq!(
+            click([182.5, 38.0], false),
+            Some(crate::runtime::BUTTON_REDSTONE)
+        );
+        assert_eq!(
+            click([186.5, 22.5], true),
+            None,
+            "upstream's Button takes the left press only"
+        );
+        assert_eq!(
+            click([4.0, 4.0], false),
+            None,
+            "the charge slot is not a button"
+        );
+        assert_eq!(
+            energy_screen_click(&ScreenClickEvent {
+                block: CABLE,
+                data: &[],
+                at: [186.5, 22.5],
+                right: false,
+            }),
+            None,
+            "a cable opens nothing, so it has no buttons"
+        );
+    }
+
+    #[test]
+    fn a_menu_button_patches_the_cells_saved_state() {
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            CELL,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        assert!(energy_screen_button(CELL, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 0, 0, 0, 0, 0])),
+            "the down face ALL -> EXTRACT"
+        );
+        // A mixed set goes back to ALL...
+        assert!(energy_screen_button(
+            CELL,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![0; 6]))
+        );
+        // ...and an agreeing set advances every face.
+        assert!(energy_screen_button(
+            CELL,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1; 6]))
+        );
+        assert!(
+            !energy_screen_button(CELL, &mut saved, 8),
+            "no widget owns 8"
+        );
+        assert!(
+            !energy_screen_button(CABLE, &mut saved, crate::runtime::BUTTON_REDSTONE),
+            "a cable has no screen"
+        );
+    }
+
+    #[test]
+    fn a_dischargers_menu_button_patches_its_own_saved_state() {
+        let discharger = "powah:energy_discharger_starter";
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            discharger,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        // A discharger gives energy only, so every face starts EXTRACT and a press
+        // toggles it to NONE and back (upstream's `Transfer.next(EXTRACT)`).
+        assert!(energy_screen_button(discharger, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 1, 1, 1, 1, 1])),
+            "the down face EXTRACT -> NONE"
+        );
+        assert!(energy_screen_button(discharger, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1; 6])),
+            "and NONE -> EXTRACT"
+        );
+    }
+
+    #[test]
+    fn the_furnator_screen_answers_the_jars_button_rectangles() {
+        let click = |at: [f32; 2], right: bool| {
+            energy_screen_click(&ScreenClickEvent {
+                block: FURNATOR,
+                data: &[],
+                at,
+                right,
+            })
+        };
+        assert_eq!(click([186.5, 22.5], false), Some(0), "the down face");
+        assert_eq!(
+            click([192.5, 10.5], false),
+            Some(crate::runtime::BUTTON_ALL_SIDES)
+        );
+        assert_eq!(
+            click([182.5, 38.0], false),
+            Some(crate::runtime::BUTTON_REDSTONE)
+        );
+        assert_eq!(
+            click([186.5, 22.5], true),
+            None,
+            "upstream's Button takes the left press only"
+        );
+        assert_eq!(
+            click([4.0, 54.0], false),
+            None,
+            "the charge slot is not a button"
+        );
+    }
+
+    #[test]
+    fn a_furnators_menu_button_patches_its_own_saved_state() {
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            FURNATOR,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        // A furnator is an energy provider: every face starts EXTRACT, so a
+        // press toggles it to NONE and back (upstream's `Transfer.next(EXTRACT)`).
+        assert!(energy_screen_button(FURNATOR, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 1, 1, 1, 1, 1])),
+            "the down face EXTRACT -> NONE"
+        );
+        assert!(energy_screen_button(FURNATOR, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1; 6])),
+            "and NONE -> EXTRACT"
+        );
+    }
+
+    #[test]
+    fn the_furnator_screen_is_upstreams_layout() {
+        let screen = furnator_screen();
+        assert_eq!((screen.width, screen.height), (176.0, 166.0));
+        assert_eq!(
+            screen.slots,
+            vec![Some([4.0, 54.0]), Some([87.0, 18.0])],
+            "`FurnatorContainer`'s charge slot then its fuel slot"
+        );
+        assert_eq!((screen.inventory_x, screen.inventory_y), (8.0, 84.0));
+        assert!(!screen.own_labels && !screen.own_background);
+        // The same layout for every furnator tier, and none for another machine.
+        assert_eq!(furnator_family_screen(FURNATOR), Some(screen.clone()));
+        assert_eq!(
+            furnator_family_screen(CELL),
+            None,
+            "a cell opens its own screen"
+        );
+        assert_eq!(furnator_family_screen(CABLE), None, "a cable opens nothing");
     }
 
     #[test]
@@ -8342,6 +9665,11 @@ mod tests {
         );
         let container = transmitter_container();
         assert_eq!(container.slots, 1, "one slot: the binding card");
+        assert_eq!(
+            container.menu.as_deref(),
+            Some(TRANSMITTER_MENU),
+            "the transmitter's container carries its own menu now"
+        );
         assert_eq!(container.inputs, vec![0]);
         assert_eq!(container.outputs, vec![0]);
         assert!(container.faces.iter().all(|face| face == &vec![0]));
@@ -8608,7 +9936,219 @@ mod tests {
             std::array::from_fn(|_| all.clone()),
             "every face reaches all seven slots"
         );
-        assert_eq!(container.menu, None, "this port has no GUI");
+        assert_eq!(
+            container.menu.as_deref(),
+            Some(DISCHARGER_MENU),
+            "the discharger's use opens its own screen (`DischargerContainer`)"
+        );
+    }
+
+    #[test]
+    fn the_discharger_screen_is_upstreams_layout() {
+        let screen = discharger_screen();
+        assert_eq!((screen.width, screen.height), (176.0, 166.0));
+        assert_eq!(
+            screen.slots,
+            (0..DISCHARGER_SLOTS)
+                .map(|i| Some([5.0 + 25.0 * i as f32, 54.0]))
+                .collect::<Vec<_>>(),
+            "`DischargerContainer.init`: seven slots at `5 + i * 25, 54`"
+        );
+        assert_eq!((screen.inventory_x, screen.inventory_y), (8.0, 84.0));
+        assert!(!screen.own_labels && !screen.own_background);
+        // The same layout for every tier, and none for a cell or a cable.
+        assert_eq!(
+            discharger_family_screen("powah:energy_discharger_starter"),
+            Some(screen.clone())
+        );
+        assert_eq!(
+            discharger_family_screen("powah:energy_discharger_nitro"),
+            Some(screen.clone()),
+            "every tier shares upstream's DischargerScreen"
+        );
+        assert_eq!(
+            discharger_family_screen(CELL),
+            None,
+            "a cell has its own screen"
+        );
+        assert_eq!(
+            discharger_family_screen(CABLE),
+            None,
+            "a cable opens nothing"
+        );
+    }
+
+    #[test]
+    fn the_hopper_container_is_the_pins_minimum_menu_slot_hidden_from_every_face() {
+        let container = hopper_container();
+        assert_eq!(
+            container.slots, 1,
+            "the pin's menu type needs one slot; `EnergyHopperContainer` has none of its own"
+        );
+        assert_eq!(
+            container.faces,
+            std::array::from_fn(|_| Vec::<usize>::new()),
+            "no hopper reaches the hopper's own slot (`canInsert`/`canExtract` false)"
+        );
+        assert!(
+            container.inputs.is_empty() && container.outputs.is_empty(),
+            "nothing is routed into or out of it"
+        );
+        assert_eq!(
+            container.menu.as_deref(),
+            Some(HOPPER_MENU),
+            "the hopper's use opens its own screen (`EnergyHopperContainer`)"
+        );
+    }
+
+    #[test]
+    fn the_hopper_screen_is_the_wide_energy_panel_with_the_inventory_at_8_59() {
+        let screen = hopper_screen();
+        assert_eq!(
+            (screen.width, screen.height),
+            (176.0, 141.0),
+            "`Textures.WIDE_ENERGY` is 176 x 141"
+        );
+        assert_eq!(
+            screen.slots,
+            vec![None],
+            "the menu type's one slot is hidden: `EnergyHopperContainer` holds only the player's 36"
+        );
+        assert_eq!(
+            (screen.inventory_x, screen.inventory_y),
+            (8.0, 59.0),
+            "`addPlayerInventory(inventory, 8, 59, 4)`: the main rows at 59, the hotbar 58 below"
+        );
+        assert!(!screen.own_labels && !screen.own_background);
+        // The same layout for every tier, and none for a cell or a cable.
+        assert_eq!(
+            hopper_family_screen("powah:energy_hopper_starter"),
+            Some(screen.clone())
+        );
+        assert_eq!(
+            hopper_family_screen("powah:energy_hopper_nitro"),
+            Some(screen.clone()),
+            "every tier shares upstream's EnergyHopperScreen"
+        );
+        assert_eq!(
+            hopper_family_screen(CELL),
+            None,
+            "a cell has its own screen"
+        );
+        assert_eq!(hopper_family_screen(CABLE), None, "a cable opens nothing");
+    }
+
+    #[test]
+    fn the_hopper_screen_answers_the_jars_button_rectangles() {
+        let hopper = "powah:energy_hopper_starter";
+        let click = |at: [f32; 2], right: bool| {
+            energy_screen_click(&ScreenClickEvent {
+                block: hopper,
+                data: &[],
+                at,
+                right,
+            })
+        };
+        assert_eq!(click([186.5, 22.5], false), Some(0), "the down face");
+        assert_eq!(
+            click([192.5, 10.5], false),
+            Some(crate::runtime::BUTTON_ALL_SIDES)
+        );
+        assert_eq!(
+            click([182.5, 38.0], false),
+            Some(crate::runtime::BUTTON_REDSTONE)
+        );
+        assert_eq!(
+            click([186.5, 22.5], true),
+            None,
+            "upstream's Button takes the left press only"
+        );
+        assert_eq!(
+            click([8.0, 59.0], false),
+            None,
+            "the player inventory row is not a button"
+        );
+    }
+
+    #[test]
+    fn a_hoppers_menu_button_patches_its_own_saved_state() {
+        let hopper = "powah:energy_hopper_starter";
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            hopper,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        // A hopper is an energy storage, so every face starts ALL and the press
+        // walks upstream's four-type cycle (`Transfer.next(ALL)`).
+        assert!(energy_screen_button(hopper, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 0, 0, 0, 0, 0])),
+            "the down face ALL -> EXTRACT"
+        );
+        assert!(energy_screen_button(hopper, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![2, 0, 0, 0, 0, 0])),
+            "and EXTRACT -> RECEIVE"
+        );
+        // A mixed set goes back to ALL...
+        assert!(energy_screen_button(
+            hopper,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![0; 6]))
+        );
+        // ...and an agreeing set advances every face.
+        assert!(energy_screen_button(
+            hopper,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1; 6]))
+        );
+    }
+
+    #[test]
+    fn the_discharger_screen_answers_the_jars_button_rectangles() {
+        let click = |at: [f32; 2], right: bool| {
+            energy_screen_click(&ScreenClickEvent {
+                block: "powah:energy_discharger_starter",
+                data: &[],
+                at,
+                right,
+            })
+        };
+        assert_eq!(click([186.5, 22.5], false), Some(0), "the down face");
+        assert_eq!(
+            click([192.5, 10.5], false),
+            Some(crate::runtime::BUTTON_ALL_SIDES)
+        );
+        assert_eq!(
+            click([182.5, 38.0], false),
+            Some(crate::runtime::BUTTON_REDSTONE)
+        );
+        assert_eq!(
+            click([186.5, 22.5], true),
+            None,
+            "upstream's Button takes the left press only"
+        );
+        assert_eq!(
+            click([9.0, 58.0], false),
+            None,
+            "the first discharge slot is not a button"
+        );
     }
 
     #[test]
@@ -8944,7 +10484,1095 @@ mod tests {
         assert_eq!(container.inputs, vec![0]);
         assert_eq!(container.outputs, vec![0]);
         assert_eq!(container.faces, std::array::from_fn(|_| vec![0]));
-        assert_eq!(container.menu, None, "this port has no GUI");
+        assert_eq!(
+            container.menu.as_deref(),
+            Some(SOLAR_MENU),
+            "the solar's use opens its own screen (`SolarContainer`)"
+        );
+    }
+
+    #[test]
+    fn the_solar_screen_is_the_wide_energy_panel_with_the_inventory_at_8_59() {
+        let screen = solar_screen();
+        assert_eq!(
+            (screen.width, screen.height),
+            (176.0, 141.0),
+            "`Textures.WIDE_ENERGY` is 176 x 141"
+        );
+        assert_eq!(
+            screen.slots,
+            vec![None],
+            "the menu type's one slot is hidden: `SolarContainer` adds no slot of its own"
+        );
+        assert_eq!(
+            (screen.inventory_x, screen.inventory_y),
+            (8.0, 59.0),
+            "`addPlayerInventory(inventory, 8, 59, 4)`: the main rows at 59, the hotbar 58 below"
+        );
+        assert!(!screen.own_labels && !screen.own_background);
+        // The same layout for every tier, and none for a cell or a cable.
+        assert_eq!(
+            solar_family_screen("powah:solar_panel_starter"),
+            Some(screen.clone())
+        );
+        assert_eq!(
+            solar_family_screen("powah:solar_panel_nitro"),
+            Some(screen.clone()),
+            "every tier shares upstream's SolarScreen"
+        );
+        assert_eq!(solar_family_screen(CELL), None, "a cell has its own screen");
+        assert_eq!(solar_family_screen(CABLE), None, "a cable opens nothing");
+    }
+
+    #[test]
+    fn the_solar_screen_answers_the_jars_button_rectangles() {
+        let solar = "powah:solar_panel_starter";
+        let click = |at: [f32; 2], right: bool| {
+            energy_screen_click(&ScreenClickEvent {
+                block: solar,
+                data: &[],
+                at,
+                right,
+            })
+        };
+        assert_eq!(click([186.5, 22.5], false), Some(0), "the down face");
+        assert_eq!(
+            click([192.5, 10.5], false),
+            Some(crate::runtime::BUTTON_ALL_SIDES)
+        );
+        assert_eq!(
+            click([182.5, 38.0], false),
+            Some(crate::runtime::BUTTON_REDSTONE)
+        );
+        assert_eq!(
+            click([186.5, 22.5], true),
+            None,
+            "upstream's Button takes the left press only"
+        );
+        assert_eq!(
+            click([8.0, 59.0], false),
+            None,
+            "the player inventory row is not a button"
+        );
+    }
+
+    #[test]
+    fn a_solar_defaults_to_its_one_energy_face() {
+        // `SolarTile.isEnergyPresent` overrides `AbstractEnergyStorage`'s all-faces
+        // answer with `Direction.DOWN`.
+        assert_eq!(
+            energy_faces("powah:solar_panel_starter"),
+            [true, false, false, false, false, false],
+            "Direction::DOWN is ordinal 0"
+        );
+        assert_eq!(
+            energy_faces("powah:furnator_starter"),
+            [true; 6],
+            "every other machine keeps all six"
+        );
+        assert_eq!(
+            side_types("powah:solar_panel_starter", &Compound::new()),
+            [
+                TransferType::Extract,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+            ],
+            "`SideConfig.init` sets the one present face to the provider's EXTRACT"
+        );
+        assert_eq!(
+            side_types("powah:furnator_starter", &Compound::new()),
+            [TransferType::Extract; 6]
+        );
+    }
+
+    #[test]
+    fn a_solars_menu_button_patches_its_own_saved_state() {
+        let solar = "powah:solar_panel_starter";
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            solar,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        // A solar is a give-only provider: its one energy face toggles
+        // EXTRACT <-> NONE (`Transfer.next(EXTRACT)`).
+        assert!(energy_screen_button(solar, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 3, 3, 3, 3, 3])),
+            "the down face EXTRACT -> NONE (the other five were saved as NONE)"
+        );
+        assert!(energy_screen_button(solar, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 3, 3, 3, 3, 3])),
+            "and NONE -> EXTRACT"
+        );
+        // The up face is not an energy side: `SideConfig.setType` refuses it.
+        let before = saved.clone();
+        assert!(!energy_screen_button(solar, &mut saved, 1));
+        assert_eq!(saved, before, "a press on UP changes nothing");
+        // One present face always agrees, so the all widget advances it.
+        assert!(energy_screen_button(
+            solar,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 3, 3, 3, 3, 3]))
+        );
+    }
+
+    #[test]
+    fn the_thermo_screen_is_the_panel_with_its_slot_and_the_inventory_at_8_84() {
+        let screen = thermo_screen();
+        assert_eq!(
+            (screen.width, screen.height),
+            (176.0, 166.0),
+            "`Textures.THERMO` is 176 x 166"
+        );
+        assert_eq!(
+            screen.slots,
+            vec![Some([4.0, 54.0])],
+            "`ThermoContainer.init` adds its charge slot at (4, 54)"
+        );
+        assert_eq!(
+            (screen.inventory_x, screen.inventory_y),
+            (8.0, 84.0),
+            "`addPlayerInventory(inventory, 8, 84, 4)`: the main rows at 84, the hotbar 58 below"
+        );
+        assert!(!screen.own_labels && !screen.own_background);
+        // The same layout for every tier, and none for a solar or a cable.
+        assert_eq!(
+            thermo_family_screen("powah:thermo_generator_starter"),
+            Some(screen.clone())
+        );
+        assert_eq!(
+            thermo_family_screen("powah:thermo_generator_nitro"),
+            Some(screen),
+            "every tier shares upstream's ThermoScreen"
+        );
+        assert_eq!(thermo_family_screen("powah:solar_panel_starter"), None);
+        assert_eq!(thermo_family_screen(CABLE), None, "a cable opens nothing");
+    }
+
+    #[test]
+    fn the_thermo_screen_answers_the_jars_button_rectangles() {
+        let thermo = "powah:thermo_generator_starter";
+        let click = |at: [f32; 2], right: bool| {
+            energy_screen_click(&ScreenClickEvent {
+                block: thermo,
+                data: &[],
+                at,
+                right,
+            })
+        };
+        assert_eq!(click([186.5, 22.5], false), Some(0), "the down face");
+        assert_eq!(click([186.5, 10.5], false), Some(1), "the up face");
+        assert_eq!(
+            click([192.5, 10.5], false),
+            Some(crate::runtime::BUTTON_ALL_SIDES)
+        );
+        assert_eq!(
+            click([182.5, 38.0], false),
+            Some(crate::runtime::BUTTON_REDSTONE)
+        );
+        assert_eq!(
+            click([186.5, 22.5], true),
+            None,
+            "upstream's Button takes the left press only"
+        );
+        assert_eq!(
+            click([8.0, 84.0], false),
+            None,
+            "the player inventory row is not a button"
+        );
+    }
+
+    #[test]
+    fn a_thermo_presents_every_face() {
+        // `ThermoTile` does not override `AbstractEnergyStorage.isEnergyPresent`.
+        assert_eq!(energy_faces("powah:thermo_generator_starter"), [true; 6]);
+        assert_eq!(
+            side_types("powah:thermo_generator_starter", &Compound::new()),
+            [TransferType::Extract; 6],
+            "`SideConfig.init` sets every face to the provider's EXTRACT"
+        );
+    }
+
+    #[test]
+    fn a_thermos_menu_button_patches_its_own_saved_state() {
+        let thermo = "powah:thermo_generator_starter";
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            thermo,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        // A thermo is a give-only provider with every face present: each press
+        // toggles that face EXTRACT <-> NONE (`Transfer.next(EXTRACT)`).
+        assert!(energy_screen_button(thermo, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 1, 1, 1, 1, 1])),
+            "the down face EXTRACT -> NONE, the other five still EXTRACT"
+        );
+        assert!(energy_screen_button(thermo, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 1, 1, 1, 1, 1])),
+            "and NONE -> EXTRACT"
+        );
+        // A press on UP changes a face too (unlike a solar's).
+        assert!(energy_screen_button(thermo, &mut saved, 1));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 3, 1, 1, 1, 1]))
+        );
+        // The all widget over the mixed set resets every face to ALL...
+        assert!(energy_screen_button(
+            thermo,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![0, 0, 0, 0, 0, 0]))
+        );
+        // ...and over the agreeing set advances each face ALL -> NONE.
+        assert!(energy_screen_button(
+            thermo,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 3, 3, 3, 3, 3]))
+        );
+    }
+
+    #[test]
+    fn the_magmator_screen_is_the_panel_with_its_slot_and_the_inventory_at_8_84() {
+        let screen = magmator_screen();
+        assert_eq!(
+            (screen.width, screen.height),
+            (176.0, 166.0),
+            "`Textures.MAGMATOR` is 176 x 166"
+        );
+        assert_eq!(
+            screen.slots,
+            vec![Some([4.0, 54.0])],
+            "`MagmatorContainer.init` adds its charge slot at (4, 54)"
+        );
+        assert_eq!(
+            (screen.inventory_x, screen.inventory_y),
+            (8.0, 84.0),
+            "`addPlayerInventory(inventory, 8, 84, 4)`: the main rows at 84, the hotbar 58 below"
+        );
+        assert!(!screen.own_labels && !screen.own_background);
+        // The same layout for every tier, and none for a thermo or a cable.
+        assert_eq!(
+            magmator_family_screen("powah:magmator_starter"),
+            Some(screen.clone())
+        );
+        assert_eq!(
+            magmator_family_screen("powah:magmator_nitro"),
+            Some(screen),
+            "every tier shares upstream's MagmatorScreen"
+        );
+        assert_eq!(
+            magmator_family_screen("powah:thermo_generator_starter"),
+            None
+        );
+        assert_eq!(magmator_family_screen(CABLE), None, "a cable opens nothing");
+    }
+
+    #[test]
+    fn the_magmator_screen_answers_the_jars_button_rectangles() {
+        let magmator = "powah:magmator_starter";
+        let click = |at: [f32; 2], right: bool| {
+            energy_screen_click(&ScreenClickEvent {
+                block: magmator,
+                data: &[],
+                at,
+                right,
+            })
+        };
+        assert_eq!(click([186.5, 22.5], false), Some(0), "the down face");
+        assert_eq!(click([186.5, 10.5], false), Some(1), "the up face");
+        assert_eq!(
+            click([192.5, 10.5], false),
+            Some(crate::runtime::BUTTON_ALL_SIDES)
+        );
+        assert_eq!(
+            click([182.5, 38.0], false),
+            Some(crate::runtime::BUTTON_REDSTONE)
+        );
+        assert_eq!(
+            click([186.5, 22.5], true),
+            None,
+            "upstream's Button takes the left press only"
+        );
+        assert_eq!(
+            click([8.0, 84.0], false),
+            None,
+            "the player inventory row is not a button"
+        );
+    }
+
+    #[test]
+    fn a_magmator_presents_every_face() {
+        // `MagmatorTile` does not override `AbstractEnergyStorage.isEnergyPresent`.
+        assert_eq!(energy_faces("powah:magmator_starter"), [true; 6]);
+        assert_eq!(
+            side_types("powah:magmator_starter", &Compound::new()),
+            [TransferType::Extract; 6],
+            "`SideConfig.init` sets every face to the provider's EXTRACT"
+        );
+    }
+
+    #[test]
+    fn a_magmator_menu_button_patches_its_own_saved_state() {
+        let magmator = "powah:magmator_starter";
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            magmator,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        // A magmator is a give-only provider with every face present: each press
+        // toggles that face EXTRACT <-> NONE (`Transfer.next(EXTRACT)`).
+        assert!(energy_screen_button(magmator, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 1, 1, 1, 1, 1])),
+            "the down face EXTRACT -> NONE, the other five still EXTRACT"
+        );
+        assert!(energy_screen_button(magmator, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 1, 1, 1, 1, 1])),
+            "and NONE -> EXTRACT"
+        );
+        // A press on UP changes a face too (unlike a solar's).
+        assert!(energy_screen_button(magmator, &mut saved, 1));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 3, 1, 1, 1, 1]))
+        );
+        // The all widget over the mixed set resets every face to ALL...
+        assert!(energy_screen_button(
+            magmator,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![0, 0, 0, 0, 0, 0]))
+        );
+        // ...and over the agreeing set advances each face ALL -> NONE.
+        assert!(energy_screen_button(
+            magmator,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 3, 3, 3, 3, 3]))
+        );
+    }
+
+    #[test]
+    fn the_transmitter_screen_is_the_panel_with_its_slot_and_the_inventory_at_8_59() {
+        let screen = transmitter_screen();
+        assert_eq!(
+            (screen.width, screen.height),
+            (176.0, 141.0),
+            "`Textures.PLAYER_TRANSMITTER` is 176 x 141"
+        );
+        assert_eq!(
+            screen.slots,
+            vec![Some([4.0, 29.0])],
+            "`PlayerTransmitterContainer.init` adds its card slot at (4, 29)"
+        );
+        assert_eq!(
+            (screen.inventory_x, screen.inventory_y),
+            (8.0, 59.0),
+            "`addPlayerInventory(inventory, 8, 59, 4)`: the main rows at 59, the hotbar 58 below"
+        );
+        assert!(!screen.own_labels && !screen.own_background);
+        // The same layout for every tier, and none for another family or a cable.
+        assert_eq!(
+            transmitter_family_screen("powah:player_transmitter_starter"),
+            Some(screen.clone())
+        );
+        assert_eq!(
+            transmitter_family_screen("powah:player_transmitter_nitro"),
+            Some(screen),
+            "every tier shares upstream's PlayerTransmitterScreen"
+        );
+        assert_eq!(transmitter_family_screen("powah:magmator_starter"), None);
+        assert_eq!(
+            transmitter_family_screen(CABLE),
+            None,
+            "a cable opens nothing"
+        );
+    }
+
+    #[test]
+    fn the_transmitter_screen_answers_the_jars_button_rectangles() {
+        let transmitter = "powah:player_transmitter_starter";
+        let click = |at: [f32; 2], right: bool| {
+            energy_screen_click(&ScreenClickEvent {
+                block: transmitter,
+                data: &[],
+                at,
+                right,
+            })
+        };
+        assert_eq!(click([186.5, 22.5], false), Some(0), "the down face");
+        assert_eq!(click([186.5, 10.5], false), Some(1), "the up face");
+        assert_eq!(
+            click([192.5, 10.5], false),
+            Some(crate::runtime::BUTTON_ALL_SIDES)
+        );
+        assert_eq!(
+            click([182.5, 38.0], false),
+            Some(crate::runtime::BUTTON_REDSTONE)
+        );
+        assert_eq!(
+            click([186.5, 22.5], true),
+            None,
+            "upstream's Button takes the left press only"
+        );
+        assert_eq!(
+            click([8.0, 59.0], false),
+            None,
+            "the player inventory row is not a button"
+        );
+    }
+
+    #[test]
+    fn a_transmitter_presents_every_face() {
+        // `PlayerTransmitterTile` does not override `AbstractEnergyStorage.isEnergyPresent`,
+        // and it is a storage, so `getTransferType()` is the default `Transfer.ALL`.
+        assert_eq!(energy_faces("powah:player_transmitter_starter"), [true; 6]);
+        assert_eq!(
+            side_types("powah:player_transmitter_starter", &Compound::new()),
+            [TransferType::All; 6],
+            "`SideConfig.init` sets every face to the storage's ALL"
+        );
+    }
+
+    #[test]
+    fn a_transmitters_menu_button_patches_its_own_saved_state() {
+        let transmitter = "powah:player_transmitter_starter";
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            transmitter,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        // A transmitter is a storage with every face present: each press walks
+        // the four types `Transfer.next(ALL)` cycles.
+        assert!(energy_screen_button(transmitter, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 0, 0, 0, 0, 0])),
+            "the down face ALL -> EXTRACT, the other five still ALL"
+        );
+        assert!(energy_screen_button(transmitter, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![2, 0, 0, 0, 0, 0])),
+            "and EXTRACT -> RECEIVE"
+        );
+        assert!(energy_screen_button(transmitter, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 0, 0, 0, 0, 0])),
+            "and RECEIVE -> NONE"
+        );
+        assert!(energy_screen_button(transmitter, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![0, 0, 0, 0, 0, 0])),
+            "and NONE -> ALL, the cycle wrapping"
+        );
+        // A press on UP changes a face too.
+        assert!(energy_screen_button(transmitter, &mut saved, 1));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![0, 1, 0, 0, 0, 0]))
+        );
+        // The all widget over the mixed set resets every face to ALL...
+        assert!(energy_screen_button(
+            transmitter,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![0, 0, 0, 0, 0, 0]))
+        );
+        // ...and over the agreeing set advances each face ALL -> EXTRACT.
+        assert!(energy_screen_button(
+            transmitter,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 1, 1, 1, 1, 1]))
+        );
+    }
+
+    #[test]
+    fn the_ender_cell_screen_is_the_panel_with_its_slots_and_the_inventory_at_8_82() {
+        let screen = ender_cell_screen();
+        assert_eq!(
+            (screen.width, screen.height),
+            (176.0, 164.0),
+            "`Textures.ENDER_CELL` is 176 x 164"
+        );
+        assert_eq!(
+            screen.slots,
+            vec![Some([0.0, 1000.0]), Some([4.0, 4.0]), Some([4.0, 29.0])],
+            "`EnderCellContainer.init` adds the extender at (0, 1000) and the charge slots at \
+             (4, 4) and (4, 29)"
+        );
+        assert_eq!(
+            (screen.inventory_x, screen.inventory_y),
+            (8.0, 82.0),
+            "`addPlayerInventory(inventory, 8, 82, 4)`: the main rows at 82, the hotbar 58 below"
+        );
+        assert!(!screen.own_labels && !screen.own_background);
+        // The same layout for every tier, and none for another family or a cable.
+        assert_eq!(
+            ender_cell_family_screen("powah:ender_cell_starter"),
+            Some(screen.clone())
+        );
+        assert_eq!(
+            ender_cell_family_screen("powah:ender_cell_nitro"),
+            Some(screen.clone()),
+            "every tier shares upstream's EnderCellScreen"
+        );
+        assert_eq!(
+            ender_cell_family_screen("powah:ender_gate_starter"),
+            Some(screen.clone()),
+            "`EnderGateBlock.getContainer` returns an `EnderCellContainer`, and the jar has no \
+             `EnderGateScreen`: the gate shows the ender cell's screen"
+        );
+        assert_eq!(
+            ender_cell_family_screen("powah:player_transmitter_starter"),
+            None
+        );
+        assert_eq!(
+            ender_cell_family_screen(CABLE),
+            None,
+            "a cable opens nothing"
+        );
+    }
+
+    #[test]
+    fn the_ender_gates_screen_is_the_ender_cells_and_answers_its_buttons() {
+        // Upstream: `EnderGateBlock.getContainer` returns an `EnderCellContainer` whose menu
+        // type is `Containers.ENDER_CELL`, and `Screens` registers only that type
+        // (`EnderCellScreen`). There is no `EnderGateScreen` and no `ENDER_GATE` texture, so
+        // the gate's screen is the ender cell's, titled by the gate, and its widgets are the
+        // ender cell's eight button rectangles.
+        for gate in ["powah:ender_gate_starter", "powah:ender_gate_nitro"] {
+            assert_eq!(ender_cell_family_screen(gate), Some(ender_cell_screen()));
+            assert_eq!(button_screen(gate), Some(ender_cell_screen()));
+        }
+    }
+
+    #[test]
+    fn an_ender_gates_menu_button_patches_only_its_facing_face() {
+        // `EnderGateTile.isEnergyPresent` is the block state's `facing` face (north
+        // when placed by setblock), so a press on north walks its type while a press
+        // on any other face is refused, as `SideConfig.setType` refuses it.
+        let gate = "powah:ender_gate_starter";
+        let faces = [false, false, true, false, false, false];
+        let mut saved = Compound::new();
+        assert!(energy_screen_button_faces(
+            gate,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE,
+            faces
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        assert!(energy_screen_button_faces(gate, &mut saved, 2, faces));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 3, 1, 3, 3, 3])),
+            "north ALL -> EXTRACT, the five absent faces NONE, `SideConfig.init`'s refusal"
+        );
+        assert!(
+            !energy_screen_button_faces(gate, &mut saved, 0, faces),
+            "a press on the down face is refused: the gate presents north only"
+        );
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 3, 1, 3, 3, 3])),
+            "the refused press wrote nothing"
+        );
+    }
+
+    #[test]
+    fn the_ender_cell_screen_answers_the_jars_button_rectangles() {
+        let ender = "powah:ender_cell_starter";
+        let click = |at: [f32; 2], right: bool| {
+            energy_screen_click(&ScreenClickEvent {
+                block: ender,
+                data: &[],
+                at,
+                right,
+            })
+        };
+        assert_eq!(click([186.5, 22.5], false), Some(0), "the down face");
+        assert_eq!(click([186.5, 10.5], false), Some(1), "the up face");
+        assert_eq!(
+            click([192.5, 10.5], false),
+            Some(crate::runtime::BUTTON_ALL_SIDES)
+        );
+        assert_eq!(
+            click([182.5, 38.0], false),
+            Some(crate::runtime::BUTTON_REDSTONE)
+        );
+        assert_eq!(
+            click([186.5, 22.5], true),
+            None,
+            "upstream's Button takes the left press only"
+        );
+        assert_eq!(
+            click([8.0, 82.0], false),
+            None,
+            "the player inventory row is not a button"
+        );
+        // The channel buttons at (5 + i * 14, 55): a starter cell draws one.
+        assert_eq!(
+            click([11.0, 61.0], false),
+            Some(crate::runtime::BUTTON_CHANNEL_FIRST),
+            "the starter cell's one channel button"
+        );
+    }
+
+    #[test]
+    fn the_ender_cell_screen_answers_its_channel_buttons() {
+        // `EnderCellScreen.init`: one 12 x 12 `IconButton` per channel at
+        // `(leftPos + 5 + i * 14, topPos + 55)` for `i < getMaxChannels()`
+        // (`Textures.ENDER_CELL_BTN_0/1` are 12 x 12). This port's one
+        // `menu_button` id space carries them after the gen-mode widget.
+        let click = |block: &'static str, at: [f32; 2]| {
+            energy_screen_click(&ScreenClickEvent {
+                block,
+                data: &[],
+                at,
+                right: false,
+            })
+        };
+        assert_eq!(
+            click("powah:ender_cell_basic", [11.0, 61.0]),
+            Some(BUTTON_CHANNEL_FIRST),
+            "the first channel button's centre"
+        );
+        assert_eq!(
+            click("powah:ender_cell_basic", [25.0, 61.0]),
+            Some(BUTTON_CHANNEL_FIRST + 1),
+            "the second channel button, 14 px to the right"
+        );
+        assert_eq!(
+            click("powah:ender_cell_starter", [25.0, 61.0]),
+            None,
+            "a starter cell offers one channel, so it draws one button"
+        );
+        assert_eq!(
+            click("powah:ender_cell_nitro", [160.0, 61.0]),
+            Some(BUTTON_CHANNEL_FIRST + 11),
+            "the nitro cell's twelfth button: 5 + 11 * 14 = 159, 12 px wide"
+        );
+        assert_eq!(
+            click("powah:ender_cell_nitro", [171.0, 61.0]),
+            None,
+            "12 px wide: 159..171"
+        );
+    }
+
+    #[test]
+    fn an_ender_cells_channel_button_patches_its_saved_channel() {
+        // A channel button is upstream's `SetChannelPacket`:
+        // `cell.getChannel().set(channel)`. The tier's count gates the jar's
+        // buttons, so the press is clamped to the values the GUI offers.
+        let basic = "powah:ender_cell_basic";
+        let mut saved = Compound::new();
+        assert!(
+            energy_screen_button(basic, &mut saved, BUTTON_CHANNEL_FIRST + 1),
+            "the second channel button"
+        );
+        assert_eq!(saved.get(&KEY_CHANNEL.into()), Some(&Tag::Int(1)));
+        let pressed = energy_screen_button(basic, &mut saved, BUTTON_CHANNEL_FIRST);
+        assert!(pressed);
+        assert_eq!(saved.get(&KEY_CHANNEL.into()), Some(&Tag::Int(0)));
+        // A starter cell offers one channel: the second button's id clamps to 0.
+        let mut starter = Compound::new();
+        let id = BUTTON_CHANNEL_FIRST + 1;
+        let pressed = energy_screen_button("powah:ender_cell_starter", &mut starter, id);
+        assert!(pressed);
+        assert_eq!(starter.get(&KEY_CHANNEL.into()), Some(&Tag::Int(0)));
+    }
+
+    #[test]
+    fn an_ender_cell_presents_every_face() {
+        // `EnderCellTile` does not override `AbstractEnergyStorage.isEnergyPresent`,
+        // and it is a storage, so `getTransferType()` is the default `Transfer.ALL`.
+        assert_eq!(energy_faces("powah:ender_cell_starter"), [true; 6]);
+        assert_eq!(
+            side_types("powah:ender_cell_starter", &Compound::new()),
+            [TransferType::All; 6],
+            "`SideConfig.init` sets every face to the storage's ALL"
+        );
+    }
+
+    #[test]
+    fn an_ender_cells_menu_button_patches_its_own_saved_state() {
+        let ender = "powah:ender_cell_starter";
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            ender,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        assert!(energy_screen_button(ender, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 0, 0, 0, 0, 0])),
+            "the down face ALL -> EXTRACT, the other five still ALL"
+        );
+        assert!(energy_screen_button(ender, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![2, 0, 0, 0, 0, 0])),
+            "and EXTRACT -> RECEIVE"
+        );
+        // The all widget over the mixed set resets every face to ALL...
+        assert!(energy_screen_button(
+            ender,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![0, 0, 0, 0, 0, 0]))
+        );
+        // ...and over the agreeing set advances each face ALL -> EXTRACT.
+        assert!(energy_screen_button(
+            ender,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 1, 1, 1, 1, 1]))
+        );
+    }
+
+    #[test]
+    fn the_reactor_screen_is_the_panel_with_its_five_slots_and_the_inventory_at_8_84() {
+        let screen = Screen {
+            width: 176.0,
+            height: 166.0,
+            slots: vec![
+                Some([4.0, 54.0]),
+                Some([73.0, 29.0]),
+                Some([31.0, 6.0]),
+                Some([31.0, 52.0]),
+                Some([120.0, 52.0]),
+            ],
+            inventory_y: 84.0,
+            inventory_x: 8.0,
+            ..Screen::default()
+        };
+        assert_eq!(
+            button_screen("powah:reactor_starter"),
+            Some(screen.clone()),
+            "`Textures.REACTOR` is 176 x 166; `ReactorContainer.init` adds its five slots at \
+             (4,54), (73,29), (31,6), (31,52) and (120,52), then \
+             `addPlayerInventory(inventory, 8, 84, 4)`"
+        );
+        assert_eq!(
+            button_screen("powah:reactor_nitro"),
+            Some(screen),
+            "every tier shares upstream's ReactorScreen"
+        );
+        assert_eq!(
+            button_screen("powah:ender_cell_starter").map(|other| (other.width, other.height)),
+            Some((176.0, 164.0)),
+            "another family keeps its own screen"
+        );
+        assert_eq!(button_screen(CABLE), None, "a cable opens nothing");
+    }
+
+    #[test]
+    fn the_reactor_screen_answers_the_jars_button_rectangles() {
+        let reactor = "powah:reactor_starter";
+        let click = |at: [f32; 2], right: bool| {
+            energy_screen_click(&ScreenClickEvent {
+                block: reactor,
+                data: &[],
+                at,
+                right,
+            })
+        };
+        assert_eq!(click([186.5, 22.5], false), Some(0), "the down face");
+        assert_eq!(click([186.5, 10.5], false), Some(1), "the up face");
+        assert_eq!(
+            click([192.5, 10.5], false),
+            Some(crate::runtime::BUTTON_ALL_SIDES)
+        );
+        assert_eq!(
+            click([182.5, 38.0], false),
+            Some(crate::runtime::BUTTON_REDSTONE)
+        );
+        assert_eq!(
+            click([186.5, 22.5], true),
+            None,
+            "upstream's Button takes the left press only"
+        );
+        assert_eq!(
+            click([8.0, 84.0], false),
+            None,
+            "the player inventory row is not a button"
+        );
+        // `ReactorScreen.init` adds its 8x8 gen-mode `IconButton` at
+        // (leftPos - 11, topPos + 10), outside the panel: the ninth button.
+        assert_eq!(
+            click([-11.0, 10.0], false),
+            Some(crate::runtime::BUTTON_GEN_MODE),
+            "top-left"
+        );
+        assert_eq!(
+            click([-7.0, 14.0], false),
+            Some(crate::runtime::BUTTON_GEN_MODE),
+            "centre"
+        );
+        assert_eq!(click([-3.0, 18.0], false), None, "past its 8x8");
+        // Only the reactor screen owns it: another family's screen has no
+        // widget there, so the same press names nothing.
+        let cell_click = energy_screen_click(&ScreenClickEvent {
+            block: "powah:energy_cell_starter",
+            data: &[],
+            at: [-7.0, 14.0],
+            right: false,
+        });
+        assert_eq!(cell_click, None, "the reactor's widget alone");
+    }
+
+    #[test]
+    fn a_reactor_presents_every_face_and_defaults_to_extract() {
+        // `ReactorTile` does not override `AbstractEnergyStorage.isEnergyPresent`, and
+        // `AbstractEnergyProvider.getTransferType()` is `Transfer.EXTRACT` (a generator
+        // gives only), so `SideConfig.init` fills every face with EXTRACT.
+        assert_eq!(energy_faces("powah:reactor_starter"), [true; 6]);
+        assert_eq!(
+            side_types("powah:reactor_starter", &Compound::new()),
+            [TransferType::Extract; 6],
+            "`SideConfig.init` sets every face to the provider's EXTRACT"
+        );
+    }
+
+    #[test]
+    fn a_reactors_menu_button_patches_its_own_saved_state() {
+        let reactor = "powah:reactor_starter";
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            reactor,
+            &mut saved,
+            crate::runtime::BUTTON_REDSTONE
+        ));
+        assert_eq!(
+            saved.get(&KEY_REDSTONE_MODE.into()),
+            Some(&Tag::Int(1)),
+            "IGNORE -> ON, `Redstone.next`"
+        );
+        assert!(energy_screen_button(reactor, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 1, 1, 1, 1, 1])),
+            "a provider's face EXTRACT -> NONE (`Transfer.next(EXTRACT)` toggles), the other five \
+             still EXTRACT"
+        );
+        assert!(energy_screen_button(reactor, &mut saved, 0));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 1, 1, 1, 1, 1])),
+            "and NONE -> EXTRACT"
+        );
+        // The up face goes NONE, so the set disagrees again.
+        assert!(energy_screen_button(reactor, &mut saved, 1));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![1, 3, 1, 1, 1, 1]))
+        );
+        // The all widget over the mixed set resets every face to ALL...
+        assert!(energy_screen_button(
+            reactor,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![0, 0, 0, 0, 0, 0]))
+        );
+        // ...and over the agreeing set advances each face ALL -> NONE.
+        assert!(energy_screen_button(
+            reactor,
+            &mut saved,
+            crate::runtime::BUTTON_ALL_SIDES
+        ));
+        assert_eq!(
+            saved.get(&KEY_SIDE_TRANSFER.into()),
+            Some(&Tag::IntArray(vec![3, 3, 3, 3, 3, 3]))
+        );
+    }
+
+    #[test]
+    fn a_reactors_gen_mode_widget_patches_its_own_saved_state() {
+        let reactor = "powah:reactor_starter";
+        let mut saved = Compound::new();
+        assert!(energy_screen_button(
+            reactor,
+            &mut saved,
+            crate::runtime::BUTTON_GEN_MODE
+        ));
+        assert_eq!(
+            saved.get(&KEY_GEN_MODE.into()),
+            Some(&Tag::Int(1)),
+            "the widget toggles `genModeOn` on (`SwitchGenModePacket` is \
+             `setGenModeOn(!isGenModeOn())`)"
+        );
+        assert!(energy_screen_button(
+            reactor,
+            &mut saved,
+            crate::runtime::BUTTON_GEN_MODE
+        ));
+        assert_eq!(
+            saved.get(&KEY_GEN_MODE.into()),
+            Some(&Tag::Int(0)),
+            "off again"
+        );
+        // Turning it off clears the stop it armed: upstream's `checkGenMode`
+        // writes `generate` only while the mode is on, so a toggle at a full
+        // buffer would leave the reactor stopped forever (fixed; notes.md).
+        saved.insert(KEY_GENERATE.into(), Tag::Int(0));
+        saved.insert(KEY_GEN_MODE.into(), Tag::Int(1));
+        assert!(energy_screen_button(
+            reactor,
+            &mut saved,
+            crate::runtime::BUTTON_GEN_MODE
+        ));
+        assert_eq!(saved.get(&KEY_GENERATE.into()), Some(&Tag::Int(1)));
+        let cell = "powah:energy_cell_starter";
+        let mut other = Compound::new();
+        let cell_press = energy_screen_button(cell, &mut other, crate::runtime::BUTTON_GEN_MODE);
+        assert!(!cell_press, "no gen-mode widget on a cell");
+    }
+
+    #[test]
+    fn a_reactor_in_gen_mode_freezes_its_fuel_window_at_a_full_buffer() {
+        let tier = reactor_tier(0).expect("the starter tier");
+        let saved = |energy: i32, gen_mode: i32, generate: Option<i32>| {
+            let mut saved = Compound::new();
+            saved.insert(KEY_ENERGY.into(), Tag::Int(energy));
+            saved.insert(KEY_GEN_MODE.into(), Tag::Int(gen_mode));
+            if let Some(generate) = generate {
+                saved.insert(KEY_GENERATE.into(), Tag::Int(generate));
+            }
+            Tag::Compound(saved)
+        };
+        let fuel = ReactorInputs {
+            fuel: Some((100, 700)),
+            ..ReactorInputs::default()
+        };
+        // At a full buffer gen mode stops the processes from the tick after it
+        // is armed: the slot's fuel stops loading, where a plain full reactor
+        // keeps loading it (`processFuel` is inside the `generate` gate).
+        let mut state = read_reactor(&saved(tier.capacity, 1, None), tier);
+        let first = state.tick(tier, fuel);
+        let second = state.tick(tier, fuel);
+        assert!(
+            first.fuel_taken,
+            "the tick that first sees the full buffer still runs: `checkGenMode` lands after it"
+        );
+        assert!(
+            !second.fuel_taken,
+            "the next tick is frozen at a full buffer in gen mode"
+        );
+        // Below 70% the hysteresis re-arms generation: the check runs after
+        // that tick's processes, so the one after it loads again.
+        state.energy = 174_000;
+        let third = state.tick(tier, fuel);
+        let fourth = state.tick(tier, fuel);
+        assert!(
+            !third.fuel_taken,
+            "the tick that reads 69% is still gated, the check re-arms at its end"
+        );
+        assert!(fourth.fuel_taken, "the fuel window resumed below 70%");
+    }
+
+    #[test]
+    fn the_gen_mode_check_resumes_at_seventy_percent_and_not_at_seventy_two() {
+        let tier = reactor_tier(0).expect("the starter tier");
+        let fuel = ReactorInputs {
+            fuel: Some((100, 700)),
+            ..ReactorInputs::default()
+        };
+        // `Energy.getPercent` truncates `subSized() * 100`: 70.4% reads 70
+        // (resumes), 72% reads 72 (stays stopped).
+        for (energy, resumes) in [(176_000, true), (180_000, false)] {
+            let mut saved = Compound::new();
+            saved.insert(KEY_ENERGY.into(), Tag::Int(energy));
+            saved.insert(KEY_GEN_MODE.into(), Tag::Int(1));
+            saved.insert(KEY_GENERATE.into(), Tag::Int(0));
+            let mut state = read_reactor(&Tag::Compound(saved), tier);
+            let first = state.tick(tier, fuel);
+            let second = state.tick(tier, fuel);
+            assert!(!first.fuel_taken, "stopped until the check runs");
+            assert_eq!(second.fuel_taken, resumes, "at {energy} FE");
+        }
     }
 
     #[test]
@@ -9441,6 +12069,11 @@ mod tests {
             let container = magmator_container();
             assert_eq!(container.slots, 1, "{block} holds one charge slot");
             assert_eq!(container.faces, std::array::from_fn(|_| vec![0]));
+            assert_eq!(
+                container.menu.as_deref(),
+                Some(MAGMATOR_MENU),
+                "the magmator's use opens its own screen (`MagmatorContainer`)"
+            );
 
             let tanks = magmator_tanks();
             assert_eq!(
@@ -9578,8 +12211,13 @@ mod tests {
             assert_eq!(buffer.insert_faces, [false; 6]);
             assert_eq!(buffer.extract_faces, [true; 6]);
 
-            let container = magmator_container();
+            let container = thermo_container();
             assert_eq!(container.slots, 1, "{block} holds one charge slot");
+            assert_eq!(
+                container.menu.as_deref(),
+                Some(THERMO_MENU),
+                "the thermo's use opens its own screen (`ThermoContainer`)"
+            );
 
             let tanks = thermo_tanks();
             assert_eq!(
@@ -9751,7 +12389,8 @@ mod tests {
             "Reactor at 0,100,60: 320/250000 FE (comparator 0, built true, \
              fluid minecraft:water 1000 mB, fuel 933880/1000000, temp 700, carbon 0/0, \
              redstone 0/0, solid 177000/192000/-8, btemp 0, ctemp 0, rtemp 0, \
-             running true, eticks 1234, fuelitem powah:uraninite x52, \
+             running true, gen mode off, generate true, eticks 1234, \
+             fuelitem powah:uraninite x52, \
              carbonitem empty, redstoneitem empty, soliditem minecraft:packed_ice x1, \
              charge empty, 1000 FE/t a side, t=256)"
         );
