@@ -36,7 +36,7 @@ set -uo pipefail
 
 CTL=${CTL:?horizon-ctl is required}
 GAME=${GAME:?a launcher-built game carrying powah is required}
-RES=${RES:-${HORIZON_RES:-/home/adlf/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-12-06-11cd443/.local/horizon-client/26.3}}
+RES=${RES:-${HORIZON_RES:-/home/adlf/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-12-13-7ec3f5b/.local/horizon-client/26.3}}
 E2E_TMP=${E2E_TMP:?E2E_TMP must be set (never /tmp)}
 case "$E2E_TMP" in /tmp) echo "E2E_TMP must not be /tmp" >&2; exit 1 ;; esac
 SELFTEST=${SELFTEST:-0}

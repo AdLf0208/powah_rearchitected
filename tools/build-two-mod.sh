@@ -29,10 +29,17 @@
 # Nothing is written outside `$BUNDLE` (under the e2e cache root, never /tmp)
 # and `~/.cache/horizon-e2e/`; both ports are only read. Local launcher
 # build, the slices 25-37 form.
+#
+# Hosted note (dryiceaudit, 2026-12-15): the PRIMARY co-install route is
+# the hosted bundle step in the Tier G workflow (reverify43 pattern:
+# released sibling asset sha-verified, template launcher native-builds
+# the unzipped folder). This local form is kept refreshed (pin
+# 7ec3f5b, launcher 0.2.110) for direct use only; it is not called by
+# any hosted workflow.
 set -euo pipefail
 
 CAMPAIGN=${CAMPAIGN:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite}
-PIN=11cd4438f756aa5ed1fb90802dfde0cf7a9e38be
+PIN=7ec3f5b46c2cd06bff377e8080bffef3e7edff19
 MIXINS=e59da9094f0c2fdda6c627fe9eff22dec6a906f0
 PIN8=${PIN:0:7}
 NAME=powah-two-mod
@@ -41,9 +48,9 @@ BUNDLE=${BUNDLE:-$E2E_ROOT/scratch/$NAME-bundle}
 OUT=$E2E_ROOT/$PIN8/$NAME
 CONTROL=$E2E_ROOT/$PIN8/control
 POWAH_ONLY=$E2E_ROOT/$PIN8/powah
-LAUNCHER=$CAMPAIGN/ports/_shared/bin/launcher-0.2.92/horizon-launcher
+LAUNCHER=$CAMPAIGN/ports/_shared/bin/launcher-0.2.110/horizon-launcher
 VERSIONS=$E2E_ROOT/root/data/horizon-launcher/versions
-TAG_NIGHTLY=nightly-2026-12-06-$PIN8
+TAG_NIGHTLY=nightly-2026-12-13-$PIN8
 RES=$VERSIONS/$TAG_NIGHTLY/.local/horizon-client/26.3
 
 # mod-id -> delivered package (mekanism is sibling read-only: zip only)
@@ -55,7 +62,7 @@ MODS="powah mekanism"
 
 launcher() {
     env XDG_DATA_HOME=$E2E_ROOT/root/data XDG_CONFIG_HOME=$E2E_ROOT/root/config \
-        HORIZON_SDK_BASE=$CAMPAIGN/ports/_shared/sdk/11cd443/channel \
+        HORIZON_SDK_BASE=$CAMPAIGN/ports/_shared/sdk/7ec3f5b/channel \
         HOME=$E2E_ROOT/root/home "$LAUNCHER" "$@"
 }
 

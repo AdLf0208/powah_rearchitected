@@ -55,7 +55,9 @@ def main() -> None:
     coolant = coolant_s
     energy = int(field(line, r": (\d+)/250000 FE"))
     fuel = Ticker(int(field(line, r"fuel (\d+)/")) / 1000, int(field(line, r"fuel \d+/(\d+)")) / 1000)
-    temp = Ticker(int(field(line, r"temp (\d+),")), 1_000)
+    temp = Ticker(
+        int(field(line, r"temp (\d+)/")) / 1000, int(field(line, r"temp \d+/(\d+),")) / 1000
+    )
     carbon_m = re.search(r"carbon (\d+)/(\d+),", line)
     carbon = Ticker(int(carbon_m.group(1)) / 1000, int(carbon_m.group(2)) / 1000)
     red_m = re.search(r"redstone (\d+)/(\d+),", line)

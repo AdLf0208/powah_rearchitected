@@ -8347,26 +8347,7298 @@ this slice (the orchestrator appends it to the retained PR).
 
 Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
 
+## Reverify41 — pin re-verification batch at 7ec3f5b (evidence-only, package unchanged)
+
+Slice 41's tail `## Next slice` closed: the four legs last proven at
+`11cd443` (slice-40 batch, package 0.2.40) re-run at `7ec3f5b` on the
+published 0.2.41 bytes. Gate first
+(`ports/_shared/evidence/powah-reverify41/gate.log`: leg inventory with
+slice-40 cites, manifest re-measured 0.2.41@`7ec3f5b`, package sha
+`e454fcfb...a707` baseline). **No defect found, no bump** (0.2.41
+published as #2305 this turn — not duplicated). One harness-only edit:
+`tools/e2e.sh` `PORT` now derives from the script dir (`CLONE`
+env-overridable) so the main leg can run hosted; package bytes
+unaffected (`tools/` is not packed), sha proof below.
+
+| Leg | Form | Result |
+|---|---|---|
+| main `tools/e2e.sh` (all slice 1-37 phases) | Tier G run **49522905602**, branch `test/github-actions-powah` @ `751c59e` (slice bytes `06716af` + workflow/harness commits), released launcher 0.2.110 native-build direct | **`PASS` + `EXIT:0`** — the full PASS line (furnator/cable/cells/orb/ender/transmitter/redstone/comparator/side phases, "every guessed id is unknown without the package"); `SELFTEST=1` `FAIL: SELFTEST flipped: the unfuelled furnator made no FE, as it should` + `EXIT:1`; control guesses inside the main leg |
+| wrench `tools/e2e-wrench.sh` | same run | **`PASS` + `EXIT:0`** — fresh cell all six faces, north all -> extract fresh `t=`, stone keeps item, jar recipe crafts consumed; `SELFTEST=wrench` `FAIL: SELFTEST flipped: the wrench left the north face at extract, as it should` + `EXIT:1` |
+| uranium-energizing sole `tools/e2e-uraniumenergizing.sh SOLE=1` | same run (MEK_HMOD placeholder touched in-workflow, sha `e3b0c442...` of the empty placeholder logged — the sole leg consumes no sibling bytes) | **`PASS` + `EXIT:0`** — `mekanism:ingot_uranium refused (parsed count 0, give reply '{"error":"unknown item mekanism:ingot_uranium"}')`, iron no recipe, 200000 FE rod fills nothing, orb alive parsed. Fail-capable pair is the unmodded control (script's `SELFTEST=uranium-energizing` block is co-install-form only, measured at gate): control `FAIL: control leg: powah:energizing_orb is unknown without the package` + `EXIT:1` |
+| cardtooltip `tools/e2e-cardtooltip.sh` (vision) | local, launcher game `native-7ec3f5b-e63b1b4afde4` (released 0.2.110, local build; build-slot runner was removed mid-slice by the GH-primary rewind, so the explicit export was run directly) | **`PASS` + `EXIT:0`** — diamond 230002 px, card boxes 243466/243697/243856/242432/236685 px; `SELFTEST=card-tooltip` flipped `EXIT:1`; control `EXIT:1`. **Vision: all six PNGs read-opened and agreeing** — self-bound `Binding Card / Owner: Player77840` (= parsed operator name of that run), other plain + dim `Owner: TooltipOther`, both unbound `Right click to bind.`, diamond `Diamond` only; no discrepancy. First attempt failed on a socket path over SUN_LEN (deep evidence `E2E_TMP` — harness path length, game log proved content loaded; attempt kept in `diag-launch-direct.log`, re-run with short `/tmp/opencode` tmp green; the selftest leg's screenshots overwrote the first main's in the shared `SHOT_DIR`, so the main leg was re-run last and those PNGs are the ones read) |
+
+Hosted ladder in run 49522905602: fmt/clippy/test `EXIT:0` (170 passed),
+package-build `EXIT:0` (`BUILD_PACKAGE_IF_MISSING=true` for the main
+leg's root-`.hmod` precondition). Earlier superseded run `49522867804`
+(workflow must-fail steps initially exited nonzero — fixed in
+`751c59e`, concurrency-superseded) is recorded, not hidden. Package
+unchanged proof: `powah.hmod` still **832,053 B sha256
+`e454fcfbf454c0d61ab997603fd7a9f3c52bcbe71acd1c639b8301260924a707`**,
+identical to the slice-41 gate baseline.
+
+Artefact cleanup (idle-checked: no powah process/export in use):
+deleted `~/.cache/horizon-e2e/7ec3f5b/powah` (281M),
+`.../versions/native-7ec3f5b-e63b1b4afde4` (739M du),
+`/tmp/opencode/powah-ct41`, GH scratch clone `/tmp/opencode/powah-gh`,
+and the deep evidence tmp tree (130M). Slot caches, Nightly/SDK
+channels and other ports' artefacts untouched.
+
+Skills: superpowers/using-superpowers, writing-plans, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices (no Rust touched this slice — harness script + workflow only)
+
+## Reverify42 — second pin re-verification batch at 7ec3f5b (evidence-only, package unchanged)
+
+Reverify41's tail `## Next slice` closed: the nine remaining bounded
+legs re-run at `7ec3f5b` on the published 0.2.41 bytes in one hosted
+workflow. Gate first (`ports/_shared/evidence/powah-reverify42/gate.log`:
+nine-leg inventory with last-proven cites, `gh-slice.sh`
+prepare/dispatch/watch/mirror forms quoted, package sha baseline
+`e454fcfb...a707`). Run via `gh-slice.sh prepare` (branch
+`test/github-actions-powah` @ `8fd28fc` from author main, exact bytes,
+template workflow) + manual on-branch amendment adding the nine legs
+(main + SELFTEST step each, commit `99f1e5e`), then helper
+dispatch/watch/mirror. **No defect found, no bump.**
+
+| Leg | Hosted verdict (run 49533399958, conclusion success) |
+|---|---|
+| battery `SELFTEST=battery` | `PASS` + `EXIT:0` — seven tiers exact capacity/transfer, starter battery gave exactly 1000 x dt losing the same, stone nothing, seven recipes crafted; flipped `FAIL: SELFTEST flipped: the battery kept its charge, as it should` + `EXIT:1` |
+| creative `SELFTEST=creative` | `PASS` + `EXIT:0` — full 2,147,483,647 FE creative cell, empty cell gained exactly 500 x dt, source never dropped, stone nothing; flipped `the creative source never dropped` + `EXIT:1` |
+| crystalblocks `SELFTEST=crystal-blocks` | `PASS` + `EXIT:0` — four blocks 9-to-1 crafted/consumed, placed/readback in `#minecraft:mineable/pickaxe`, mined x1, crafted back 1-to-9; flipped `powah:energized_steel_block read back as ... as it should` + `EXIT:1` |
+| reactor `SELFTEST=reactor` | `PASS` + `EXIT:0` — 3x4x3 built, ore-derived uraninite at mirrored rate, cooled figure, carbon/redstone divisors mirrored exact, east+west extraction, seven tiers, recipes x4, refunds 36/35; flipped `the fuelled reactor made 4689 FE, as it should` + `EXIT:1` |
+| thermo `SELFTEST=thermo` | `PASS` + `EXIT:0` — exactly 20 FE/t, 1 mB/40 ticks, stone differential 0, lava refused, seven tiers, eight recipes, keepEnergy/keepFluid round-trip; flipped `the filled thermo made 2980 FE, as it should` + `EXIT:1` |
+| magmator `SELFTEST=magmator` | `PASS` + `EXIT:0` — 900 mB after first drain, exactly 20 FE/t, water refused, bucket drain-out, seven tiers/recipes; flipped `the filled magmator made 2200 FE, as it should` + `EXIT:1` |
+| link `SELFTEST=link` | `PASS` + `EXIT:0` — out-of-range consumed, double-click stored, unmatched inert, clicked-orb override filled, CONFIG/ROTATE intact, item kept; flipped `the wrench left the rod on orb 1,100,60, as it should` + `EXIT:1` |
+| side `SELFTEST=side` | `PASS` + `EXIT:0` — six faces parsed, north none kept both at 0 over 20 ticks, south exactly 500 x dt, reopen resumed; flipped `a none face kept its sink at 0 FE, as it should` + `EXIT:1` |
+| rotate `SELFTEST=rotate` | `PASS` + `EXIT:0` — hopper facing north -> south fresh `t=`, CONFIG leaves facing, faceless cell refuses, stone keeps item; flipped `the wrench left facing at south, as it should` + `EXIT:1` |
+
+Template main leg + `SELFTEST=1` in the same run also green (batch1
+regression on identical bytes). Hosted ladder: fmt/clippy/test
+`EXIT:0` (170 passed), native-build + package-build `EXIT:0` (released
+launcher 0.2.110 direct). Logs mirrored in
+`ports/_shared/evidence/github-actions-probes/powah/run-49533399958/`
+(helper mirror), canonical copies in `powah-e2e/*-0.2.41.log`. The
+first dispatch attempt hit GitHub secondary API rate-limiting (branch
+verified by `ls-remote`); the push-triggered run was found and watched
+after the core reset — an observation delay, never a run failure.
+
+Package unchanged proof: **832,053 B sha256
+`e454fcfbf454c0d61ab997603fd7a9f3c52bcbe71acd1c639b8301260924a707`** =
+gate baseline (0.2.41 already published #2305; not duplicated).
+Cleanup (idle-checked, no powah process/export in use): GH scratch
+clone `/tmp/opencode/powah-gh` (9.6M) deleted; no local powah export
+existed (hosted-only build).
+
+Skills: superpowers/using-superpowers, writing-plans, systematic-debugging, verification-before-completion; BeautifulRust/none (no Rust change)
+
+## Reverify43 — third pin re-verification batch at 7ec3f5b (evidence-only, package unchanged)
+
+Reverify42's tail `## Next slice` closed: the eight remaining legs
+re-run at `7ec3f5b` on the published 0.2.41 bytes. Gate first
+(`ports/_shared/evidence/powah-reverify43/gate.log`: inventory,
+package sha baseline, sibling mekanism re-gated — released asset
+`mekanism-0.2.41/mekanism.hmod` 406,434 B sha256 `8b8df362...93239e`
+byte-identical to the local delivered package, `c:ingots/uranium`
+member + item decl present in-package; gh-slice forms quoted).
+Hosted via `gh-slice.sh prepare` (@ `8398ae7`) + stated on-branch
+amendment (nine-leg steps replaced by this batch's eight + a two-mod
+bundle step mirroring slice 38's pattern with the template launcher,
+@ `2c3bdca`), dispatch/watch-bg/await/mirror via the helper.
+**No defect found, no bump.** First run `49544831963` concluded
+failure on a workflow bug only (must-fail steps exited `$code` — the
+batch2 lesson, fixed @ `5e71364`; its logs prove main + bindingcarddim
++ two-mod bundle green and are kept). Final run **49553216369
+success** (released launcher 0.2.110 direct):
+
+| Leg | Hosted verdict |
+|---|---|
+| bindingcarddim `SELFTEST=binding-card-dim` | `PASS` + `EXIT:0` — cow converts nothing, enderman becomes dim card binding preserved, endermite unbound dim binds by use, dim transmitter charges across dimensions at 500 FE steps while plain charges nothing; flipped `the dimensional transmitter charged the item by 10500 FE across dimensions, as it should` + `EXIT:1` |
+| boundlook `SELFTEST=bound-look` (hosted pixel-count form: in-script PIL gem counts vs parsed bind; PNGs stay runner-side, **no PNG/read-open claim** — the stated GH-only tradeoff) | `PASS` + `EXIT:0` — unbound dim `red=7765 green=0`, bound dim (Player95587) `red=0 green=4739`, plain `red=8320 -> bound red=0 green=6184`; flipped `the bound dim card drew its bound (green) look, as it should` + `EXIT:1` |
+| nobinding `SELFTEST=no-binding` | `PASS` + `EXIT:0` — self-bound PASS no line component unchanged; other-player card kept exact component through FAIL use, actionbar `This Card is already bound to NoBindingOther!` verbatim; flipped + `EXIT:1` |
+| chargedsnowball `SELFTEST=charged-snowball` | `PASS` + `EXIT:0` — snowball energizes at exactly 500,000 FE, stacks 16, thrown bolt series on blaze/wither/wall, vanilla differential sane; flipped `the nitro rod fell by exactly the recipe's 500,000 FE, as it should` + `EXIT:1` |
+| lensofender `SELFTEST=lens-of-ender` | `PASS` + `EXIT:0` — pane on cow keeps all; on enderman spends one pane gives one lens enderman gone; endermite second lens; flipped `the pane on the enderman gave 1 lens(es), as it should` + `EXIT:1` |
+| panelens `SELFTEST=pane-lens` | `PASS` + `EXIT:0` — roofed panel held 5000 FE, unroofed rose 20 FE/t, fitted lens generates 20 FE/t under roof (one of two spent, second free), break drops panel+lens; flipped `the lensed roofed panel generated 120 FE over 6 ticks, as it should` + `EXIT:1` |
+| uraninite `SELFTEST=uraninite` | `PASS` + `EXIT:0` — fresh-seed natural generation per grade vs placed-feature band, unmodded none, `/place feature` host forms, loot/smelting/blasting, orb energizes one ore block into 5 at exactly 50,000 FE, 9-craft block round-trip + tags + mine x1; flipped `natural generation wrote 243 regular uraninite ore into the scan volume, as it should` + `EXIT:1` |
+| uranium co-install main `SELFTEST=uranium-energizing` (two-mod game: powah built in-workflow + released mekanism asset sha-verified `8b8df362...`, `Checking 2 mods`, `left_out` empty) | `PASS` + `EXIT:0` — iron no-recipe kept, one `mekanism:ingot_uranium` -> exactly 1 `powah:uraninite` at exactly 30000 FE (parsed `0/30000 FE (recipe powah:uraninite x1...)`, rod 200000 -> 170000); flipped `one mekanism:ingot_uranium energized into exactly 1 powah:uraninite at exactly 30000 FE, as it should` + `EXIT:1` |
+
+Template main + `SELFTEST=1` green same run (batch1/2 regression on
+identical bytes). Hosted ladder fmt/clippy/test `EXIT:0` (170 passed),
+native-build + package-build + two-mod native-build `EXIT:0`. Logs in
+`ports/_shared/evidence/github-actions-probes/powah/run-49553216369/`
++ canonical `powah-e2e/*-0.2.41.log`. Package unchanged proof:
+**832,053 B sha256 `e454fcfbf454c0d61ab997603fd7a9f3c52bcbe71acd1c639b8301260924a707`**
+= gate baseline. Cleanup (idle-checked): GH scratch clone deleted;
+no local powah export existed (hosted-only).
+
+Skills: superpowers/using-superpowers, writing-plans, systematic-debugging, verification-before-completion; BeautifulRust/none (no Rust change)
+
+## Dryiceaudit — dryiceworldgen re-run + harness pin-constants audit (evidence-only, package unchanged)
+
+Reverify43's tail `## Next slice` closed. Gate first
+(`ports/_shared/evidence/powah-dryiceaudit/gate.log`: dryiceworldgen
+inventory — pure-chunk count band 1..=153, `/place` stone-only, tag
+readbacks — stale-pin greps per file:line, gh-slice route quoted:
+helper at gate has no CircleCI balancing form, route = GitHub Actions;
+`gh-slice.sh prepare`'s SSH clone died twice (deploy key), so the
+manual HTTPS-template fallback from the existing test branch was used,
+stated — prepare-equivalent sync + amendment, helper
+dispatch/watch-bg/await/mirror thereafter).
+
+| File:line | Stale constant | Verdict |
+|---|---|---|
+| `tools/build-two-mod.sh:35` | `PIN=11cd4438...` | **refreshed** -> `7ec3f5b46c...` (+ hosted-primary header note; only caller refs are e2e-uraniumenergizing docs/fail-msg, hosted bundle step is primary) |
+| `tools/build-two-mod.sh:44` | `launcher-0.2.92` | **refreshed** -> `launcher-0.2.110` |
+| `tools/build-two-mod.sh:46` | `nightly-2026-12-06-$PIN8` | **refreshed** -> `nightly-2026-12-13-$PIN8` |
+| `tools/build-two-mod.sh:58` | `sdk/11cd443/channel` | **refreshed** -> `sdk/7ec3f5b/channel` (verified present) |
+| `tools/e2e.sh:256` | `horizon-11cd443/horizon-ctl` default | **refreshed** -> `horizon-7ec3f5b/horizon-ctl` (verified present) |
+| `tools/e2e-chargedsnowball.sh:39`, `tools/e2e-dryice.sh:35` | RES default `nightly-2026-12-06-11cd443` | **refreshed** -> `nightly-2026-12-13-7ec3f5b` |
+| `tools/probe-charged*.sh`, `tools/probe-dryice-biome.sh` | RES default `nightly-2026-12-06-11cd443` | **left** — dead probe scripts, zero live callers (grep-quoted at gate); recorded superseded-probe, no churn |
+| `tools/e2e.sh:21,298` | `0b14f8a` in comments | historical comments, not constants — left |
+
+All touched files `bash -n` clean; post-edit grep: no live stale pins
+remain outside the recorded probe scripts. Package bytes untouched
+(tools/ is not packed): **832,053 B sha256 `e454fcfb...a707`** = gate
+baseline. No defect, no bump.
+
+**In game (hosted run 49562640335, branch @ `0607256`, GitHub backend,
+released launcher 0.2.110 direct, conclusion success):**
+dryiceworldgen **`PASS` + `EXIT:0`** — pure `minecraft:grove` chunk at
+-720,-1616 (all 16 quarts verified), natural count **116** in jar band
+1..=153 (fill readback), `/place feature` stone parsed 43 / air parsed
+0 exact, `#c:ices/dry` + `#minecraft:mineable/pickaxe` `Test passed`
+parsed; `SELFTEST=dry-ice-worldgen` `FAIL: SELFTEST flipped: natural
+generation wrote 116 dry ice into the pure minecraft:grove chunk, as it
+should` + `EXIT:1`. Spot regressions same run (shared harness paths
+touched): battery **PASS + EXIT:0** + flipped `EXIT:1`; uranium
+co-install **PASS + EXIT:0** (mekanism sha `8b8df362...`, rod
+200000 -> 170000) + flipped `EXIT:1`; template main + `SELFTEST=1`
+green. Ladder 170 passed. Logs in
+`github-actions-probes/powah/run-49562640335/` + canonical
+`powah-e2e/*-0.2.41.log`. Cleanup: GH scratch clone deleted (idle-
+checked, no powah process/export; hosted-only).
+
+Skills: superpowers/using-superpowers, writing-plans, systematic-debugging, verification-before-completion; BeautifulRust/none (no Rust change)
+
+## Guiaudit — GUI-surface gate audit (audit close, package unchanged)
+
+Dryiceaudit's tail `## Next slice` closed as a gate audit
+(`ports/_shared/evidence/powah-guiaudit/gate.log`: jar inventory from
+the upstream clone — 11 machine screens `client/screen/container/*`
++ shared `AbstractTileScreen.addRedstoneButton` (:90) +
+`AbstractEnergyScreen.addSideConfigButtons` (:41) + `PowahBookItem`
+GuideMe `openGuide` (:23); pin surfaces at `7ec3f5b` — container menu
+field `item/containers.rs:214`, `MenuPart::menu_screen` + `Screen`
+layout (`client/types.rs:998`), `BlockEntityPart::screen/screen_draw/
+screen_click/menu_button` defaults (generated:10579+), rftoolsstorage
+precedent). One-screen subset was implemented (Energy Cell menu
+declaration + layout + MenuPart, TDD red hosted first: 170 passed /
+1 failed `EXIT:101`, then green compile 171 passed) and **reverted**
+after three hosted attempts proved the block-use opening route does
+not fire at this pin: interact answers `ok:true` with `screen:
+"playing"` unchanged (runs 49575651352, 49597877485, and the
+concurrent fix6 run 49608250573 with a registered menu-type data
+file). Pin archaeology: `mod_menu_at` (shared.rs:3252) resolves a
+declared menu type, `open_mod_menu` only grows slots, and no
+block-use caller opening a mod container menu was found in the pin
+grep (`player_open_mod_menu` is the blockless/item route) — recorded
+as `blocked(block-use menu opening route)` for every machine screen
+below; buttons/guide verdicts unchanged from gate. No code ships:
+tree restored to the published 0.2.41 bytes (menu json + leg script
+removed, manifest back to 0.2.41).
+
+| Screen | Verdict |
+|---|---|
+| Energy Cell / Creative Cell | **blocked(block-use menu opening route)** — declaration/layout/MenuPart proven compile+unit (171 green hosted), opening not fired in 3 hosted attempts; reverted |
+| Furnator, Cable, Discharger, Hopper, Solar, Thermo, Magmator, PlayerTransmitter, EnderCell, Reactor | **blocked(block-use menu opening route)** — same surface, deferred behind the cell's opening proof |
+| Side-config buttons / Redstone button | **blocked(block-use menu opening route)** — click/button surface proven by rftoolsstorage precedent (`screen_click`+`menu_button`), unreachable until a menu opens; state already mutated via `/powah side|redstone` + wrench |
+| Guide book (`powah:book`) | **blocked(no guide-book surface in pin vocab)** — `PowahBookItem` depends on external GuideMe (`guideme.GuidesCommon.openGuide`); no open-guide/text renderer hook found at 7ec3f5b |
+| Energizing Orb / Ender Gate | no such screen classes in the jar — nothing to port |
+
+Package unchanged proof: **832,053 B sha256
+`e454fcfbf454c0d61ab997603fd7a9f3c52bcbe71acd1c639b8301260924a707`**
+(= published baseline; `verify-sdk-package` package-matches-tree).
+Hosted attempts kept in `github-actions-probes/powah/run-49573605360/`
+(red), `run-49588426524/` + `run-49597877485/` (snowball flake +
+cellgui opening failures), `run-49608250573/` (fix6 declaration);
+route quoted per dispatch: `ROUTE_DECISION backend=github kind=full`
+(GH core 88-94%, Circle 29859/30000). Cleanup: GH scratch clones
+deleted; no local powah export existed (hosted-only); no screenshot
+was ever taken (menu never opened), so no PNG hashes exist to record
+or delete.
+
+Skills: superpowers/using-superpowers, writing-plans, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices (subset implemented then reverted on proof failure; no Rust ships)
+
 ## Next slice
 
-**Family:** the pin re-verification batch at `7ec3f5b` — the legs last
-proven at `11cd443` in slice 40's local batch that this slice's recut
-has not yet re-run at the new pin: the main `tools/e2e.sh` scenario
-(furnator fuel/carbon, cable move, cell comparator), `tools/e2e-wrench.sh`
-(face cycle + jar recipe craft with ingredients consumed),
-`tools/e2e-uraniumenergizing.sh` sole form (mekanism ingot refused
-parsed, iron matches no recipe, charged rod fills nothing), and
-`tools/e2e-cardtooltip.sh` (the vision leg: bound/unbound/other card
-owners and the diamond control, read-opened PNGs agreeing with the
-parsed bounds — this leg stays a local leased run because screenshots
-never upload). **Why it fits:** AGENTS.md's re-check rule — a pin delta
-is re-verified before other work at the new pin, and slice 41 already
-re-cut the package to `7ec3f5b`; this is evidence-only re-proof of
-shipped behaviour (no version bump unless a defect is found, in which
-case fix-and-bump per the evidence-only ruling), Tier G for the
-non-vision legs and one local leased leg for the card-tooltip vision
-claim. **In-game assertion:** each leg's own parsed PASS line + `EXIT:0`
-at pin `7ec3f5b` with its `SELFTEST` inversion at `EXIT:1` (main/wrench/
-uranium legs hosted in the same Tier G workflow; card-tooltip frames
-read-opened locally and agreeing with the parsed ownership lines). The
-GUIs and guide book stay outside this order.
+**Family:** re-gate the blocked block-use menu-opening route at the
+next pin move (standing re-check rule: a `blocked(...)` rest is
+re-checked at every new pin before other work). First step is pin
+archaeology only: find the caller that opens a mod container menu on
+block use at the new pin (at `7ec3f5b` the grep found `mod_menu_at`
+resolution and `open_mod_menu` slot-growing but no use-path caller;
+`player_open_mod_menu` is the blockless/item route) — if a caller
+exists, retry the reverted Energy Cell subset (layout + declaration
+already proven to compile and unit-pass) with its `ctl screen` +
+screenshot-export leg; if still absent, record the renewed
+`blocked(block-use menu opening route)` with the new pin's cites and
+close evidence-only. **Why it fits:** the GUI family is the last
+unported family and its blocker is a named missing caller, exactly
+the shape pin deltas resolve; the guide book stays
+`blocked(no guide-book surface)` until a guide hook lands. **In-game
+assertion:** if implemented, open the cell menu via interact on a
+placed cell — parsed `ctl screen` slots/bounds + exported screenshot
+read-opened agreeing (hashes recorded, PNGs deleted) + SELFTEST
+`EXIT:1`; if still blocked, the renewed audit table with package sha
+unchanged is the deliverable. No bump unless a screen lands (verify
+unused first).
+
+## Slice 42 — the Energy Cell screen (0.2.42, pin `7ec3f5b`)
+
+Guiaudit's tail `## Next slice` closed: the `blocked(block-use menu opening route)`
+row re-gated at the same pin (no pin move), and the re-gate found the mod-initiated
+open the audit did not try. Gate first (`ports/_shared/evidence/powah-topup/gate.log`):
+licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` exit 0, dispatchable); registry
+OURS on main (`dispatch-gate.py powah` exit 0, Update route); manifest re-measured
+0.2.41 @ `7ec3f5b` + mixins `e59da90`; delivered `powah.hmod` 832,053 B sha256
+`e454fcfb…a707`; 0.2.41 merged as #2305 with no open powah PR; author repo
+`AdLf0208/powah_rearchitected`.
+
+### The slice, quoted from this port's own gaps
+
+The Guiaudit coverage row (the tail's authority), quoted verbatim:
+
+> | Energy Cell / Creative Cell | **blocked(block-use menu opening route)** — declaration/layout/MenuPart proven compile+unit (171 green hosted), opening not fired in 3 hosted attempts; reverted |
+
+**Re-gate.** The *automatic* block-use route is still absent at this pin:
+`open_block_effect_menu` (`game.rs:4293`) is reached only from
+`PlayerEffect::OpenMenu` (`game.rs:4095`), whose producers are vanilla block
+classes (`horizon-world/src/level/interact.rs:464,490`) and a mod block never is
+one. But the pin also gives the mod itself the open, which the audit did not
+try: `BlockPart::use_without_item` (SDK `mod_api_generated.rs:9860`) hands the
+block's own hook a `&mut dyn ServerHost` (dispatched from
+`game/items/use_hand.rs:225`), and `PlayerRef::open_menu(player, entity)`
+(`host/players.rs:1184`, pin `game/modding/native_block_entity_refs.rs:183`)
+opens the menu a mod container declares (`data/<id>/horizon/menu/`,
+`hooks/notes.rs:1853`: "It opens when the block is used"). Precedent, read-only:
+`rftoolsstorage` opens its storage exactly this way (`src/support.rs:2604`) and
+its e2e reads the opened menu (`ports/_shared/evidence/rftoolsstorage-e2e/e2e-carried.log:20-24`).
+No `blocked(<symbol>)` part remained, so the GUI family's one-screen subset was
+carried: the Energy Cell screen, shared by all seven cell tiers and the
+creative cell.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `data/powah/horizon/menu/energy_cell.json` | new: `{"slots": 2, "data_slots": 0, "results": []}` |
+| `src/powah.rs` | `CELL_MENU`; `cell_container()` declares `menu: Some(CELL_MENU)`; `cell_screen()` (176 x 166, slots `(4,4)`/`(4,29)`, inventory `(8,59)`); `IdlePart::screen` and `CreativeCellPart::screen` answer it for the cell family; `IdlePart::use_without_item` opens the menu |
+| `horizon-mod.toml` | version 0.2.41 -> 0.2.42; description sentence; the not-yet-ported line now names the other GUIs |
+| unit tests | `every_cell_container_is_its_two_item_slots` updated; new `the_cell_screen_is_upstreams_layout`; suite 171 |
+
+`runtime.rs` is unchanged. TDD: the container test was watched RED first against
+`menu: None` (`0 passed; 1 failed; 170 filtered out`), then green; the in-game
+RED is the 0.2.41 package, which opens nothing.
+
+### In game (Tier G hosted)
+
+Run **49820427367** (success; branch `test/github-actions-powah` @ `cfef359`, exact
+slice bytes + the workflow amendment that runs the new leg and its inverted
+SELFTEST; released launcher 0.2.110 native-build direct, `native-7ec3f5b-…`).
+ROUTE_DECISION: `backend=github kind=full override=--backend (route said circle)`
+on the first dispatches and `(route said github)` on this one; the Circle token
+probe is HTTP 401 (`Invalid token provided.`), so the GH backend is what runs.
+
+- ladder: fmt `EXIT:0`, clippy `EXIT:0`, unit `171 passed, 0 failed` `EXIT:0`;
+  package build `EXIT:0`;
+- main `tools/e2e.sh`: `PASS` + `EXIT:0` (every slice 1-41 phase;
+  `powah-e2e/e2e-main-0.2.42.log`); the `SELFTEST=1` leg failed as required,
+  `EXIT:1`;
+- new leg `tools/e2e-cellgui.sh`: **`PASS` + `EXIT:0`**
+  (`powah-e2e/e2e-cellgui-0.2.42.log`), quoted:
+
+  ```text
+    interact: {..."ok":true,"screen":"container"}
+    screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Energy Cell (Starter)"}],"slots":38,"container":[300,301]}
+    ui: gui 427x240, panel origin 125,37; slot widgets: slot-0,slot-1, ..., slot-35,slot-300,slot-301
+    slot-300 at 129.0,41.0,16.0,16.0
+    slot-301 at 129.0,66.0,16.0,16.0
+    slot-9 at 133.0,96.0,16.0,16.0
+    info: Energy Cell at 6,100,60: 0/1000000 FE (comparator 0, charge minecraft:stone 0/0, minecraft:stone 0/0, 1000 FE/t a side, t=...)
+    screen container slots: 300=minecraft:stone, 301=minecraft:stone
+    PASS: an empty-handed use of a placed cell opened its container screen, titled 'Energy Cell',
+    with its 2 container slots and the player's 36, the mod's Screen placing slots 300/301 at the
+    jar's (4,4)/(4,29) and the inventory row at (8,59), menu slots 0 and 1 wrote the stones into
+    the cell's two charge slots (parsed /powah info), closing returned to the game, and a plain
+    stone opened nothing
+    EXIT:0
+  ```
+
+- inverted `SELFTEST=cellgui`: `FAIL: SELFTEST flipped: the cell opened a container
+  screen titled 'Energy Cell (Starter)', as it should` + `EXIT:1`
+  (`powah-e2e/e2e-cellgui-selftest-0.2.42.log`);
+- screenshot `powah-cellgui.png` 121,617 B sha256
+  `55a0b561d350ed66708f59a5c5ebf34ad7f9dc507f4c33d2e7671380d1c1f16d`, read-opened:
+  the centred Energy Cell panel with the two charge slots stacked at its
+  upper-left and the player inventory rows below, agreeing with the parsed
+  bounds (panel origin 125,37; `+4,+4` / `+4,+29` / `+8,+59`). PNG deleted
+  locally after the read (`powah/shots-49820427367/read-verdict.txt`).
+
+**Attempts** (each fixed from its own log; the final run is the verdict): run
+49790602046 asserted `ctl screen` fields that container menus do not expose
+(`menu`/`rect` are title-screen fields); 49798382881 read the ui widget key as
+`rect` instead of `bounds`; 49813374711 clicked the hotbar slots 0/1 rather than
+the container's 300/301 and read the client's slot copy before its re-sync;
+49820427367 green. The self-opening was the only missing link: the guiaudit's
+declaration/layout/MenuPart work was already proven compile+unit, and its three
+failed attempts all relied on the vanilla route.
+
+### Coverage rows updated by this slice
+
+| family | verdict |
+|---|---|
+| Energy Cell screen (seven tiers) | **tested** — opened by the cell's own use; parsed title/slots/ui bounds; both container slots wired to the cell's saved charge slots; screenshot read; `SELFTEST=cellgui` `EXIT:1` |
+| Creative Energy Cell screen | **shared declaration, unit-tested** (`cell_family_screen(CREATIVE_CELL)`); not separately played |
+| Furnator, Cable, Discharger, Hopper, Solar, Thermo, Magmator, Player Transmitter, Ender Cell, Reactor screens | **not ported yet** — the opening route now works; deferred one screen at a time (the audit's own rule) |
+| Side-config buttons / redstone button | **not ported yet** — the screen route exists; the click/button surface (rftoolsstorage precedent) is the next slice |
+| Guide book (`powah:book`) | **blocked(no guide-book surface in pin vocab)** — unchanged (external GuideMe) |
+| Energizing Orb / Ender Gate screens | no such screen classes in the jar — nothing to port |
+
+### Deviations slice 42 adds
+
+1. The screen places the slots only: upstream's FE gauge and its two text lines are
+   `screen_draw` work not carried.
+2. No buttons: the side-config and redstone buttons the jar's `AbstractEnergyScreen` /
+   `AbstractTileScreen` add are the next slice; their state is already written by
+   `/powah side|redstone` and the wrench.
+3. One menu type for every cell tier and the creative cell (upstream shares one
+   `EnergyCellScreen`; the container is the same function).
+
+### Changelog 0.2.42 (for the publish record)
+
+Version 0.2.42 carries, on top of 0.2.41: the Energy Cell screen. A cell's
+use now opens its own menu (176x166, the jar's two charge slots and
+inventory positions), laid out by the mod's own Screen hook, and the
+menu's slots are the block's own charge slots (proven by clicking stones
+through them and reading them back from /powah info). Proven in game
+hosted (run 49820427367): the parsed ctl screen titles the menu Energy
+Cell and lists the cell's 2 container slots plus the player's 36, the
+parsed ctl ui places slots 300/301 at the jar's (4,4)/(4,29) and the
+inventory row at (8,59), and the read-opened frame agrees;
+SELFTEST=cellgui inverts to EXIT:1. Recut at pin
+7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+Version: **0.2.42** (this slice's behaviour change). Not published by this slice
+(the orchestrator appends it to the retained PR).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the other machine screens, one per slice, the furnator first (the next
+simplest after the cell): its container becomes a menu with a `screen()` layout
+(176 x 166, the jar's two slots + inventory positions) and the same
+`use_without_item` open. **Why it fits:** the opening route is proven in game by
+the cell; each machine needs only its own menu file, Screen layout and the open
+call. **In-game assertion:** interact a placed furnator, parsed `ctl screen`
+shows its title and its container slots, parsed `ctl ui` places them at the
+jar's coordinates, a read-opened frame agrees, and `SELFTEST=furnator-gui`
+inverts to `EXIT:1`. After that, the side-config/redstone buttons on the cell
+screen (the `screen_click` + `menu_button` surface the audit already proved). No
+bump unless a screen lands (verify unused first).
+
+## Slice 43 — the Furnator screen (0.2.43, pin `7ec3f5b`)
+
+Slice 42's tail `## Next slice` named it (quoted verbatim at gate, `gate-furnatorgui.log`):
+
+> **Family:** the other machine screens, one per slice, the furnator first (the next
+> simplest after the cell): its container becomes a menu with a `screen()` layout
+> (176 x 166, the jar's two slots + inventory positions) and the same
+> `use_without_item` open.
+
+Gate (`ports/_shared/evidence/powah-topup/gate-furnatorgui.log`): licence `LGPL-3.0-only`
+rank 1 (`licence-gate.py powah` exit 0, dispatchable); registry OURS on main
+(`dispatch-gate.py powah` exit 0, Update route); main entry head 0.2.41 with the open PR
+#2609 (`submit/powah-0.2.42`, state OPEN, not merged) carrying 0.2.42 -> next patch
+**0.2.43 unused**; delivered `powah.hmod` at gate 834,191 B sha256 `dd1be3fe…` (0.2.42);
+author repo `AdLf0208/powah_rearchitected`.
+
+### The slice, quoted from this port's own gaps
+
+The GUI family's one-screen subset was opened for the Energy Cell in slice 42; the furnator
+is the next machine the same tail names, and the opening route it proved
+(`BlockPart::use_without_item` -> `PlayerRef::open_menu`) is the one this slice reuses.
+
+**Why it fits `machines`:** no new content family, no new hook: the furnator's Part already
+ticks and already owns its container; this slice gives that container its menu, the Part its
+`screen()` layout and its `use_without_item` open.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `FurnatorContainer.init`: charge slot 0 at **(4, 54)**, fuel slot 1 at **(87, 18)**, the player inventory at **(8, 84)** | `inventory/FurnatorContainer.java` |
+| `Textures.FURNATOR` is the container texture at **176 x 166** | `client/screen/Textures.java` |
+| `FurnatorScreen extends AbstractEnergyScreen`: the FE gauge at (5,5), the carbon gauge at (110,18), the burning buffer at (94,43), tooltips; the side-config/redstone buttons come from `AbstractEnergyScreen.init` | `client/screen/container/FurnatorScreen.java`, `lib/client/screen/container/AbstractEnergyScreen.java` |
+| `FurnatorTile.useWithoutItem` -> `ServerPlayer.openMenu` (the `MenuProvider`), as the cell's | `block/furnator/FurnatorTile.java` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `data/powah/horizon/menu/furnator.json` | new: `{"slots": 2, "data_slots": 0, "results": []}` |
+| `src/powah.rs` | `FURNATOR_MENU`; `container()` declares `menu: Some(FURNATOR_MENU)`; `furnator_screen()` (176 x 166, slots `(4,54)`/`(87,18)`, inventory `(8,84)`); `furnator_family_screen`; `FurnatorPart`'s `screen()` and `use_without_item` (the wrench kept out, as the cell's); the container test's menu assertion; new `the_furnator_screen_is_upstreams_layout` |
+| `tools/e2e.sh` | the slice-43 phase right after the arena (so its `SELFTEST=furnator-gui` inversion fails within minutes), its stone differential, the screenshot block and `SELFTEST=furnator-gui`; the final PASS line extended |
+| `horizon-mod.toml` | version 0.2.42 -> 0.2.43; description sentence; the not-yet-ported line |
+| unit tests | suite 172 (171 + the new screen test; the container test extended) |
+
+`runtime.rs` is unchanged. The phase runs early on purpose: nothing below reads the
+rig's blocks (22,100,60 on a platform at z 56..64) and every phase sets the player
+position it needs, so the inverted leg stops after a few minutes instead of replaying the
+whole scenario.
+
+### TDD: the red proof, hosted
+
+The two tests were written against `furnator_screen()` = `todo!()` and `container().menu`
+= `None`, prepared and dispatched ladder-only on CircleCI
+(`ROUTE_DECISION backend=circle kind=ladder`, run `8203c3da-5cb2-4cca-bd98-a528b04d9d21`,
+`ports/_shared/evidence/powah-topup/red-ladder-circle.log`):
+
+```text
+---- powah::tests::every_furnator_container_is_the_charge_slot_then_the_fuel_slot stdout ----
+assertion `left == right` failed: the furnator's use opens its own screen (`FurnatorContainer`)
+  left: None
+ right: Some("powah:furnator")
+
+---- powah::tests::the_furnator_screen_is_upstreams_layout stdout ----
+thread 'powah::tests::the_furnator_screen_is_upstreams_layout' (1172) panicked at src/powah.rs:553:5:
+not yet implemented
+
+test result: FAILED. 170 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+EXIT:101
+```
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said circle)` on run
+**49844561758** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at
+`19e23c12cab241c454b668953d44d2a9883f7473`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-49844561758/`, canonical copies
+`powah-e2e/e2e-main-0.2.43.log` and `powah-e2e/e2e-main-selftest-0.2.43.log`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **172 passed, 0 failed** (`test result: ok. 172 passed`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow) | `EXIT:0` (`Built ./target/horizon-mod/powah.hmod`) |
+| native-build | `native-7ec3f5b-fd5b9c29bec0 built and selected for its instance.` `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=furnator-gui` | **`EXIT:1`** — `FAIL: SELFTEST flipped: the furnator opened a container screen titled 'Furnator (Starter)', as it should` |
+
+A first full run on CircleCI (pipeline 14) was killed by the platform, not by the code:
+`Too long with no output (exceeded 10m0s): context deadline exceeded` on the e2e step
+(the harness writes its output to a log file, so Circle's default `no_output_timeout`
+of ten minutes expired). Recorded, and the same branch was re-dispatched on the GitHub
+backend, as the campaign rule says to do on an exact Circle failure.
+
+Quoted from `e2e-main-0.2.43.log` (the phase's own assertions):
+
+```text
+== slice 43: a furnator's use opens its own screen ==
+  block(22,100,60) = powah:furnator_starter
+  interact: {"block":{"block":"powah:furnator_starter","loaded":true,"pos":[22,100,60],"state":"powah:furnator_starter[facing=north,lit=false]"},"block_before":"powah:furnator_starter[facing=north,lit=false]","changed":false,"inventory_change":{},"ok":true,"screen":"container"}
+  screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Furnator (Starter)"}],"slots":38,"container":[300,301]}
+  ui: gui 427x240, panel origin 125,37; slot widgets: slot-0,…,slot-35,slot-300,slot-301
+  slot-300 at 129.0,91.0,16.0,16.0
+  slot-301 at 212.0,55.0,16.0,16.0
+  slot-9 at 133.0,121.0,16.0,16.0
+== slice 43: the menu slots are the furnator's charge and fuel slots ==
+  stone in hotbar slot 0 -> container slot 300
+  stone in hotbar slot 0 -> container slot 301
+  info: Furnator at 22,100,60: 0/20000 FE (comparator 0, carbon 0, burning false, fuel minecraft:stone x1, charge minecraft:stone 0/0, 80 FE/t a side, t=375)
+  screen container slots before re-sync: 300=empty, 301=empty
+  screen container slots: 300=minecraft:stone, 301=minecraft:stone
+  screenshot: powah-furnatorgui.png 157031 B sha256 72068a4e516d85f5290409a6c3b155b17629d1751519f15026d412e3a4217336
+== slice 43: closing the menu returns to the game ==
+  after close: screen 'playing'
+== slice 43: a plain stone opens nothing (the differential) ==
+  stone interact: {…"screen":"playing"}
+  stone screen: playing
+```
+
+The screenshot was read-opened against the parsed bounds and the verdict recorded
+(`ports/_shared/evidence/powah/shots-49844561758/read-verdict.txt`): the frame shows the
+176x166 panel with a stone in each container slot at the parsed positions
+(`125+4,37+54` / `125+87,37+18`) and the inventory rows at `125+8,37+84`; no disagreement.
+The PNG was deleted locally afterwards (never committed).
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| `furnator_*` screen (`FurnatorScreen` over `FurnatorContainer`) | **tested** — the use opens the menu titled 'Furnator (Starter)' with 2 container slots + the player's 36; slot bounds `(4,54)`/`(87,18)`/inventory `(8,84)` parsed and read-opened; unit test pins the layout and that a cell or a cable gets none |
+| the menu's slots are the block's own | **tested** — a stone clicked into menu slot 300 reads back as the charge slot and one into 301 as the fuel slot (`charge minecraft:stone 0/0`, `fuel minecraft:stone x1`) |
+| the differential | **tested** — a plain stone opens nothing (`stone screen: playing`) |
+| the inverted leg | **tested** — `SELFTEST=furnator-gui` demands the screen stayed closed and fails `EXIT:1` |
+| FE/carbon gauges, burning buffer, tooltips | `not ported` — `screen_draw` work, like the cell's gauge (slice 42 deviation 1) |
+| side-config/redstone buttons | `not ported` — the next slice (`screen_click` + `menu_button`) |
+| the other machine screens | `not ported` — one per slice (discharger, hopper, solar, thermo, magmator, transmitter, ender cell, reactor) |
+
+### Deviations slice 43 adds
+
+1. The screen places the slots only: the jar's FE and carbon gauges, the burning buffer and
+   the tooltip lines are `screen_draw` work not carried (the cell's slice 42 deviation 1).
+2. No buttons: the side-config and redstone buttons `AbstractEnergyScreen.init` adds are the
+   next slice; their state is already written by `/powah side|redstone` and the wrench.
+3. One menu type for every furnator tier (upstream shares one `FurnatorScreen`; the
+   container is the same function for all seven).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured (for the next screen port)
+
+1. The mod-screen widget ids are `slot-<n>` for the player's 36 and `slot-300+` for the
+   container's slots (the same offset the cell's run showed), and `ctl ui`'s `.bounds` is
+   `[x, y, w, h]` relative to the gui, so a slot assertion is `origin + the jar's offset`.
+2. A menu needs `--offscreen`; the port's e2e already launches that way.
+3. The client's slot copy can lag a click until the menu is re-opened (slice 42's finding,
+   hit again here: `300=empty, 301=empty` right after the clicks, correct after re-open).
+4. CircleCI's default `no_output_timeout` (10 min) kills a step that logs to a file;
+   GitHub Actions has no such limit, which is why this slice's full leg ran there.
+
+Version: **0.2.42 → 0.2.43** (one patch). The open PR #2609 carries 0.2.42; the orchestrator appends 0.2.43 to it.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+## Next slice
+
+**Family:** the side-config and redstone buttons on the opened machine screens (the cell's
+first, the `screen_click` + `menu_button` surface the GUI audit already proved), then the next
+machine screen (the discharger). **Why it fits:** the screen route is proven in game for the
+cell and the furnator; the buttons are the jar's `AbstractEnergyScreen` widgets whose state
+`/powah side|redstone` already writes. **In-game assertion:** on the opened cell screen,
+clicking the redstone button cycles the saved mode and `/powah info` reads it back, the six
+side-config buttons each set a face, and `SELFTEST` inverts the cycle to `EXIT:1`. No bump
+unless a button lands (verify unused first).
+
+## Slice 44 — the cell screen's buttons (0.2.44, pin `7ec3f5b`)
+
+Slice 43's tail `## Next slice` named it (quoted verbatim at the gate,
+`gate-buttons.log`):
+
+> **Family:** the side-config and redstone buttons on the opened machine screens (the cell's
+> first, the `screen_click` + `menu_button` surface the GUI audit already proved), then the next
+> machine screen (the discharger).
+
+Gate (`ports/_shared/evidence/powah-topup/gate-buttons.log`): licence `LGPL-3.0-only` rank 1
+(`licence-gate.py powah` exit 0, dispatchable); registry OURS on main (`dispatch-gate.py powah`
+exit 0, Update route); manifest 0.2.44 @ `7ec3f5b` + mixins `e59da90`. Registry state read
+2026-12-16: `main` entry head **0.2.42** (sha `dd1be3fe…`) although PR #2609 ("Update powah
+0.2.43") is **MERGED** (2026-12-16T16:31:54Z) and release `powah-0.2.43` exists — the
+merged-at-an-earlier-head lost-record case; restoring 0.2.43 on the next PR branch is the
+orchestrator's, not this slice's. **0.2.44** is unused on `main`, in open PRs and in releases.
+Author repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Coverage row of slice 43 (the tail's authority):
+
+> | side-config/redstone buttons | **not ported** — the next slice (`screen_click` + `menu_button`) |
+
+**Why it fits `machines`:** no new content family and no new hook family: the cell's Part
+already owns its container, its menu and its screen; this slice gives the screen its click
+surface and the server its effect, the two stamped hooks the pin already has.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| Six side buttons 5x5 at `(176 + xOffset + 8, 4 + yOffset + 10)` over the offsets `[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]` for `Direction.from3DDataValue` DOWN..EAST; the all button 5x5 at `(190, 8)`; the CONFIG texture is 5x5 | `lib/client/screen/container/AbstractEnergyScreen.java:48-60`, `lib/client/screen/Texture.java:21-25` |
+| Redstone button 9x8 at `(178, 34)` (`addRedstoneButton(0, 31)`), shown when the tile answers `hasRedstone()` | `lib/client/screen/container/AbstractTileScreen.java:90-100`, `AbstractEnergyScreen.java:36-38` |
+| Side press: `Network.toServer(new NextEnergyConfigPacket(id, pos)); sideConfig.nextType(side)`; all press: `…nextTypeAll()`; redstone press: `NextRedstoneModePacket(pos); setRedstoneMode(mode.next())` | `AbstractEnergyScreen.java:48-66`, `AbstractTileScreen.java:90-100` |
+| `nextType` = `getType(side).next(storage.getTransferType())`; `nextTypeAll`: all equal → each next, else every face `ALL`; `setType` refuses a face with no energy side | `lib/logistics/energy/SideConfig.java:88-140`, `lib/logistics/Transfer.java:24-38` |
+| `Redstone.next()`: IGNORE → ON → OFF → IGNORE | `lib/logistics/Redstone.java` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `BUTTON_ALL_SIDES` (6), `BUTTON_REDSTONE` (7), `ButtonPress { Redstone, Sides }`, `screen_button(at)` (the jar's eight rectangles), `next_all_sides(sides, default)`, `button_press(id, mode, sides, default)`; 3 new tests |
+| `src/powah.rs` | `cell_click` (a left press on a cell-family screen), `cell_button` (the patch into the saved compound, guarded by the screen, the redstone mode and the side config); `IdlePart::screen_click` and `IdlePart::menu_button`; 2 new tests |
+| `tools/e2e.sh` | the slice-44 phase after slice 43's differential (the rig on slice 43's platform at 24,100,60), its `SELFTEST=buttons` inversion, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.43 -> 0.2.44; the description's slice sentence and its not-yet-ported line |
+
+No content file changed. `runtime.rs`'s existing rules are untouched.
+
+The press reaches the server through the pin's pair, not through a custom packet:
+`BlockEntityPart::screen_click` (client, `at` in GUI pixels from the panel's top left,
+returns the button id) then `BlockEntityPart::menu_button` (`MenuButtonContext { player,
+pos, id }`, the block entity out of the world). `cell_button` writes `event.entity.nbt`
+directly, the same field a tick writes.
+
+### TDD: the red proof, hosted
+
+The button table, the all-sides rule, the press rule and the patch were written as
+`todo!()` against the tests, prepared and dispatched ladder-only on CircleCI
+(`ROUTE_DECISION backend=circle kind=ladder`, pipeline 19, workflow
+`6f1c04a7-236d-443f-9b25-793ae6c34d7e`,
+`ports/_shared/evidence/github-actions-probes/powah/run-6f1c04a7-236d-443f-9b25-793ae6c34d7e/`):
+
+```text
+running 177 tests
+...
+test result: FAILED. 172 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out
+EXIT:101
+
+---- powah::tests::a_menu_button_patches_the_cells_saved_state stdout ----
+not yet implemented: the menu button patch
+---- powah::tests::the_cell_screen_answers_the_jars_button_rectangles stdout ----
+not yet implemented: the screen's button rectangles
+---- runtime::tests::a_button_press_names_what_it_changes stdout ----
+not yet implemented: the button press rule
+---- runtime::tests::the_all_button_cycles_every_face_only_when_they_agree stdout ----
+not yet implemented: the all-sides button
+---- runtime::tests::the_button_rectangles_are_the_jars_widgets stdout ----
+not yet implemented: the screen's button rectangles
+```
+
+An earlier red attempt (pipeline 17) did not reach the tests: `E0407 method screen_click is
+not a member of trait BlockPart` — the hook is `BlockEntityPart`'s. Moved and re-run; the log
+above is the proper red (tests fail, not a compile error).
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said github)` on run
+**49875476964** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at
+`0ebfeee2b8bac7b7c53f656b03da92e4cce5201d`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-49875476964/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **177 passed, 0 failed** |
+| clippy | `EXIT:0` |
+| package build (in-workflow) | `EXIT:0` (`Built ./target/horizon-mod/powah.hmod`) |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=buttons` | **`EXIT:1`** — `FAIL: SELFTEST flipped: the redstone button set the mode to on, as it should` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` lines are the `ctl`
+acknowledgements, dropped):
+
+```text
+== slice 44: the energy cell screen's buttons ==
+  block(24,100,60) = powah:energy_cell_starter
+  ui: gui 427x240, panel origin 125,37
+  click redstone at 307,75
+  redstone after one click: on (Energy Cell at 24,100,60: 0/1000000 FE (comparator 0, charge empty, empty, 1000 FE/t a side, redstone on, t=542))
+  redstone after two clicks: off
+  redstone after three clicks: ignore
+  click no-button at 125,37
+  click down at 311,59
+  side down: extract (Machine at 24,100,60 (side down=extract,up=all,north=all,south=all,west=all,east=all, t=625))
+  click up at 311,47
+  side up: extract (… down=extract,up=extract …)
+  click north at 311,53
+  side north: extract (… up=extract,north=extract …)
+  click south at 317,59
+  side south: extract (… north=extract,south=extract …)
+  click west at 305,53
+  side west: extract (… south=extract,west=extract …)
+  click east at 317,53
+  side east: extract (… west=extract,east=extract …)
+  side down: extract (… all six extract …)
+  click all at 317,47
+  side down: receive (… all six receive …)
+  side east: receive (… all six receive …)
+  screenshot: powah-buttons.png 176453 B sha256 8b97d96d4ca93c923a325063b38d8b7b787b6a0e3e9004d549a4e46d08e0218c
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,37):
+redstone `(178+4, 34+4)`, down `(184+2, 20+2)`, up `(184+2, 8+2)`, north `(184+2, 14+2)`,
+south `(190+2, 20+2)`, west `(178+2, 14+2)`, east `(190+2, 14+2)`, all `(190+2, 8+2)`.
+
+**Attempts** (each fixed from its own log; the last run is the verdict): Circle full pipeline
+24 ran the ladder green (177 passed) and its e2e job died in 66 s at the Pin-facts step with
+`/bin/bash: line 20: E2E_HOME: unbound variable` — a Circle-config bug, not the port's (recorded,
+GH override below). GH run 49864979327 then failed in the new phase on a platform fill at
+`33,99,60`; 49867489464 repeated it after a tp-first reorder (the fill landed in an unloaded
+chunk and silently left air), so the rig moved onto slice 43's already-loaded, proved platform
+at x=24. 49875476964 is green.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the redstone button on the cell screen | **tested** — three presses read `on`, `off`, `ignore` back from `/powah info`; the mode persists in `redstone_mode` and the machine's gate reads it (slice 13's phase still passes in the same run) |
+| the six side-config buttons | **tested** — each press sets its own face to `extract`, read from `/powah side`; the last read shows all six |
+| the all-sides button | **tested** — with all six equal it advances every face (`extract` -> `receive`); the mixed-set branch is the unit test |
+| the hit test | **tested** — a press over no button leaves the mode alone; the unit test pins each rectangle's centre and its exclusive far edge |
+| the inverted leg | **tested** — `SELFTEST=buttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the drawn button icons (CONFIG/REDSTONE textures) | `not ported` — `screen_draw` work; the widgets are hit regions only |
+| the button textures' hover/tooltips | `not ported` — same `screen_draw`/`screen_tooltip` subset |
+| the furnator's buttons | `not ported` — its screen shipped in 0.2.43; one screen at a time |
+| the creative cell's buttons | `not ported` — its screen has no in-game open route yet (slice 42's record) |
+| the other machine screens | `not ported` — one per slice (discharger next) |
+
+### Deviations slice 44 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (the cell's slice
+   42 deviation 1). The frame read at the e2e shows the panel and slots only.
+2. The redstone button shares the side buttons' `menu_button` id space (id 7) because the pin
+   gives one int; upstream sends it as its own packet.
+3. `SideConfig.setType`'s `isEnergyPresent` filter is not modelled on the press: every face of
+   a cell is an energy side, and the other machines' screens are not ported. The saved array is
+   the same one `/powah side` and the wrench write.
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured (for the next screen port)
+
+1. `screen_click`'s `at` is relative to the menu panel's top left (`native_screen_at`:
+   cursor minus `inventory_origin`), while `ctl click-at` takes window GUI pixels: click at
+   `panel origin + the jar's offset` and assert with the parsed origin.
+2. The widget hit box is the texture's size, not a padded widget: a side button is 5x5 and the
+   redstone button 9x8, so the click must be exact (the centres above).
+3. `screen_click` is a `BlockEntityPart` method, not a `BlockPart` one (the E0407 above).
+4. A `fill` into a chunk the player has not loaded silently leaves air, even after a tp to the
+   spot in the same phase: build the rig where the platform already exists (slice 43's).
+
+### Package
+
+Two local `cargo horizon-mod build` runs (bare tool via PATH, `CARGO_INCREMENTAL=0`,
+`Cargo.lock` removed before each): `BUILD_EXIT:0` both, `cmp` **identical** - **839,249 B**,
+sha256 **`c7564f072afd0f8adb5e4e4c23dacf4f79b335b0d43b4544d7e3eefa0c7e442a`**, 1,315 entries,
+packed `horizon-mod.toml` reads `id = "powah"`, `version = "0.2.44"`, no packed `Cargo.lock`.
+Deployed to the port root: `ports/powah/powah.hmod` (same sha/size). The hosted run built the
+same bytes (`delivered package built in-workflow: powah.hmod (839249 bytes, sha256 c7564f07…442a)`).
+
+Visual: screenshots read-open 2 frame(s), sha256 8b97d96d4ca93c92, aee4172e18f3bf16, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); first tried circle -> failed: E2E_HOME: unbound variable (pipeline 24); fallback github
+
+Version: **0.2.43 -> 0.2.44** (one patch). The 0.2.43 record never reached `main` (see the
+gate); the orchestrator restores it on the next PR branch and appends 0.2.44 to it.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.44 (for the publish record)
+
+Version 0.2.44 carries, on top of 0.2.43: the buttons on the Energy Cell screen. A press on
+the jar's redstone widget cycles the saved mode and a press on each of the six side widgets
+sets that face's transfer type, with an all-sides widget that advances every face once they
+agree - through the pin's screen-click -> menu-button pair, read back from /powah info and
+/powah side. Proven in game hosted (run 49875476964): ignore -> on -> off -> ignore, six faces
+to extract, all to receive, a press over no button changes nothing, and SELFTEST=buttons
+inverts to EXIT:1. Recut at pin 7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the discharger screen (the next machine the slice-43 tail names), then its buttons:
+its container becomes a menu with a `screen()` layout (176 x 166, the jar's seven slots and the
+inventory positions) and the same `use_without_item` open. **Why it fits:** the open route and
+the button route are both proven in game now; the discharger needs only its menu file, Screen
+layout, the open call and the same `cell_button`-shaped patch on its own Part. **In-game
+assertion:** interact a placed discharger, parsed `ctl screen` shows its title and its seven
+container slots, parsed `ctl ui` places them at the jar's coordinates, a read-opened frame
+agrees, and `SELFTEST=dischargergui` inverts to `EXIT:1`. Also still open: the furnator's
+buttons (its screen exists) and the creative cell's open route. No bump unless a screen lands
+(verify unused first).
+
+## Slice 45 — the Energy Discharger screen (0.2.45, pin `7ec3f5b`)
+
+Slice 44's tail `## Next slice` named it (quoted verbatim at the gate, `gate-slice45.log`):
+
+> **Family:** the discharger screen (the next machine the slice-43 tail names), then its buttons:
+> its container becomes a menu with a `screen()` layout (176 x 166, the jar's seven slots and the
+> inventory positions) and the same `use_without_item` open. **Why it fits:** the open route and
+> the button route are both proven in game now; the discharger needs only its menu file, Screen
+> layout, the open call and the same `cell_button`-shaped patch on its own Part. **In-game
+> assertion:** interact a placed discharger, parsed `ctl screen` shows its title and its seven
+> container slots, parsed `ctl ui` places them at the jar's coordinates, a read-opened frame
+> agrees, and `SELFTEST=dischargergui` inverts to `EXIT:1`. ...
+
+Gate (`ports/_shared/evidence/powah-topup/gate-slice45.log`): licence `LGPL-3.0-only` rank 1
+(`licence-gate.py powah` exit 0, dispatchable); registry OURS on main (`dispatch-gate.py powah`
+exit 0, Update route); `precheck-mod.py powah` exit 3 is its "already ported, continue it" verdict;
+manifest 0.2.44 @ `7ec3f5b` + mixins `e59da90` before the bump. Registry state read 2026-12-17:
+`main` entry head **0.2.42** (sha `dd1be3fe…`), PR **#2666** (`submit/powah-0.2.44`) **OPEN, not
+merged** (it carries the restored 0.2.43 and 0.2.44); the author repo's releases stop at
+`powah-0.2.44`, so **0.2.45 is unused**. Author repo `AdLf0208/powah_rearchitected`, branch
+`test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Coverage row of slice 44 (the tail's authority):
+
+> | the other machine screens | `not ported` — one per slice (discharger next) |
+
+**Why it fits `machines`:** no new content family and no new hook family: the discharger's Part
+already owns its container, its buffer and its tick; this slice gives it a menu, a Screen layout
+and the same open call the cell and the furnator use.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `DischargerContainer.init`: seven `SlotBase` at `(5 + i*25, 54)`, player inventory `(8, 84, 4)` | `inventory/DischargerContainer.java` |
+| `Textures.DISCHARGER` is **176 x 166** | `client/screen/Textures.java` |
+| `DischargerScreen` over `EnergyDischargerTile`, opened by the tile's `useWithoutItem` | `client/screen/DischargerScreen.java`, `EnergyDischargerTile` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `data/powah/horizon/menu/discharger.json` | new: `{"slots": 7, "data_slots": 0, "results": []}` |
+| `src/powah.rs` | `DISCHARGER_MENU`; `discharger_container()` declares `menu: Some(DISCHARGER_MENU)`; `discharger_screen()` (176 x 166, seven slots at `(5 + 25*i, 54)`, inventory `(8, 84)`); `discharger_family_screen`; `idle_screen` (cell + discharger) in `IdlePart::use_without_item` and `IdlePart::screen`; 2 tests |
+| `horizon-mod.toml` | version 0.2.44 -> 0.2.45; the description's slice sentence |
+| `tools/e2e.sh` | the slice-45 phase before the buttons phase, its `SELFTEST=dischargergui` inversion, the screenshot block and the header note |
+
+`runtime.rs` is unchanged. No content file changed besides the menu declaration.
+
+### TDD: the red proof, hosted
+
+Run **49900013673** on the stub head `74d75af` (`test/github-actions-powah`, the e2e job off
+for the red dispatch; `ports/_shared/evidence/github-actions-probes/powah/run-49900013673/`):
+
+```text
+test result: FAILED. 176 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out
+failures:
+    powah::tests::the_discharger_container_is_its_seven_discharge_slots
+    powah::tests::the_discharger_screen_is_upstreams_layout
+---- powah::tests::the_discharger_screen_is_upstreams_layout stdout ----
+thread '…' panicked at src/powah.rs:627:5:
+not yet implemented
+EXIT:101
+```
+
+### Green, hosted (Tier G primary)
+
+Run **49911823130** (success; branch `6807821`, exact slice bytes + the SELFTEST adaptation,
+released launcher 0.2.110 native-build). ROUTE_DECISION:
+`backend=github kind=full override=--backend (route said github)`.
+
+- ladder: fmt `EXIT:0`, clippy `EXIT:0`, unit **178 passed, 0 failed**, package build `EXIT:0`;
+- main `tools/e2e.sh`: `PASS` + `EXIT:0`, quoted:
+
+  ```text
+  == slice 45: a discharger's use opens its own screen ==
+    interact: {…"ok":true,"screen":"container"}
+    screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Energy Discharger (Starter)"}],"slots":43,"container":[300,301,302,303,304,305,306]}
+    ui: gui 427x240, panel origin 125,37; slot widgets: slot-0,…, slot-306
+    slot-300 at 130.0,91.0,16.0,16.0
+    slot-301 at 155.0,91.0,16.0,16.0
+    slot-302 at 180.0,91.0,16.0,16.0
+    slot-303 at 205.0,91.0,16.0,16.0
+    slot-304 at 230.0,91.0,16.0,16.0
+    slot-305 at 255.0,91.0,16.0,16.0
+    slot-306 at 280.0,91.0,16.0,16.0
+    slot-9 at 133.0,121.0,16.0,16.0
+  == slice 45: the menu slots are the discharger's seven slots ==
+    info: Energy Discharger at 18,100,60: 0/1000000 FE (comparator 0, charge minecraft:stone 0/0, minecraft:stone 0/0, minecraft:stone 0/0, minecraft:stone 0/0, minecraft:stone 0/0, minecraft:stone 0/0, minecraft:stone 0/0, 1000 FE/t a side, t=795)
+    screen container slots: 300=minecraft:stone, 301=minecraft:stone, 302=minecraft:stone, 303=minecraft:stone, 304=minecraft:stone, 305=minecraft:stone, 306=minecraft:stone
+    screenshot: powah-dischargergui.png 161071 B sha256 077721e38955ebf588e23db52a5aef5380837b91db745c67a2e61fdb516e9473
+  == slice 45: closing the menu returns to the game ==
+    after close: screen 'playing'
+  == slice 45: a plain stone opens nothing (the differential) ==
+    stone screen: playing
+  ```
+
+  The parsed bounds are the jar's: 130,91 = origin(125,37) + (5,54), 155,91 = + (30,54) … 280,91 =
+  + (155,54), and 133,121 = + (8,84).
+- inverted `SELFTEST=dischargergui`: `FAIL: SELFTEST flipped: the discharger opened a container
+  screen titled 'Energy Discharger (Starter)', as it should` + `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| `energy_discharger_*` screen (`DischargerScreen` over `DischargerContainer`) | **tested** — the use opens the menu titled 'Energy Discharger (Starter)' with 7 container slots + the player's 36; slot bounds `(5+25i,54)` and inventory `(8,84)` parsed on the 176x166 panel; unit test pins the layout and that a cell or a cable gets none |
+| the menu's slots are the block's own seven | **tested** — a stone clicked into each of menu slots 300..306 reads back as the discharger's seven slots from `/powah info` (`charge minecraft:stone 0/0` seven times) |
+| the differential | **tested** — a plain stone opens nothing (`stone screen: playing`) |
+| the inverted leg | **tested** — `SELFTEST=dischargergui` demands the screen stayed closed and fails `EXIT:1` |
+| FE gauge, text lines, tooltips | `not ported` — `screen_draw` work, like the cell's and furnator's |
+| side-config/redstone buttons on this screen | `not ported` — the next slice (the discharger's buttons) |
+| the other machine screens | `not ported` — one per slice (hopper, solar, thermo, magmator, transmitter, ender cell, reactor) |
+
+### Deviations slice 45 adds
+
+1. The screen places the slots only: the jar's FE gauge and its text lines are `screen_draw`
+   work not carried (slice 42 deviation 1).
+2. No buttons: the discharger's side-config and redstone widgets are the next slice.
+3. One menu type for every discharger tier (upstream shares one `DischargerScreen`; the container
+   is the same function for all seven).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. A discharger's container slots are menu ids 300..306 (seven, after the player's 36), and
+   `ctl ui` exposes each as `slot-<n>` with `.bounds` relative to the gui, so the assertion is
+   `origin + the jar's offset` (the same shape as the cell's and furnator's).
+2. The client's slot copy lags the server's accepted click until the menu is re-opened
+   (`300=empty … 306=empty` right after the clicks, all stones after the re-open) — slice 42's
+   finding, hit again here.
+3. A discharger's title is the block's own display name (`Energy Discharger (Starter)`), so the
+   parsed-title assertion matches the tier name, not a container class name.
+
+### Package
+
+Two local `cargo horizon-mod build` runs (bare tool via PATH, `CARGO_INCREMENTAL=0`,
+`Cargo.lock` removed before each): `BUILD_EXIT:0` both, `cmp` **identical** - **840,000 B**,
+sha256 **`68170721cbd7a7c92abe836ee27be47e9454e2b4e4cd46bbf3239ee08ef615a3`**, 1,316 entries,
+packed `horizon-mod.toml` reads `id = "powah"`, `version = "0.2.45"`, no packed `Cargo.lock`.
+Deployed to the port root: `ports/powah/powah.hmod` (same sha/size). The hosted e2e read the
+same bytes: `package: powah.hmod (840000 B, sha256 68170721cbd7a7c92abe836ee27be47e9454e2b4e4cd46bbf3239ee08ef615a3)`.
+
+Visual: screenshots read-open 3 frame(s), sha256 077721e38955ebf5, 686ba6fba41758f0, 0901c36905143d9d, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); single backend: no other backend tried
+
+The frames (read-open, verdicts in `ports/_shared/evidence/powah/shots-49911823130/read-verdict.txt`):
+`powah-dischargergui.png` 161,071 B - the Energy Discharger panel with its seven slots in one row and
+the inventory below, agreeing with the parsed bounds and the stones the screen read back;
+`powah-buttons.png` 176,167 B - the Energy Cell panel with its two charge slots (the button widgets are
+hit regions only); `powah-furnatorgui.png` 157,200 B - the Furnator panel with its charge/fuel slots at
+the parsed positions. All three PNGs deleted locally afterwards.
+
+Version: **0.2.44 -> 0.2.45** (one patch). 0.2.43/0.2.44 sit on the open PR #2666; the orchestrator appends 0.2.45 to it.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.45 (for the publish record)
+
+Version 0.2.45 carries, on top of 0.2.44: the Energy Discharger's screen. An empty-handed use of a
+placed discharger opens its own content menu - the jar's seven discharge slots on the 176x166 panel
+at `(5 + 25*i, 54)` with the player inventory at `(8, 84)` - through the pin's mod-side open; the
+seven menu slots are the block's own seven slots, read back from /powah info; closing returns to
+the game and a plain stone opens nothing. Proven in game hosted (run 49911823130): title and 43
+slots parsed, every slot bound at the jar's coordinates, seven stones clicked and read back, and
+SELFTEST=dischargergui inverts to EXIT:1. Recut at pin 7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the discharger screen's buttons (its screen now exists), then the next machine screen.
+**Exact gap line:** this slice's coverage row: `side-config/redstone buttons on this screen | not
+ported - the next slice (the discharger's buttons)`. **Why it fits `machines`:** the press pair
+(`screen_click` -> `menu_button`) is proven on the cell, and the discharger's Part already has its
+menu and its saved compound. **In-game assertion:** on the opened discharger screen, clicking its
+redstone widget cycles the saved mode read back from `/powah info`, each of the six side widgets
+sets its face read back from `/powah side`, and `SELFTEST` inverts the cycle to `EXIT:1`. Also
+still open: the furnator's buttons and the creative cell's open route. No bump unless a button
+lands (verify unused first).
+
+## Slice 46 — the discharger screen's buttons (0.2.46, pin `7ec3f5b`)
+
+Slice 45's tail `## Next slice` named it. The coverage row it pointed at (quoted from slice 45's
+section, the tail's authority):
+
+> | side-config/redstone buttons on this screen | `not ported` - the next slice (the discharger's buttons) |
+
+Gate (`ports/_shared/evidence/powah-topup/gate-slice46.log`): licence `LGPL-3.0-only` rank 1
+(`licence-gate.py powah` exit 0, dispatchable); registry OURS on main (`dispatch-gate.py powah`
+exit 0, Update route); manifest 0.2.45 @ `7ec3f5b` + mixins `e59da90`; delivered `powah.hmod`
+840,000 B sha256 `68170721…`; registry `main` entry head **0.2.42** while PR **#2666** is
+**OPEN** ("Update powah 0.2.45", branch `submit/powah-0.2.44`, head `454c79a6`, `mergedAt` null)
+and releases/tags run through `powah-0.2.45` - so **0.2.46 is unused** on main, in the open PR
+and in releases. Author repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+**Why it fits `machines`:** no new content family and no new hook family: the discharger's Part
+already owns its container, menu, screen and saved compound; the press pair
+(`screen_click` -> `menu_button`) is the one slice 44 proved on the cell, and the jar's
+discharger screen is the same `AbstractEnergyScreen`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `DischargerScreen extends AbstractEnergyScreen<EnergyDischargerTile, DischargerContainer>`, so it inherits the six 5x5 side buttons, the 5x5 all button and the 9x8 redstone button | `client/screen/container/DischargerScreen.java`; `lib/client/screen/container/AbstractEnergyScreen.java:48-60`; `AbstractTileScreen.java:90-100` |
+| The same offsets as the cell: side buttons `(176 + xOffset + 8, 4 + yOffset + 10)` over `[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`, all at `(190, 8)`, redstone at `(178, 34)` | slice 44's table, re-measured for the discharger |
+| `EnergyDischargerTile.getTransferType()` is `Transfer.EXTRACT`: every face starts give-only, so `Transfer.next(EXTRACT)` toggles `EXTRACT <-> NONE` (not the cell's four-type cycle) | `lib/logistics/energy/SideConfig.java`, `lib/logistics/Transfer.java` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/powah.rs` | `button_screen(block)` (the cell family or the discharger family); `cell_click`/`cell_button` renamed `energy_screen_click`/`energy_screen_button` and gated on it; `IdlePart::screen_click`/`menu_button` keep their shape; 2 new tests |
+| `tools/e2e.sh` | the slice-46 phase after slice 44's buttons phase, its `SELFTEST=dischargerbuttons` inversion, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.45 -> 0.2.46; the description's slice sentence |
+
+`runtime.rs` is unchanged: the eight rectangles and `button_press` are slice 44's, and the
+discharger's `EXTRACT` default is already what `default_transfer` returns.
+
+### TDD: the red proof, hosted
+
+The two tests were written before the gate was widened, prepared with the slice-46 e2e phase and
+dispatched on `test/github-actions-powah` (`ROUTE_DECISION backend=github kind=full
+override=--backend (route said github)`, run **49928409768**, conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-49928409768/`):
+
+```text
+test powah::tests::a_dischargers_menu_button_patches_its_own_saved_state ... FAILED
+test powah::tests::the_discharger_screen_answers_the_jars_button_rectangles ... FAILED
+test result: FAILED. 178 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+EXIT:101
+```
+
+and the in-game half, the same run's `e2e-human.log`:
+
+```text
+== slice 46: the energy discharger screen's buttons ==
+  click redstone at 307,75
+  redstone after one click: ignore (Energy Discharger at 18,100,60: ...)
+FAIL: the first redstone click did not set ON: 'Energy Discharger at 18,100,60: 0/1000000 FE (...)'
+EXIT:1
+```
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said github)` on run
+**49933898488** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at `805a884`;
+the inverted leg amended to `SELFTEST=dischargerbuttons` in both `.github/workflows/test-pipeline.yml`
+and `.circleci/config.yml`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-49933898488/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **180 passed, 0 failed** |
+| clippy | `EXIT:0` |
+| package build (in-workflow) | `EXIT:0` (`Built ./target/horizon-mod/powah.hmod`) |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=dischargerbuttons` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the discharger's redstone button set the mode to on, as it should` |
+
+The phase's assertions, quoted from the logs (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 46: the energy discharger screen's buttons ==
+  block(18,100,60) = powah:energy_discharger_starter
+  ui: gui 427x240, panel origin 125,37
+  click redstone at 307,75
+  redstone after one click: on (Energy Discharger at 18,100,60: 0/1000000 FE (comparator 0, charge empty, empty, empty, empty, empty, empty, empty, 1000 FE/t a side, redstone on, t=1284))
+  redstone after two clicks: off
+  redstone after three clicks: ignore
+  click no-button at 125,37
+  click down at 311,59
+  side down: none (Machine at 18,100,60 (side down=none,up=extract,north=extract,south=extract,west=extract,east=extract, t=1373))
+  side up: extract (...)
+  click up at 311,47
+  side up: none (...)
+  click north at 311,53
+  side north: none (...)
+  click south at 317,59
+  side south: none (...)
+  click west at 305,53
+  side west: none (...)
+  click east at 317,53
+  side east: none (... all six none ...)
+  click all at 317,47
+  side down: extract (... all six extract ...)
+  side east: extract (...)
+  screenshot: powah-dischargerbuttons.png 168323 B sha256 474c11d6698eeecc3340c060c28e39a48e3db1e4ecf7e311a833a31a44a97ec8
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,37):
+redstone `(182,38)`, down `(186,22)`, up `(186,10)`, north `(186,16)`, south `(192,22)`,
+west `(180,16)`, east `(192,16)`, all `(192,10)`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the redstone button on the discharger screen | **tested** - three presses read `on`, `off`, `ignore` back from `/powah info` |
+| the six side-config buttons | **tested** - each press toggles its own face `extract` -> `none`, read from `/powah side` (a discharger is give-only, so its faces default to extract) while the other five stay extract |
+| the all-sides button | **tested** - with six agreeing `none` faces it moves every face to `extract` |
+| the hit test | **tested** - a press over no widget leaves the mode alone; the unit test pins the rectangles (shared with the cell's) |
+| the inverted leg | **tested** - `SELFTEST=dischargerbuttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the drawn button icons (CONFIG/REDSTONE textures), hover, tooltips | `not ported` - `screen_draw`/`screen_tooltip` work |
+| the furnator's buttons | `not ported` - its screen shipped in 0.2.43 |
+| the creative cell's buttons | `not ported` - no in-game open route yet |
+| the other machine screens | `not ported` - one per slice |
+
+### Deviations slice 46 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for both families: the redstone widget is id 7 for a discharger as
+   for a cell (the pin gives one int; upstream sends it as its own packet).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. The discharger's `AbstractEnergyScreen` widgets are exactly the cell's rectangles - the
+   runtime's `screen_button` needed no change, only the family gate in the glue.
+2. A plain `setblock` of the same block keeps the old block entity: the saved compound *and* the
+   seven slot items survived the re-place in the red run. `setblock <pos> air` first, then the
+   block, is what gives a fresh one (the green run's readout shows seven empty slots).
+
+### Package
+
+Two local `cargo horizon-mod build` runs (bare tool via PATH, `CARGO_INCREMENTAL=0`,
+`Cargo.lock` removed before each): `BUILD_EXIT:0` both, `cmp` **identical** - **840,373 B**,
+sha256 **`5ca78c412dd903b0920a3d4fdea84fe614ff49060cec51204a4e8327a7040d7e`**, 1,316 entries,
+packed `horizon-mod.toml` reads `id = "powah"`, `version = "0.2.46"`, no packed `Cargo.lock`.
+Deployed to the port root: `ports/powah/powah.hmod` (same sha/size).
+`verify-sdk-package.py powah`: exit 0. The hosted run built the same bytes in-workflow:
+`package: powah.hmod (840373 B, sha256 5ca78c412dd903b0920a3d4fdea84fe614ff49060cec51204a4e8327a7040d7e)`
+(read by its e2e) - three independent builds, one digest.
+
+Visual: screenshots read-open 4 frame(s), sha256 474c11d6698eeecc, c9c3bfe00a4878d3, 32d73566c3b8bcc8, 21bdabb9aad32b0a, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); single backend: no other backend tried
+
+The four frames were taken inside the one default e2e leg and read-open against its parsed
+assertions (verdicts in `ports/_shared/evidence/powah/shots-49933898488/read-verdict.txt`):
+`powah-dischargerbuttons.png` 168,323 B - the discharger panel with its seven slots and the
+inventory below, on the screen the slice-46 phase clicks; `powah-dischargergui.png` 169,246 B -
+the same panel with the stones of the slice-45 phase; `powah-buttons.png` 175,923 B - the cell
+panel with its two stacked charge slots; `powah-furnatorgui.png` 160,719 B - the furnator panel
+with its charge and fuel slots. All agree with their phases' parsed bounds; none shows a widget
+icon (the buttons are hit regions only). The PNGs were deleted locally afterwards.
+
+Version: **0.2.45 -> 0.2.46** (one patch). 0.2.45 and earlier sit on the open PR #2666; the
+orchestrator appends 0.2.46 to it.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.46 (for the publish record)
+
+Version 0.2.46 carries, on top of 0.2.45: the buttons on the Energy Discharger screen. A press on
+its redstone widget cycles the saved mode and a press on each of the six side widgets toggles
+that face's transfer type (a discharger is give-only, so its faces default to extract), with an
+all-sides widget that moves every agreeing face - through the pin's screen-click -> menu-button
+pair, read back from /powah info and /powah side. Proven in game hosted (run 49933898488):
+ignore -> on -> off -> ignore, six faces to none, all back to extract, and
+SELFTEST=dischargerbuttons inverts to EXIT:1. Recut at pin
+7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the furnator's buttons (its screen shipped in 0.2.43 and it is the last machine
+screen with widgets not wired), then the next machine screen.
+**Exact gap line:** this slice's coverage row: `the furnator's buttons | not ported - its screen
+shipped in 0.2.43`. **Why it fits `machines`:** the same press pair and the same
+`energy_screen_button` patch, now proven on two machines; the furnator's Part already owns its
+menu and saved compound. **In-game assertion:** on the opened furnator screen, the redstone
+widget cycles the saved mode read from `/powah info`, each of the six side widgets sets its face
+read from `/powah side` (a furnator defaults to extract too), the all widget moves every agreeing
+face, and `SELFTEST` inverts the cycle to `EXIT:1`. Also still open: the creative cell's open
+route. No bump unless a button lands (verify unused first).
+
+## Slice 47 — the furnator screen's buttons (0.2.47, pin `7ec3f5b`)
+
+Slice 46's tail `## Next slice` named it. The coverage row it pointed at (quoted from slice 46's
+section, the tail's authority):
+
+> | the furnator's buttons | `not ported` - its screen shipped in 0.2.43 |
+
+Gate (`ports/_shared/evidence/powah-topup/gate-slice47.log`): licence `LGPL-3.0-only` rank 1
+(`licence-gate.py powah` exit 0, dispatchable); registry OURS on main (`dispatch-gate.py powah`
+exit 0, Update route); `precheck-mod.py powah` exit 3 with the verdict DO NOT DISPATCH for the
+expected reason - "already ported - not a new dispatch / port directory exists: continue it, do
+not scaffold anew"; manifest 0.2.46 @ `7ec3f5b` + mixins `e59da90`; delivered `powah.hmod`
+840,373 B sha256 `5ca78c41…` (0.2.46); registry `main` entry head **0.2.42** while PR **#2666** is
+**OPEN** (title "Update powah 0.2.46", branch `submit/powah-0.2.44`, head `892f7fc3`, `mergedAt`
+null) and releases/tags run through `powah-0.2.46` - so **0.2.47 is unused** on main, in the open
+PR and in releases. Author repo `AdLf0208/powah_rearchitected`, branch
+`test/github-actions-powah`.
+
+**Why it fits `machines`:** no new content family and no new hook family: the furnator's Part
+already owns its container, menu, screen and saved compound; the press pair
+(`screen_click` -> `menu_button`) is the one slice 44 proved on the cell and slice 46 on the
+discharger, and the jar's furnator screen is the same `AbstractEnergyScreen`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `FurnatorScreen extends AbstractEnergyScreen<FurnatorTile, FurnatorContainer>`, so it inherits the six 5x5 side buttons, the 5x5 all button and the 9x8 redstone button | `client/screen/container/FurnatorScreen.java`; `lib/client/screen/container/AbstractEnergyScreen.java:48-60`; `AbstractTileScreen.java:90-100` |
+| The same offsets as the cell and the discharger: side buttons `(176 + xOffset + 8, 4 + yOffset + 10)` over `[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`, all at `(190, 8)`, redstone at `(178, 34)` | slice 44's table, re-measured for the furnator |
+| `FurnatorTile.getTransferType()` is `Transfer.EXTRACT` (`AbstractEnergyProvider`): every face starts give-only, so `Transfer.next(EXTRACT)` toggles `EXTRACT <-> NONE` (not the cell's four-type cycle) | `lib/logistics/energy/SideConfig.java`, `lib/logistics/Transfer.java` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/powah.rs` | `button_screen(block)` gains the furnator family (`FurnatorScreen`); `FurnatorPart`'s `BlockEntityPart` gains `menu_button` and `screen_click` (the pair `IdlePart` has); 2 new tests |
+| `tools/e2e.sh` | the slice-47 phase after slice 46's buttons phase, its `SELFTEST=furnatorbuttons` inversion, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.46 -> 0.2.47; the description's slice sentence and its not-yet-ported line |
+
+`runtime.rs` is unchanged: the eight rectangles and `button_press` are slice 44's, and the
+furnator's `EXTRACT` default is already what `default_transfer` returns.
+
+### TDD: the red proof, hosted
+
+The two tests were written before the gate was widened, together with the slice-47 e2e phase,
+prepared and dispatched on `test/github-actions-powah` (`ROUTE_DECISION backend=github kind=full`,
+route said github at GH core 94%; run **49953881061**, conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-49953881061/`, canonical copies
+`ports/_shared/evidence/powah-topup/red-slice47-{unit,e2e}.log`):
+
+```text
+test powah::tests::a_furnators_menu_button_patches_its_own_saved_state ... FAILED
+test powah::tests::the_furnator_screen_answers_the_jars_button_rectangles ... FAILED
+test result: FAILED. 180 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+---- powah::tests::a_furnators_menu_button_patches_its_own_saved_state stdout ----
+assertion failed: energy_screen_button(FURNATOR, &mut saved, crate::runtime::BUTTON_REDSTONE)
+
+---- powah::tests::the_furnator_screen_answers_the_jars_button_rectangles stdout ----
+assertion `left == right` failed: the down face
+  left: None
+ right: Some(0)
+```
+
+and the in-game half, the same run's `e2e-human.log`:
+
+```text
+== slice 47: the furnator screen's buttons ==
+  block(22,100,60) = powah:furnator_starter
+  ui: gui 427x240, panel origin 125,37
+  click redstone at 307,75
+  redstone after one click: ignore (Furnator at 22,100,60: 0/20000 FE (comparator 0, carbon 0, burning false, fuel empty, charge empty, 80 FE/t a side, t=1367))
+FAIL: the first redstone click did not set ON: 'Furnator at 22,100,60: 0/20000 FE (...)'
+EXIT:1
+```
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said github)` on run
+**49971028911** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at `2fa3a83`;
+the inverted leg amended to `SELFTEST=furnatorbuttons` in both `.github/workflows/test-pipeline.yml`
+and `.circleci/config.yml`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-49971028911/`, canonical copies
+`ports/_shared/evidence/powah/slice-47-topup/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **182 passed, 0 failed** |
+| clippy | `EXIT:0` |
+| package build (in-workflow) | `EXIT:0` (`Built ./target/horizon-mod/powah.hmod`) |
+| native-build | `native-7ec3f5b-1bc020d0427f built and selected for its instance.` `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=furnatorbuttons` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the furnator's redstone button set the mode to on, as it should (selftest: must fail)` |
+
+An earlier full run (**49961946921**) already had the main e2e `PASS` + `EXIT:0` and the inverted
+leg `EXIT:1`, but the workflow's inverted-leg step retried it three times and failed the job: the
+template accepts a named inversion only when the log carries its `(selftest: must fail)` marker,
+and the harness's message did not. The marker was added to this family's failure line, the branch
+re-prepared and re-dispatched; 49971028911 is the green verdict.
+
+The phase's assertions, quoted from the logs (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 47: the furnator screen's buttons ==
+  block(22,100,60) = powah:furnator_starter
+  ui: gui 427x240, panel origin 125,37
+  click redstone at 307,75
+  redstone after one click: on (Furnator at 22,100,60: 0/20000 FE (comparator 0, carbon 0, burning false, fuel empty, charge empty, 80 FE/t a side, redstone on, t=1326))
+  redstone after two clicks: off
+  redstone after three clicks: ignore
+  click no-button at 125,37
+  click down at 311,59
+  side down: none (Machine at 22,100,60 (side down=none,up=extract,north=extract,south=extract,west=extract,east=extract, t=1404))
+  side up: extract (...)
+  click up at 311,47
+  side up: none (...)
+  click north at 311,53
+  side north: none (...)
+  click south at 317,59
+  side south: none (...)
+  click west at 305,53
+  side west: none (...)
+  click east at 317,53
+  side east: none (... all six none ...)
+  click all at 317,47
+  side down: extract (... all six extract ...)
+  side east: extract (...)
+  screenshot: powah-furnatorbuttons.png 131542 B sha256 bf3accdf4f325562a1289cd19e37512fbff2fc5d50cf8d601f3105c62d018921
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,37):
+redstone `(182,38)`, down `(186,22)`, up `(186,10)`, north `(186,16)`, south `(192,22)`,
+west `(180,16)`, east `(192,16)`, all `(192,10)`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the redstone button on the furnator screen | **tested** - three presses read `on`, `off`, `ignore` back from `/powah info` |
+| the six side-config widgets | **tested** - each press toggles its own face `extract` -> `none`, read from `/powah side` (a furnator is give-only, so its faces default to extract) while the other five stay extract |
+| the all-sides widget | **tested** - with six agreeing `none` faces it moves every face to `extract` |
+| the hit test | **tested** - a press over no widget leaves the mode alone; the unit test pins the rectangles (shared with the cell's and the discharger's) |
+| the inverted leg | **tested** - `SELFTEST=furnatorbuttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the drawn button icons (CONFIG/REDSTONE textures), hover, tooltips | `not ported` - `screen_draw`/`screen_tooltip` work |
+| the creative cell's buttons | `not ported` - no in-game open route yet |
+| the other machine screens | `not ported` - one per slice |
+
+### Deviations slice 47 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the three families: the redstone widget is id 7 for a furnator as
+   for a cell and a discharger (the pin gives one int; upstream sends it as its own packet).
+3. The named-SELFTEST failure line carries the workflow's `(selftest: must fail)` marker; the
+   older powah selftest messages (`SELFTEST=1` and the other named families) still do not, so an
+   inverted leg on one of those would be retried as "never ran" (see the pin findings).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. The furnator's `AbstractEnergyScreen` widgets are exactly the cell's and the discharger's
+   rectangles - the runtime's `screen_button` needed no change, only the family gate in the glue.
+2. A plain `setblock` of the same block keeps the old block entity: `setblock <pos> air` first,
+   then the block, is what gives a fresh saved compound (slice 46's finding, reused here).
+3. The template's inverted-leg step accepts a named inversion only when the log carries
+   `(selftest: must fail)`; a legitimate `EXIT:1` without it is retried three times and reported
+   as "the SELFTEST=furnatorbuttons inversion never ran" (run 49961946921).
+
+### Package
+
+Two local `cargo horizon-mod build` runs (bare tool via PATH, `CARGO_INCREMENTAL=0`, no
+`Cargo.lock` present before either): `BUILD_EXIT:0` both, `cmp` **identical** - **840,849 B**,
+sha256 **`2eb0f30a9755ae87fbb28779cd6f4eb73996add2fa7cb797c8a8514624433e30`**, 1,316 entries,
+packed `horizon-mod.toml` reads `id = "powah"`, `version = "0.2.47"`, no packed `Cargo.lock`.
+Deployed to the port root: `ports/powah/powah.hmod` (same sha/size).
+`verify-sdk-package.py powah`: exit 0 - package ok, runtime byte-identical, every packed file the
+tree's bytes, R9 tables/dependencies/build script/lib checks ok, **182 passed, 0 failed** (the
+hosted unit log), clippy 0 warnings, check, fits, skills gate PASS.
+
+Visual: screenshots read-open 5 frame(s), sha256 0e9864120e22bfa1, cbda1f86bb5e3db6, a20902d81194b9f2, aed49ef1f469c9b8, 2db9bea5621fb6ea, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); single backend: no other backend tried
+
+The five frames were taken inside the one default e2e leg and read-open against its parsed
+assertions (verdicts in `ports/_shared/evidence/powah/shots-49971028911/read-verdict.txt`):
+`powah-furnatorbuttons.png` 130,432 B - the furnator panel with its charge and fuel slots on the
+screen the slice-47 phase clicks; `powah-buttons.png` 176,178 B - the cell panel with its two
+stacked charge slots; `powah-dischargerbuttons.png` 163,168 B - the discharger panel with seven
+slots after slice 46's presses; `powah-dischargergui.png` 163,912 B - the discharger panel with
+slice 45's stones; `powah-furnatorgui.png` 161,009 B - the furnator panel with stones in charge
+and fuel. All agree with their phases' parsed bounds; none shows a widget icon (the buttons are
+hit regions only). The PNGs were deleted locally afterwards.
+
+Version: **0.2.46 -> 0.2.47** (one patch). 0.2.46 and earlier sit on the open PR #2666; the
+orchestrator appends 0.2.47 to it. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.47 (for the publish record)
+
+Version 0.2.47 carries, on top of 0.2.46: the buttons on the Furnator screen. A press on its
+redstone widget cycles the saved mode and a press on each of the six side widgets toggles that
+face's transfer type (a furnator is give-only, so its faces default to extract), with an
+all-sides widget that moves every agreeing face - through the pin's screen-click -> menu-button
+pair, read back from /powah info and /powah side. Proven in game hosted (run 49971028911):
+ignore -> on -> off -> ignore, six faces to none, all back to extract, a press over no widget
+changes nothing, and SELFTEST=furnatorbuttons inverts to EXIT:1. Recut at pin
+7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the creative energy cell's open route (its screen and buttons exist in the family
+gates but a placed creative cell never opens a menu - `CreativeCellPart` has no
+`use_without_item`), then the next machine screen. **Exact gap line:** slice 46/47's coverage
+row `the creative cell's buttons | not ported - no in-game open route yet`. **Why it fits
+`machines`:** the same `use_without_item` -> `open_menu` route slice 43 proved for the furnator
+and slice 45 for the discharger, and `cell_family_screen` already answers for
+`Kind::CreativeCell`; no new hook. **In-game assertion:** an empty-handed use of a placed
+creative cell opens its menu titled 'Energy Cell (Creative)' with its two slots at the jar's
+positions, a parsed `ctl ui` places them, a read-opened frame agrees, and `SELFTEST` inverts the
+open to `EXIT:1`. No bump unless a screen lands (verify unused first).
+
+## Slice 48 — the creative cell's open route (0.2.48, pin `7ec3f5b`)
+
+Slice 47's tail `## Next slice` named it (quoted verbatim at the gate,
+`ports/_shared/evidence/powah-topup/gate-slice48.log`):
+
+> **Family:** the creative energy cell's open route (its screen and buttons exist in the family
+> gates but a placed creative cell never opens a menu - `CreativeCellPart` has no
+> `use_without_item`), then the next machine screen.
+
+Gate (`ports/_shared/evidence/powah-topup/gate-slice48.log`): licence `LGPL-3.0-only` rank 1
+(`licence-gate.py powah` exit 0, dispatchable); registry OURS on main (`dispatch-gate.py powah`
+exit 0, Update route); `precheck-mod.py powah` exit 3 is its "already ported, continue it"
+verdict; manifest 0.2.47 @ `7ec3f5b` + mixins `e59da90` before the bump. Registry state read
+2026-12-17: `main` entry head **0.2.42** (sha `dd1be3fe…`), PR **#2666** ("Update powah 0.2.47",
+branch `submit/powah-0.2.44`) **OPEN, not merged** (`mergedAt` null), and the author repo's
+releases/tags run through `powah-0.2.47` - so **0.2.48 is unused**. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Slice 46/47's coverage row (the tail's authority):
+
+> | the creative cell's buttons | `not ported` - no in-game open route yet |
+
+**Why it fits `machines`:** no new content family and no new hook family: the creative cell
+already declares the cell container (with its menu), the cell screen and its energy buffer; this
+slice gives its Part the same `use_without_item` open the cell tiers, the furnator and the
+discharger have.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `AbstractBlock.useWithoutItem` is one method for every Powah block with a container: it builds the menu from `getContainer(...)` and calls `ServerPlayer.openMenu` | `lib/block/AbstractBlock.java:155-181` |
+| `EnergyCellContainer.init`: slot 0 at **(4, 4)**, slot 1 at **(4, 29)**, the player inventory at **(8, 59)** - one container for every cell tier and the creative cell | `inventory/EnergyCellContainer.java` |
+| `EnergyCellScreen` is the one screen for all of them, and the creative cell is `EnergyCellTile` at `Tier.CREATIVE` | `client/screen/container/EnergyCellScreen.java`, `EnergyCellTile` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/powah.rs` | the `use_without_item` body (hand check, wrench keep-out, block -> family screen -> `player.open_menu`) extracted as `open_machine_menu(host, event, screen)`; `IdlePart`, `FurnatorPart` and the new `CreativeCellPart` open through it (`idle_screen` / `furnator_family_screen` / `cell_family_screen`); `CreativeCellPart`'s `BlockPart` gains the method |
+| `tools/e2e.sh` | the slice-48 phase after slice 47's, its `SELFTEST=creativegui` inversion, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.47 -> 0.2.48; the description's slice sentence |
+
+`runtime.rs` is unchanged (no pure rule is new) and no content file changed: the creative cell
+shares `data/powah/horizon/menu/energy_cell.json`, declared since slice 42.
+
+### TDD: the red proof, hosted
+
+The phase was written first, with the pre-slice `src/powah.rs` still on the branch (the 0.2.47
+bytes from `test/github-actions-powah`), prepared and dispatched on `test/github-actions-powah`
+(`ROUTE_DECISION backend=github kind=full override=--backend (route said github)`, run
+**49982774789** at `b314e2d`, conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-49982774789/`, canonical copies
+`ports/_shared/evidence/powah-topup/red-slice48-{unit,e2e}.log`):
+
+```text
+test result: ok. 182 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+== slice 48: a creative cell's use opens its own screen ==
+  block(20,100,60) = powah:energy_cell_creative
+  interact: {…"ok":true,"screen":"playing"}
+  screen json: {"screen":"playing","title":null,"slots":0,"container":[]}
+FAIL: the creative cell's use did not open a container screen: screen 'playing' ({"buttons":[],"screen":"playing"})
+EXIT:1
+```
+
+The unit half is green on purpose: the open route is glue, and the in-game phase is the test
+that can fail (the same shape as slices 42, 43 and 45).
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said github)` at GH core 99%
+on run **49985524293** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at
+`5c2ebc2`, its SELFTEST_NAME set to `creativegui` in both `.github/workflows/test-pipeline.yml`
+and `.circleci/config.yml`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-49985524293/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **182 passed, 0 failed** |
+| clippy | `EXIT:0` |
+| package build (in-workflow) | `EXIT:0` (`Built ./target/horizon-mod/powah.hmod`) |
+| native-build | `native-7ec3f5b-… built and selected for its instance.` `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=creativegui` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the creative cell opened a container screen titled 'Energy Cell (Creative)', as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 48: a creative cell's use opens its own screen ==
+  block(20,100,60) = powah:energy_cell_creative
+  interact: {…"ok":true,"screen":"container"}
+  screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Energy Cell (Creative)"}],"slots":38,"container":[300,301]}
+  ui: gui 427x240, panel origin 125,37; slot widgets: slot-0,…,slot-35,slot-300,slot-301
+  slot-300 at 129.0,41.0,16.0,16.0
+  slot-301 at 129.0,66.0,16.0,16.0
+  slot-9 at 133.0,96.0,16.0,16.0
+== slice 48: the menu slots are the creative cell's two charge slots ==
+  stone in hotbar slot 0 -> container slot 300
+  stone in hotbar slot 0 -> container slot 301
+  info: Energy Cell at 20,100,60: 2147483647/2147483647 FE (comparator 15, charge minecraft:stone 0/0, minecraft:stone 0/0, 2147483647 FE/t a side, creative, t=1986)
+  screen container slots before re-sync: 300=minecraft:stone, 301=minecraft:stone
+  screen container slots: 300=minecraft:stone, 301=minecraft:stone
+  screenshot: powah-creativegui.png 126334 B sha256 8a8f18269aca4b7ca8fa6953ca7baed08c1a2d40457e567fd4499952ad8c4ac4
+== slice 48: closing the menu returns to the game ==
+  after close: screen 'playing'
+== slice 48: a plain stone opens nothing (the differential) ==
+  stone interact: {…"screen":"playing"}
+  stone screen: playing
+```
+
+The parsed bounds are the jar's: 129,41 = origin(125,37) + (4,4), 129,66 = + (4,29), 133,96 =
++ (8,59).
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the creative cell's screen (`EnergyCellScreen` at `Tier.CREATIVE`) | **tested** - the use opens the menu titled 'Energy Cell (Creative)' with 2 container slots + the player's 36; slot bounds `(4,4)`/`(4,29)`/inventory `(8,59)` parsed on the 176x166 panel and read-opened |
+| the menu's slots are the block's own two | **tested** - stones clicked into menu slots 300/301 read back as the creative cell's charge slots from `/powah info` (`charge minecraft:stone 0/0` twice) |
+| the differential | **tested** - a plain stone opens nothing (`stone screen: playing`) |
+| the inverted leg | **tested** - `SELFTEST=creativegui` demands the screen stayed closed and fails `EXIT:1` |
+| the creative cell's buttons | `not ported` - its screen now opens; the press pair is the next slice |
+| FE gauge, text lines, tooltips | `not ported` - `screen_draw` work, like the cell's, furnator's and discharger's |
+| the other machine screens | `not ported` - one per slice (hopper, solar, thermo, magmator, transmitter, ender cell, reactor) |
+
+### Deviations slice 48 adds
+
+1. The screen places the slots only: the jar's FE gauge and text lines are `screen_draw` work not
+   carried (slice 42 deviation 1).
+2. No buttons: the creative cell's side-config and redstone widgets are the next slice; the
+   shared `energy_screen_click`/`energy_screen_button` already answer for `cell_family_screen`,
+   so only the Part's press pair is missing.
+3. One menu type for every cell tier and the creative cell (upstream shares one
+   `EnergyCellScreen`; the container is the same function).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. The delivered package and the hosted one differ by one document: `gh-slice.sh prepare` copies
+   `Cargo.toml horizon-mod.toml src assets data tools .cargo`, not `README.md`, so the branch packs
+   the author repo's older README while the port packs its newer one (111 raw bytes, 22 archive
+   bytes). The code and content are byte-identical; the delivered `powah.hmod` is the local build
+   (`verify-sdk-package.py` reads it).
+2. A named SELFTEST inversion needs `SELFTEST_NAME` on the branch (or `-f selftest_name=…` at
+   dispatch): `gh-slice.sh dispatch` passes no workflow inputs, so the template default `1`
+   would otherwise run the generic inversion. The amendment push is `[skip ci]` so it does not
+   start a duplicate run.
+3. The creative cell's title is the block's display name (`Energy Cell (Creative)`), and its
+   menu is the seven tiers' own (2 slots), so the whole cell-family screen code is reused with no
+   new content.
+
+### Package
+
+Two local `cargo horizon-mod build` runs (bare tool via PATH, `CARGO_INCREMENTAL=0`,
+`Cargo.lock` removed before each): `BUILD_EXIT:0` both, `cmp` **identical** - **841,213 B**,
+sha256 **`229b7dd1187e592aa8552dfa5d235733ec7e15cc74f1ffd6d6f48ac286aeebd2`**, 1,316 entries,
+packed `horizon-mod.toml` reads `id = "powah"`, `version = "0.2.48"`, no packed `Cargo.lock`.
+Deployed to the port root: `ports/powah/powah.hmod` (same sha/size). The hosted run read its own
+build as `package: powah.hmod (841191 B, sha256 d00860bb3b15e621505d8850fba4043d82f759411bc900709f40eb1dfcd89a82)`
+- the README difference of pin finding 1, nothing else. `cargo horizon-mod check powah.hmod` exit
+0; `fits --build 7ec3f5b` exit 0 (`7ec3f5b  made for`); `verify-sdk-package.py powah`: exit 0 -
+package ok, runtime byte-identical (`de5a4d3d395b`), every packed file the tree's bytes, R9
+tables/dependencies/build script/lib checks ok, **182 passed, 0 failed**, clippy 0 warnings,
+check, fits, skills gate PASS.
+
+Visual: screenshots read-open 6 frame(s), sha256 28c231d70dac41d4, 8a8f18269aca4b7c, de2965eeec22bc50, 52b303d6237f7ad6, 3734f49e1955bd18, 6f837916bfd08ac5, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); single backend: no other backend tried
+
+The six frames were taken inside the one default e2e leg and read-open against its parsed
+assertions (verdicts in `ports/_shared/evidence/powah/shots-49985524293/read-verdict.txt`):
+`powah-creativegui.png` 126,334 B - the Energy Cell (Creative) panel with a stone in each of its
+two stacked charge slots and the inventory below, agreeing with the parsed `(4,4)`/`(4,29)`/
+`(8,59)` bounds; `powah-furnatorgui.png`, `powah-buttons.png`, `powah-dischargerbuttons.png`,
+`powah-dischargergui.png` and `powah-furnatorbuttons.png` - the earlier slices' panels, each
+agreeing with its own parsed bounds. All six PNGs were deleted locally afterwards.
+
+Version: **0.2.47 -> 0.2.48** (one patch). 0.2.47 and earlier sit on the open PR #2666; the
+orchestrator appends 0.2.48 to it. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.48 (for the publish record)
+
+Version 0.2.48 carries, on top of 0.2.47: the creative energy cell's screen. An empty-handed use
+of a placed creative cell now opens the Energy Cell menu it already declared - the same
+`EnergyCellScreen` at `Tier.CREATIVE`, titled 'Energy Cell (Creative)', with its two charge slots
+at the jar's (4,4)/(4,29) and the player inventory at (8,59) - through the pin's
+`use_without_item` -> `open_menu` route, where it previously opened nothing. The open body was
+extracted once (`open_machine_menu`) and is shared by the cell tiers, the discharger, the
+furnator and the creative cell. Proven in game hosted (run 49985524293): title and 38 slots
+parsed, every slot bound at the jar's coordinates, two stones clicked and read back from
+/powah info, a plain stone opening nothing, and SELFTEST=creativegui inverts to EXIT:1. Recut at
+pin 7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the creative cell's buttons (its screen now opens but its Part has no
+`screen_click`/`menu_button`), then the next machine screen (the hopper). **Exact gap line:**
+this slice's coverage row `the creative cell's buttons | not ported - its screen now opens; the
+press pair is the next slice`. **Why it fits `machines`:** the press pair is proven on the cell,
+discharger and furnator Parts, and `energy_screen_click`/`energy_screen_button` already answer
+for `cell_family_screen`, so only the Part's two methods are missing; the hopper screen after it
+is the same `use_without_item` route with a `WIDE_ENERGY` panel and no container slots of its
+own. **In-game assertion:** on the opened creative-cell screen, clicking the redstone widget
+cycles the saved mode read back from `/powah info`, each side widget toggles its face read back
+from `/powah side`, and `SELFTEST` inverts the cycle to `EXIT:1`; then a hopper's use opens its
+screen titled by the block with the player's 36 slots, read-opened, `SELFTEST` inverted. No bump
+unless a feature lands (verify unused first).
+
+
+
+## Slice 49 - the creative cell screen's buttons (0.2.49, pin `7ec3f5b`)
+
+Slice 48's tail `## Next slice` named it; the gate is quoted in
+`ports/_shared/evidence/powah-topup/gate-slice49.log`:
+
+> **Family:** the creative cell's buttons (its screen now opens but its Part has no
+> `screen_click`/`menu_button`), then the next machine screen (the hopper).
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` exit 0, dispatchable); registry OURS
+on main (`dispatch-gate.py powah` exit 0, Update route); `precheck-mod.py powah` exit 3 is its
+"already ported, continue it" verdict; manifest 0.2.48 @ `7ec3f5b` + mixins `e59da90` before the
+bump. Registry state read 2026-12-17: `main` entry head **0.2.42**, PR **#2666** ("Update powah
+0.2.48", branch `submit/powah-0.2.44`) **OPEN, not merged** (`mergedAt` null), and the author
+repo's releases/tags run through `powah-0.2.48` - so **0.2.49 is unused**. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Slice 48's coverage row (the tail's authority):
+
+> | the creative cell's buttons | `not ported` - its screen now opens; the press pair is the next slice |
+
+**Why it fits `machines`:** no new content family and no new hook family: the creative cell's
+Part already owns its block entity, screen and saved compound, the press pair (`screen_click` ->
+`menu_button`) is the one slices 44, 46 and 47 proved on the cell, the discharger and the
+furnator, and `energy_screen_click`/`energy_screen_button` already answer for
+`cell_family_screen`, which names the creative cell since slice 48.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `EnergyCellScreen extends AbstractEnergyScreen<EnergyCellTile, EnergyCellContainer>`, so it inherits the six 5x5 side buttons, the 5x5 all button and the 9x8 redstone button | `client/screen/container/EnergyCellScreen.java`; `lib/client/screen/container/AbstractEnergyScreen.java:48-60`; `AbstractTileScreen.java:90-100` |
+| The same offsets as the cell, the discharger and the furnator: side buttons `(176 + xOffset + 8, 4 + yOffset + 10)` over `[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`, all at `(190, 8)`, redstone at `(178, 34)` | slices 44/46/47's tables, re-measured for the creative cell |
+| `EnergyCellTile.getTransferType()` is `isCreative() ? Transfer.EXTRACT : super`: the creative cell gives only, so `Transfer.next(EXTRACT)` toggles `EXTRACT <-> NONE` (not the storage's four-type cycle) | `block/energy_cell/EnergyCellTile.java`; `lib/logistics/energy/SideConfig.java`, `lib/logistics/Transfer.java` |
+| The press is `NextEnergyConfigPacket` / `NextRedstoneModePacket` -> `clickMenuButton` on the tile | `network/...`, `lib/client/screen/container/AbstractEnergyScreen` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/powah.rs` | `CreativeCellPart`'s `BlockEntityPart` gains `menu_button` (`energy_screen_button`) and `screen_click` (`energy_screen_click`) - the pair `IdlePart` and `FurnatorPart` already carry |
+| `tools/e2e.sh` | the slice-49 phase after slice 48's, its `SELFTEST=creativebuttons` inversion, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.48 -> 0.2.49; the description's slice sentence and its not-yet-ported line |
+| `README.md`, `CONTENT.md` | the slice notes; no content file changed |
+
+`runtime.rs` is unchanged: the eight rectangles and `button_press` are slice 44's, the
+`EXTRACT` default is already what `default_transfer` returns for a creative cell, and
+`has_redstone_mode`/`has_side_config` already name it. No unit test could go red: the helpers
+answered for the creative cell before this slice, so the in-game phase is the test that fails
+(the shape of slices 42, 43, 45 and 48).
+
+### TDD: the red proof, hosted
+
+The slice-49 phase was written first with the pre-slice `src/powah.rs` (0.2.48's bytes) on the
+branch, prepared and dispatched on `test/github-actions-powah` (`ROUTE_DECISION backend=github
+kind=full override=--backend (route said github)`, route said github at GH core 87%; run
+**50002511090** at `11cc1ac`, conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50002511090/`, canonical copies
+`ports/_shared/evidence/powah-topup/red-slice49-{unit,e2e}.log`):
+
+```text
+test result: ok. 182 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+
+== slice 49: the creative cell screen's buttons ==
+  block(20,100,60) = powah:energy_cell_creative
+  ui: gui 427x240, panel origin 125,37
+  click redstone at 307,75
+  redstone after one click: ignore (Energy Cell at 20,100,60: 2147483647/2147483647 FE (comparator 15, charge empty, empty, 2147483647 FE/t a side, creative, t=1747))
+FAIL: the first redstone click did not set ON: 'Energy Cell at 20,100,60: 2147483647/2147483647 FE (...)'
+EXIT:1
+```
+
+The unit half is green on purpose: the press pair is glue, and the in-game phase is the test
+that can fail.
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said github)` at GH core 91%
+on run **50004439671** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at
+`e2f846e`, its `SELFTEST_NAME` set to `creativebuttons` in both `.github/workflows/test-pipeline.yml`
+and `.circleci/config.yml`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50004439671/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **182 passed, 0 failed** |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow) | `EXIT:0` (`Built ./target/horizon-mod/powah.hmod`) |
+| native-build | `native-7ec3f5b-e27d5ad89edc built and selected for its instance.` `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=creativebuttons` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the creative cell's redstone button set the mode to on, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 49: the creative cell screen's buttons ==
+  block(20,100,60) = powah:energy_cell_creative
+  ui: gui 427x240, panel origin 125,37
+  click redstone at 307,75
+  redstone after one click: on (Energy Cell at 20,100,60: 2147483647/2147483647 FE (comparator 15, charge empty, empty, 2147483647 FE/t a side, redstone on, creative, t=1743))
+  click redstone at 307,75
+  redstone after two clicks: off
+  click redstone at 307,75
+  redstone after three clicks: ignore
+  click no-button at 125,37
+  click down at 311,59
+  side down: none (Machine at 20,100,60 (side down=none,up=extract,north=extract,south=extract,west=extract,east=extract, t=1824))
+  side up: extract (...)
+  click up at 311,47
+  side up: none (...)
+  click north at 311,53
+  side north: none (...)
+  click south at 317,59
+  side south: none (...)
+  click west at 305,53
+  side west: none (...)
+  click east at 317,53
+  side east: none (... all six none ...)
+  click all at 317,47
+  side down: extract (... all six extract ...)
+  side east: extract (...)
+  screenshot: powah-creativebuttons.png 120126 B sha256 8ee6e7c74922b49ea1f43fe147701ff0f6bf8b98f8e5dc074c2094677cc33008
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,37):
+redstone `(182,38)`, down `(186,22)`, up `(186,10)`, north `(186,16)`, south `(192,22)`,
+west `(180,16)`, east `(192,16)`, all `(192,10)`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the redstone button on the creative cell screen | **tested** - three presses read `on`, `off`, `ignore` back from `/powah info` |
+| the six side-config widgets | **tested** - each press toggles its own face `extract` -> `none`, read from `/powah side` (the creative cell gives only, so its faces default to extract) while the other five stay extract |
+| the all-sides widget | **tested** - with six agreeing `none` faces it moves every face to `extract` |
+| the hit test | **tested** - a press over no widget leaves the mode alone; the rectangles are the shared unit-tested ones |
+| the inverted leg | **tested** - `SELFTEST=creativebuttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the drawn button icons (CONFIG/REDSTONE textures), hover, tooltips | `not ported` - `screen_draw`/`screen_tooltip` work |
+| the hopper's screen | `not ported` - the next slice (its `WIDE_ENERGY` panel) |
+| the other machine screens (solar, thermo, magmator, transmitter, ender cell, reactor) | `not ported` - one per slice |
+
+### Deviations slice 49 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the four families: the redstone widget is id 7 for a creative
+   cell as for a cell, a discharger and a furnator (the pin gives one int; upstream sends it as
+   its own packet).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. The creative cell's side default is `EXTRACT` (`isCreative()`), so its side widget toggles
+   `EXTRACT <-> NONE` exactly like the discharger's and the furnator's - the cell tiers' storage
+   cycle does not apply. The e2e reads it back from `/powah side`.
+2. `gh-slice.sh prepare` re-writes both workflow configs from the templates on every run, so the
+   named `SELFTEST_NAME` must be re-applied on the branch after each prepare (slice 48's
+   finding 2); the amendment push is `[skip ci]`.
+3. A GitHub API 403 ("API rate limit exceeded", an observation delay, not a run failure) hit the
+   first `gh-slice.sh dispatch`'s branch lookup and no run was created; the dispatch was retried
+   after the limit reset and created 50002511090. Recorded per the campaign's 403 rule.
+
+### Package
+
+Two local `cargo horizon-mod build` runs (bare tool via PATH, `CARGO_INCREMENTAL=0`, `Cargo.lock`
+removed before each): `BUILD_EXIT:0` both, `cmp` **identical** - **841,376 B**, sha256
+**`9bc91fca0f310fe9c13bff267e219c4eaddc05091f7813a27feb9722900970b4`**, 1,316 entries, packed
+`horizon-mod.toml` reads `id = "powah"`, `version = "0.2.49"`, no packed `Cargo.lock`. Deployed to
+the port root: `ports/powah/powah.hmod` (same sha/size). `cargo horizon-mod check powah.hmod` exit
+0 (`powah 0.2.49 (native-mod, format native-1/7ec3f5b…/e59da90…, for 26.3)`); `fits --build
+7ec3f5b` exit 0 (`7ec3f5b  made for`; the `nightly` alias answers "no SDK in Horizon's releases
+list" offline, exit 2, which is the alias lookup, not a fit verdict). `verify-sdk-package.py
+powah`: exit 0 - package ok, runtime byte-identical (`de5a4d3d395b`), every packed file the
+tree's bytes, R9 tables/dependencies/build script/lib checks ok, **182 passed, 0 failed** (the
+green run's unit log), clippy 0 warnings, check, fits, skills gate PASS.
+
+Visual: screenshots read-open 7 frame(s), sha256 8ee6e7c74922b49ea1f43fe147701ff0f6bf8b98f8e5dc074c2094677cc33008, fe7075a29495d661f379e0e2f196f5c24aa67c92fc48ca91d4b17f9c0f281f9f, cf42f574071d9e0054b63d2aa2c3dbefba92c62386e3e27fbfed99c9bf5d585f, f5441b50e3888b159046bad556eead1529f033b583c078a7e88f521f7d032d33, 2acf787616168917db85cfad1614e7187264a62559d76d1cfb175d43c8d38de5, dae6e8de484cd1dfe1a06c9556b0394ec14aaf9a7ea004e5466a538b79a6e897, 1f0941c9af1d152c771a9ebfbc3cceac083f343f3fd8126f89584de4ee431eff, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); single backend: no other backend tried
+
+The seven frames were taken inside the one default e2e leg and read-open against its parsed
+assertions (verdicts in `ports/_shared/evidence/powah/shots-50004439671/read-verdict.txt`):
+`powah-creativebuttons.png` 120,126 B - the Energy Cell (Creative) panel with its two stacked
+charge slots and the inventory below, agreeing with the parsed `(4,4)`/`(4,29)`/`(8,59)` bounds
+after slice 49's presses; `powah-creativegui.png` - the same panel with the slice-48 stones;
+`powah-buttons.png`, `powah-dischargerbuttons.png`, `powah-dischargergui.png`,
+`powah-furnatorbuttons.png` and `powah-furnatorgui.png` - the earlier slices' panels, each
+agreeing with its own parsed bounds. None shows a widget icon (the buttons are hit regions
+only). All seven PNGs were deleted locally afterwards.
+
+Version: **0.2.48 -> 0.2.49** (one patch). 0.2.48 and earlier sit on the open PR #2666; the
+orchestrator appends 0.2.49 to it. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,test-driven-development,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.49 (for the publish record)
+
+Version 0.2.49 carries, on top of 0.2.48: the buttons on the creative energy cell's screen. A
+press on its redstone widget cycles the saved mode and a press on each of the six side widgets
+toggles that face's transfer type (the creative cell gives only, so its faces default to
+extract), with an all-sides widget that moves every agreeing face - through the pin's
+screen-click -> menu-button pair, the same one the cell's, the discharger's and the furnator's
+screens use - read back from /powah info and /powah side. Proven in game hosted (run
+50004439671): ignore -> on -> off -> ignore, six faces to none, all back to extract, a press
+over no widget changes nothing, and SELFTEST=creativebuttons inverts to EXIT:1. Recut at pin
+7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the hopper's screen (its `WIDE_ENERGY` panel and the 36 player slots, no container
+slots of its own), then the next machine screen. **Exact gap line:** this slice's coverage row
+`the hopper's screen | not ported - the next slice (its WIDE_ENERGY panel)`. **Why it fits
+`machines`:** the same `use_without_item` -> `open_menu` route slice 48 proved, with the hopper's
+own `EnergyHopperContainer` menu declaration (inventory at `(8,59)`, no container slots) and
+`EnergyHopperScreen`'s `WIDE_ENERGY` texture; its Part already owns the block entity and saved
+compound, so no new hook. **In-game assertion:** an empty-handed use of a placed hopper opens its
+screen titled by the block with exactly the player's 36 slots, the parsed `ctl ui` places the
+inventory row at the jar's `(8,59)` on the wide panel, a read-opened frame agrees, and
+`SELFTEST` inverts the open to `EXIT:1`. No bump unless a feature lands (verify unused first).
+
+## Slice 50 - the hopper's screen (0.2.50, pin `7ec3f5b`)
+
+Slice 49's tail `## Next slice` named it:
+
+> **Family:** the hopper's screen (its `WIDE_ENERGY` panel and the 36 player slots, no container
+> slots of its own), then the next machine screen.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` exit 0, dispatchable); registry OURS
+on main (`dispatch-gate.py powah` exit 0, Update route); `precheck-mod.py powah` exit 3 is its
+"already ported, continue it" verdict; manifest 0.2.49 @ `7ec3f5b` + mixins `e59da90` before the
+bump. Registry state read 2026-12-17: `main` entry head **0.2.42**, PR **#2666** ("Update powah
+0.2.49", branch `submit/powah-0.2.44`) **OPEN, not merged** (`mergedAt` null), carrying 0.2.48 and
+0.2.49, and the author repo's releases run through `powah-0.2.49` - so **0.2.50 is unused**.
+Author repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Slice 49's coverage row (the tail's authority):
+
+> | the hopper's screen | `not ported` - the next slice (its `WIDE_ENERGY` panel) |
+
+**Why it fits `machines`:** the same `use_without_item` -> `open_menu` route slice 48 proved, and
+no new hook: the hopper's Part already owns its block entity and saved compound, and the screen
+is declared on the same Part.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `EnergyHopperContainer.init`: `super.init(inventory)` (the tile holds no slots) then `addPlayerInventory(inventory, 8, 59, 4)` - the three main rows at y=59, the hotbar at `59 + 54 + 4` = 117, 58 under it | `inventory/EnergyHopperContainer.java`, `lib/logistics/inventory/AbstractContainer.java` |
+| `EnergyHopperScreen` draws `Textures.WIDE_ENERGY`, 176 x 141, plus the gauge and two text lines | `client/screen/container/EnergyHopperScreen.java`, `client/screen/Textures.java:19` |
+| `EnergyHopperTile`: `getSlotLimit` 0, `canInsert`/`canExtract` false - no slots of its own | `block/hopper/EnergyHopperTile.java` |
+| `EnergyHopperBlock.getContainer` builds the container; `getFacing` is `ALL` | `block/hopper/EnergyHopperBlock.java` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `data/powah/horizon/menu/energy_hopper.json` | new: `{"slots": 1, "data_slots": 0, "results": []}` - the file name is the menu id (`powah:energy_hopper`) |
+| `src/powah.rs` | `HOPPER_MENU`; `hopper_container()` (one slot, no face, no input or output - upstream's menu holds only the player's 36); `hopper_screen()` (176 x 141, `slots: vec![None]`, inventory `(8,59)`); `hopper_family_screen`; `HopperPart`'s `use_without_item` and `screen`; **2 unit tests** |
+| `src/lib.rs` | `registrar.block_container(&hopper, powah::hopper_container())` in the hopper loop |
+| `tools/e2e.sh` | the slice-50 phase after slice 49's, its `SELFTEST=hoppergui` inversion, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.49 -> 0.2.50; the description's slice sentence and the not-yet-ported line |
+
+`runtime.rs` is unchanged (no pure rule is new).
+
+**Pin deviation (the hidden slot).** The pin's content menu type takes **1 to 256** slots
+(`horizon-mod-package/src/content.rs:1608`), so a menu with only the player's 36 cannot be declared
+bare. The hopper's menu type therefore declares one slot that no face reaches and no input names,
+the screen hides it (`slots: vec![None]`), and the server excludes it too
+(`native_hidden_slots` -> `hide_menu_slots`), so a shift-click can never fill it
+(`menu.rs:1709,1798` `Role::Hidden`). This is the same shape `refinedtypes`' energizer and
+`securitycraft`'s keypad already ship ("a menu type needs one"). Upstream's `EnergyHopperContainer`
+has no container slots at all, and the player sees and can use exactly its 36.
+
+### TDD: the red proof, hosted
+
+The phase was written first, with the pre-slice `src/` still on the branch, prepared and dispatched
+on `test/github-actions-powah` (`ROUTE_DECISION backend=github kind=full override=--backend (route
+said github)`, run **50022524139** at `d3ca58f`, conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50022524139/`, canonical copy
+`ports/_shared/evidence/powah-topup/red-slice50-e2e.log`):
+
+```text
+== slice 50: a hopper's use opens its wide screen ==
+  block(20,100,60) = powah:energy_hopper_starter
+  interact: {…"ok":true,"screen":"playing"}
+  screen json: {"screen":"playing","title":null,"slots":0,"container":[]}
+FAIL: the hopper's use did not open a container screen: screen 'playing' ({"buttons":[],"screen":"playing"})
+EXIT:1
+```
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said github)` on the final run
+**50047134075** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at `9fe2597`,
+workflow `selftest_name` default `hoppergui`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50047134075/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **184 passed, 0 failed** |
+| clippy | `EXIT:0` |
+| package build (in-workflow) | `EXIT:0` |
+| native-build | `native-7ec3f5b-469a1db3d899 built and selected for its instance.` `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=hoppergui` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the hopper opened a container screen titled 'Energy Hopper (Starter)', as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 50: a hopper's use opens its wide screen ==
+  block(20,100,60) = powah:energy_hopper_starter
+  interact: {…"ok":true,"screen":"container"}
+  screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Energy Hopper (Starter)"}],"slots":36,"container":[]}
+  ui: gui 427x240, panel origin 125,49; slot widgets: slot-0,…,slot-35
+  slot-9 at 133.0,108.0,16.0,16.0
+  screenshot: powah-hoppergui.png 122045 B sha256 6c881948217b4ee18ce0c4076c7b00da4c1e66464453d643009e138f4dcb487c
+== slice 50: closing the hopper menu returns to the game ==
+  after close: screen 'playing'
+```
+
+The parsed bounds are the jar's: 133,108 = origin(125,49) + (8,59).
+
+**Attempts** (each fixed from its own log): 50022524139 is the red proof above; 50024292486 failed
+the fmt gate (rustfmt wanted slice 50's `assert_eq!` on several lines) *and* still opened no screen -
+the menu type was declared `powah:energy_hopper` while its file was `hopper.json`, so
+`mod_menu_at` found nothing (pin finding 1); 50037128857 passed the main e2e leg (the hopper phase
+in its PASS line) but its inverted leg ran `SELFTEST=1` - the `selftest_name` input's **default**
+wins over the `|| '…'` fallback, and the slice's fail messages carry the family marker the generic
+`SELFTEST=1` phase lacks (pin finding 2); 50047134075 green.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the hopper's screen (`EnergyHopperScreen` over `EnergyHopperContainer`) | **tested** - an empty-handed use opens the menu titled 'Energy Hopper (Starter)' with exactly the player's 36 slots and none of the hopper's own; inventory row `(8,59)` parsed on the 176 x 141 panel and read-opened |
+| closing it | **tested** - returns to `playing` |
+| the inverted leg | **tested** - `SELFTEST=hoppergui` demands the screen stayed closed and fails `EXIT:1` |
+| the drawn FE gauge and text lines | `not ported` - `screen_draw` work, like the cell's, furnator's and discharger's |
+| the hopper screen's side/redstone buttons | `not ported` - the next slice (the press pair) |
+| the other machine screens (solar, thermo, magmator, transmitter, ender cell, reactor) | `not ported` - one per slice |
+
+### Deviations slice 50 adds
+
+1. One hidden menu slot stands where upstream has none (the pin's menu-type minimum, above). It is
+   never shown, never routed to, and the player's view is exactly upstream's 36.
+2. The panel carries no gauge or text: `screen_draw` work not carried (slice 42's deviation 1).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. A content menu type's id is `<id>:<file name>` under `data/<id>/horizon/menu/` - not a name the
+   mod picks. A `hopper.json` declared as `powah:energy_hopper` refuses every open silently
+   (`mod_menu_at` None -> `MenuOpen::Refused`); renaming the file to `energy_hopper.json` matched it.
+2. A dispatched workflow's `selftest_name` input **default** (the template's `"1"`) is what a
+   `gh workflow run` without `-f` uses; editing only the `|| '1'` fallback expression changes
+   nothing, and the inverted leg then runs the generic inversion.
+3. The fmt gate is part of the ladder: its failure stops the unit run (the first attempt has no
+   unit log). `cargo fmt --check` locally caught nothing because the local rustfmt is not the
+   pinned one; the workflow's diff is the authority.
+
+### Package
+
+Two local `cargo horizon-mod build` runs (bare tool via PATH, `CARGO_INCREMENTAL=0`, no
+`Cargo.lock` in the tree): `BUILD_EXIT:0` both, `cmp` **identical** - **842,746 B**, sha256
+**`b78c4d196fcfae8f12f5050bb35648b03847c45e47b1b75f6df7ba2a71f9cc0e`**, deployed to
+`ports/powah/powah.hmod` (same sha/size). The first pair of builds (842,632 B, sha
+`0f4000a7…`) was cut before the description's slice-50 sentence was added and is superseded;
+the hosted run's branch carried the version bump but not that sentence, so its in-workflow package
+differs from the delivered one in the description text only. `cargo horizon-mod check powah.hmod` exit 0;
+`fits --build 7ec3f5b` exit 0 (`7ec3f5b  made for`). `verify-sdk-package.py powah` exit 0: package ok, runtime byte-identical (`de5a4d3d395b`), every packed file the tree's bytes, R9 tables/dependencies/build script/lib checks ok, tests 182 (the stored `sdk-test.log`; the green run's own `unit.log` is 184), clippy 0 warnings, check, fits, skills gate PASS.
+
+Visual: screenshots read-open 1 frame(s), sha256 6c881948217b4ee18ce0c4076c7b00da4c1e66464453d643009e138f4dcb487c, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); single backend: no other backend tried
+
+The frame was taken inside the one default e2e leg and read-open against its parsed assertions
+(verdict in `ports/_shared/evidence/powah/shots-50047134075/read-verdict.txt`):
+`powah-hoppergui.png` 122,045 B - the wide 176 x 141 panel centred in the 427 x 240 window with
+the player's three inventory rows and hotbar below it and no container-slot frames, agreeing with
+the parsed 36 slots, 0 container slots and `(8,59)` row. No widget icon is drawn (the gauge and
+text are `screen_draw` work not carried). The PNG was deleted locally afterwards.
+
+Version: **0.2.49 -> 0.2.50** (one patch). 0.2.49 and earlier sit on the open PR #2666; the
+orchestrator appends 0.2.50 to it. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,test-driven-development,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.50 (for the publish record)
+
+Version 0.2.50 carries, on top of 0.2.49: the energy hopper's screen. An empty-handed use of a
+placed hopper now opens its own menu - upstream's `EnergyHopperScreen` over
+`EnergyHopperContainer`: the `WIDE_ENERGY` 176 x 141 panel titled by the block, the player's 36
+inventory slots at the jar's (8,59) and no container slots of the hopper's own - through the
+pin's `use_without_item` -> `open_menu` route, where it previously opened nothing. Proven in game
+hosted (run 50047134075): title and 36 slots parsed, inventory row at (8,59) read back from
+`ctl ui`, the frame read-open, closing back to the game, and SELFTEST=hoppergui inverts to
+EXIT:1. Recut at pin 7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the hopper screen's buttons (its `EnergyHopperScreen` extends `AbstractEnergyScreen`,
+so it draws the six side widgets, the all widget and the redstone widget), then the next machine
+screen. **Exact gap line:** this slice's coverage row
+`the hopper screen's side/redstone buttons | not ported - the next slice (the press pair)`.
+**Why it fits `machines`:** the press pair is proven on the cell, discharger, furnator and
+creative cell Parts, and `energy_screen_click`/`energy_screen_button` already answer for the
+family screens they name - extending them to `hopper_family_screen` is the only step.
+**In-game assertion:** on the opened hopper screen, a press on the redstone widget cycles the
+saved mode read back from `/powah info`, each side widget toggles its face read back from
+`/powah side`, and `SELFTEST` inverts the cycle to `EXIT:1`. No bump unless a feature lands
+(verify unused first).
+
+## Slice 51 - the hopper screen's buttons (0.2.51, pin `7ec3f5b`)
+
+Slice 50's tail `## Next slice` named it:
+
+> **Family:** the hopper screen's buttons (its `EnergyHopperScreen` extends
+> `AbstractEnergyScreen`, so it draws the six side widgets, the all widget and the
+> redstone widget), then the next machine screen.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an
+Update, never an Add`, exit 0); `precheck-mod.py powah` exit 3 is its "already ported,
+continue it" verdict; manifest 0.2.50 @ `7ec3f5b` + mixins `e59da90` before the bump.
+Registry state read 2026-12-17: `main` entry head **0.2.42**, PR **#2666** ("Update powah
+0.2.50", branch `submit/powah-0.2.44`) **OPEN, not merged** (`mergedAt` null), carrying
+0.2.46-0.2.50, and the author repo's releases run through `powah-0.2.50` - so **0.2.51 is
+unused**. (One contents-API read answered HTTP 403 rate-limit; retried with the
+campaign's legacy token, an observation delay, not a run failure.)
+Author repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Slice 50's coverage row (the tail's authority):
+
+> | the hopper screen's side/redstone buttons | `not ported` - the next slice (the press pair) |
+
+**Why it fits `machines`:** no new content family and no new hook family: the hopper's
+Part already owns its block entity, screen and saved compound, the press pair
+(`screen_click` -> `menu_button`) is the one slices 44, 46, 47 and 49 proved on the
+cell, the discharger, the furnator and the creative cell, and
+`energy_screen_click`/`energy_screen_button` already answer for the family tables -
+`button_screen` now names the hopper family too.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `EnergyHopperScreen extends AbstractEnergyScreen<EnergyHopperTile, EnergyHopperContainer>`, so it inherits the six 5x5 side buttons, the 5x5 all button and the 9x8 redstone button | `client/screen/container/EnergyHopperScreen.java`; `lib/client/screen/container/AbstractEnergyScreen.java:48-60`; `AbstractTileScreen.java:90-100` |
+| The same offsets as the cell, the discharger, the furnator and the creative cell: side buttons `(176 + xOffset + 8, 4 + yOffset + 10)` over `[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`, all at `(190, 8)`, redstone at `(178, 34)` | slices 44/46/47/49's tables, re-measured for the hopper |
+| `EnergyHopperTile` is an `AbstractEnergyStorage`, so `getTransferType()` is `Transfer.ALL`: a side press walks `all -> extract -> receive -> none -> all` and `SideConfig.nextTypeAll` resets disagreeing faces to `ALL` / advances agreeing ones | `block/hopper/EnergyHopperTile.java`; `lib/logistics/energy/SideConfig.java`, `lib/logistics/Transfer.java` |
+| The press is `NextEnergyConfigPacket` / `NextRedstoneModePacket` -> `clickMenuButton` on the tile | `network/...`, `lib/client/screen/container/AbstractEnergyScreen` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/powah.rs` | `button_screen` gains `hopper_family_screen`; `HopperPart`'s `BlockEntityPart` gains `menu_button` (`energy_screen_button`) and `screen_click` (`energy_screen_click`); **2 unit tests** (`the_hopper_screen_answers_the_jars_button_rectangles`, `a_hoppers_menu_button_patches_its_own_saved_state`) |
+| `tools/e2e.sh` | the slice-51 phase after slice 50's close, its `SELFTEST=hopperbuttons` inversion, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.50 -> 0.2.51; the description's slice sentence |
+| `README.md`, `CONTENT.md` | the slice notes and the two SELFTEST lines; no content file changed |
+
+`runtime.rs` is unchanged: the eight rectangles and `button_press` are slice 44's,
+`has_redstone_mode`/`has_side_config` already name the hopper, and the storage default
+(`ALL`) is what `default_transfer` already returns for it.
+
+### TDD: the red proof, hosted
+
+The slice-51 phase was written first with the pre-slice `src/powah.rs` (0.2.50's bytes) on
+the branch, prepared and dispatched on `test/github-actions-powah`
+(`ROUTE_DECISION backend=github kind=full override=--backend (route said buildpulse)`,
+the route preferring the new BuildPulse backend at GH core 94%; run **50067071268** at
+`cc4420d`, conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50067071268/`, canonical copy
+`ports/_shared/evidence/powah-topup/red-slice51-e2e.log`):
+
+```text
+== slice 51: the hopper screen's buttons ==
+  block(20,100,60) = powah:energy_hopper_starter
+  ui: gui 427x240, panel origin 125,49
+  click redstone at 307,87
+  redstone after one click: ignore (Energy Hopper at 20,100,60: 0/1000000 FE (comparator 0, facing north, charging 500 FE/t, 1000 FE/t a side, t=2253))
+FAIL: the first redstone click did not set ON: 'Energy Hopper at 20,100,60: 0/1000000 FE (comparator 0, facing north, charging 500 FE/t, 1000 FE/t a side, t=2253)'
+EXIT:1
+```
+
+The unit half is green on purpose: the press pair is glue and the in-game phase is the
+test that can fail (the shape of slices 42, 43, 45, 48, 49 and 50).
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said buildpulse)` on run
+**50069718033** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at
+`bd7537d`, workflow `selftest_name` default `hopperbuttons`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50069718033/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **186 passed, 0 failed** |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **843,065 B** sha256 `1a8e897d1e67555526a3d6b7e578ceba780bda5fe5273202c5e61802d068e9e4` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `native-7ec3f5b-24f45c6831c4 built and selected for its instance.` `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=hopperbuttons` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the hopper's redstone button set the mode to on, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 51: the hopper screen's buttons ==
+  block(20,100,60) = powah:energy_hopper_starter
+  ui: gui 427x240, panel origin 125,49
+  click redstone at 307,87
+  redstone after one click: on (Energy Hopper at 20,100,60: 0/1000000 FE (comparator 0, facing north, charging 500 FE/t, 1000 FE/t a side, redstone on, t=2567))
+  redstone after two clicks: off
+  redstone after three clicks: ignore
+  click no-button at 125,49
+  click down at 311,71
+  side down: extract (Machine at 20,100,60 (side down=extract,up=all,north=all,south=all,west=all,east=all, t=2662))
+  side up: all (...)
+  click up at 311,59
+  side up: extract (...)
+  click north at 311,65
+  side north: extract (...)
+  click south at 317,71
+  side south: extract (...)
+  click west at 305,65
+  side west: extract (...)
+  click east at 317,65
+  side east: extract (... all six extract ...)
+  click all at 317,59
+  side down: receive (... all six receive ...)
+  side east: receive (...)
+  click down at 311,71
+  side down: none (... down none, the other five receive ...)
+  click all at 317,59
+  side down: all (... all six all ...)
+  side east: all (...)
+  screenshot: powah-hopperbuttons.png 122300 B sha256 40b0ec04830b0918a8d1c7157e1232bce706f7ae1bee5785244ba3b3d80709f6
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,49):
+redstone `(182,38)`, down `(186,22)`, up `(186,10)`, north `(186,16)`, south `(192,22)`,
+west `(180,16)`, east `(192,16)`, all `(192,10)`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the redstone button on the hopper screen | **tested** - three presses read `on`, `off`, `ignore` back from `/powah info` |
+| the six side-config widgets | **tested** - each press walks its own face `all -> extract`, read from `/powah side` while the other five stay `all` |
+| the all-sides widget | **tested** - over six agreeing `extract` faces it advances every face to `receive`; over a mixed set (down `none`, five `receive`) it resets every face to `all` |
+| the hit test | **tested** - a press over no widget leaves the mode alone; the rectangles are the shared unit-tested ones |
+| the inverted leg | **tested** - `SELFTEST=hopperbuttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the drawn button icons (CONFIG/REDSTONE textures), hover, tooltips | `not ported` - `screen_draw`/`screen_tooltip` work |
+| the hopper's drawn FE gauge and text lines | `not ported` - `screen_draw` work (slice 50's row) |
+| the other machine screens (solar, thermo, magmator, transmitter, ender cell, reactor) | `not ported` - one per slice |
+
+### Deviations slice 51 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the five families: the redstone widget is id 7 for a
+   hopper as for a cell, a discharger, a furnator and a creative cell (the pin gives one
+   int; upstream sends it as its own packet).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. The hopper's faces default to `ALL` like any energy storage's, so its side widget
+   walks the four-type cycle (unlike the discharger's, furnator's and creative cell's
+   two-type toggle). The e2e reads it back from `/powah side`.
+2. `gh-slice.sh prepare` re-writes both workflow configs from the templates on every run,
+   so the named `selftest_name` must be re-applied on the branch after each prepare
+   (slice 48's finding 2); the amendment push is `[skip ci]`.
+3. The dispatch route now prefers the new BuildPulse backend (`ROUTE_BACKEND=buildpulse`
+   at GH core 94%, active 25 >= limit 20); the explicit `--backend github` override
+   pinned GitHub as the brief required and the `ROUTE_DECISION` line records it.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **843,065 B**,
+sha256 **`1a8e897d1e67555526a3d6b7e578ceba780bda5fe5273202c5e61802d068e9e4`** - and
+`gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed it to
+`ports/powah/powah.hmod` (same sha/size; `package-deployed.txt`). `cargo horizon-mod
+check` exit 0; `fits --build 7ec3f5b` exit 0 (`7ec3f5b  made for`). `verify-sdk-package.py
+powah` exit 0: package ok, runtime byte-identical (`de5a4d3d395b`), every packed file the
+tree's bytes, R9 tables/dependencies/build script/lib checks ok, 186 passed 0 failed,
+clippy 0 warnings, check, fits, skills gate PASS.
+
+Visual: screenshots read-open 9 frame(s), sha256 40b0ec04830b0918a8d1c7157e1232bce706f7ae1bee5785244ba3b3d80709f6, e6baf4b90dae3518fdece22ec8da57452dfe5b3b8f39b2d0691e4d2caa2d6ccf, ca185b1c5b954441bfa56ff5e3ecb261a37ae053820c9c797aa3925f6307d4b8, 5cc8a1e2cee3f8b23cd10d6ab311bdfd9aa50bf1b2fd43618547ba85efa16e32, 01b7d43aa70acb27ac699df448ef679778c83f0f5f5c95d7a7bc54e83b8e6271, 0eab026af296cb159b7b4cb581a3b9445dc9f0fb40ff0e048395538964d3edbc, dfe1e3ffb02e59949f9273763ff0923f789a3acfef2ce88288bfd12ae97a043c, 0277d2d2cc0fb1a5175f1fcb8c6b3cc752361da5b10490ef95c4ca7188de20e2, 43b070b27074d29d0168a0250a0f87550632802637bc6f0d4a714bd774cad7ea, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); single backend: no other backend tried
+
+The nine frames were taken inside the one default e2e leg and read-open against its
+parsed assertions (verdicts in `ports/_shared/evidence/powah/shots-50069718033/read-verdict.txt`):
+`powah-hopperbuttons.png` 122,300 B - the wide 176 x 141 Energy Hopper panel with the
+player's inventory rows and hotbar below it and no container-slot frames, agreeing with
+the parsed 36 slots, 0 container slots and `(8,59)` row after slice 51's presses;
+`powah-hoppergui.png` - the same panel before the presses; `powah-buttons.png`,
+`powah-creativebuttons.png`, `powah-creativegui.png`, `powah-dischargerbuttons.png`,
+`powah-dischargergui.png`, `powah-furnatorbuttons.png` and `powah-furnatorgui.png` - the
+earlier slices' panels, each agreeing with its own parsed bounds. None shows a widget icon
+(the buttons are hit regions only). All nine PNGs were deleted locally afterwards.
+
+Version: **0.2.50 -> 0.2.51** (one patch). 0.2.50 and earlier sit on the open PR #2666; the
+orchestrator appends 0.2.51 to it. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.51 (for the publish record)
+
+Version 0.2.51 carries, on top of 0.2.50: the buttons on the energy hopper's screen. A
+press on its redstone widget cycles the saved mode and a press on each of the six side
+widgets walks that face's transfer type (the hopper is a storage, so its faces default to
+all and cycle all -> extract -> receive -> none), with an all-sides widget that resets
+disagreeing faces and advances agreeing ones - through the pin's screen-click ->
+menu-button pair, the same one the cell's, the discharger's, the furnator's and the
+creative cell's screens use - read back from /powah info and /powah side. Proven in game
+hosted (run 50069718033): ignore -> on -> off -> ignore, six faces to extract, all to
+receive, a mixed set back to all, a press over no widget changes nothing, and
+SELFTEST=hopperbuttons inverts to EXIT:1. Recut at pin 7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the next machine screen, the solar panel's first (`EnergySolarScreen` over
+its container - the same `use_without_item` -> `open_menu` route slice 48 proved), then
+its buttons. **Exact gap line:** this slice's coverage row `the other machine screens
+(solar, thermo, magmator, transmitter, ender cell, reactor) | not ported - one per slice`.
+**Why it fits `machines`:** the solar Part already owns its block entity and saved
+compound, its menu needs one content declaration and one container, and the redstone/
+side press pair is the one this slice and slices 44/46/47/49 proved. **In-game
+assertion:** an empty-handed use of a placed solar panel opens its screen titled by the
+block with its parsed slots at the jar's bounds, a press on its redstone widget cycles
+the mode read back from `/powah info`, a press on a side widget toggles that face read
+back from `/powah side`, a read-opened frame agrees, and `SELFTEST` inverts the cycle to
+`EXIT:1`. No bump unless a feature lands (verify unused first).
+
+## Slice 52 - the solar panel's screen and its buttons (0.2.52, pin `7ec3f5b`)
+
+Slice 51's tail `## Next slice` named it:
+
+> **Family:** the next machine screen, the solar panel's first (`EnergySolarScreen` over
+> its container - the same `use_without_item` -> `open_menu` route slice 48 proved), then
+> its buttons.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an
+Update, never an Add`, exit 0); `precheck-mod.py powah` exit 3 is its "already ported,
+continue it" verdict; manifest 0.2.51 @ `7ec3f5b` + mixins `e59da90` before the bump.
+Registry state read 2026-12-17 at the gate: `main` entry head **0.2.42**, PR **#2666**
+("Update powah 0.2.51", branch `submit/powah-0.2.44`) **OPEN, not merged** (`mergedAt`
+null), carrying 0.2.46-0.2.51, and the author repo's releases run through
+**`powah-0.2.51`** - so **0.2.52 is unused** and the feature lands (a new screen, a new
+menu, a new press surface), so this slice bumps. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Slice 51's coverage row (the tail's authority):
+
+> | the other machine screens (solar, thermo, magmator, transmitter, ender cell, reactor) | `not ported` - one per slice |
+
+**Why it fits `machines`:** no new content family and no new hook family: the solar's
+Part already owns its block entity and saved compound, the open route is
+`use_without_item` -> `open_menu` (slice 48), and the press pair
+(`screen_click` -> `menu_button`) is the one slices 44, 46, 47, 49 and 51 proved - the
+`button_screen` table gains the solar family and the Part the same two methods.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `SolarScreen extends AbstractEnergyScreen<SolarTile, SolarContainer>` over `Textures.WIDE_ENERGY`, 176 x 141 | `client/screen/container/SolarScreen.java`; `client/screen/Textures.java:19` |
+| `SolarContainer.init`: `super.init(inventory)` (adds no tile slot) then `addPlayerInventory(inventory, 8, 59, 4)` - three main rows at y=59, hotbar 58 below | `inventory/SolarContainer.java`; `lib/logistics/inventory/AbstractContainer.java:48-56` |
+| `Containers.SOLAR` is registered as `solar` - the menu id `powah:solar` | `inventory/Containers.java:28` |
+| `SolarTile.isEnergyPresent` is `Direction.DOWN` only, so `SideConfig.setType` refuses the other five faces and `isAllEquals` compares only faces it can present | `block/solar/SolarTile.java:92`; `lib/logistics/energy/SideConfig.java` |
+| `SolarTile` is an `AbstractEnergyProvider`: `getTransferType()` is `EXTRACT`, so a down press toggles `extract <-> none` and the all widget advances it | `lib/block/AbstractEnergyProvider.java`; `lib/logistics/Transfer.java` |
+| The press is `NextEnergyConfigPacket` / `NextRedstoneModePacket` -> `clickMenuButton` on the tile | `network/packet/...`; `lib/client/screen/container/AbstractEnergyScreen.java:48-61`; `AbstractTileScreen.java:90-100` |
+
+The eight widget rectangles are the same 176-wide panel's the cell, the discharger, the
+furnator, the hopper and the creative cell answer (slices 44-51): side buttons
+`(176 + xOffset + 8, 4 + yOffset + 10)` over `[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`, the
+all button at `(190, 8)`, the redstone button at `(178, 34)`.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `data/powah/horizon/menu/solar.json` | new: `{"slots": 1, "data_slots": 0, "results": []}` - the file name is the menu id (`powah:solar`) |
+| `src/powah.rs` | `SOLAR_MENU`; `solar_container` menu; `solar_screen`; `solar_family_screen`; `button_screen`; `SolarPart`'s `use_without_item`, `screen`, `menu_button`, `screen_click`; `energy_faces` (`isEnergyPresent`); the default face types; the press rule's face mask; **4 unit tests** |
+| `src/runtime.rs` | `default_sides`, `next_all_sides` and `button_press` take the six-face mask (upstream's `isEnergyPresent`); the existing tests extended, no new rule |
+| `tools/e2e.sh` | the slice-52 phases after slice 51's, their `SELFTEST=solargui` / `SELFTEST=solarbuttons` inversions, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.51 -> 0.2.52; the description's slice sentence and the not-yet-ported line |
+| `README.md`, `CONTENT.md` | the slice notes and the two SELFTEST lines; one content file added |
+
+**Pin deviation (the hidden slot).** The pin's content menu type takes **1 to 256** slots
+(`horizon-mod-package/src/content.rs:1608`), so a menu with only the player's 36 cannot be
+declared bare. `SolarContainer` adds no slot of its own even though `SolarTile` holds one,
+so the solar's menu declares the one charge slot and the screen hides it
+(`slots: vec![None]`; `native_hidden_slots` -> `hide_menu_slots` keeps it out of the menu
+the server routes to). The slot stays automation-reachable through the block's own
+container, as upstream's tile inventory is; the player sees exactly upstream's 36.
+
+### TDD: the red proof, hosted
+
+The two phases were written first with the pre-slice `src/` (0.2.51's bytes) on the branch,
+prepared and dispatched on `test/github-actions-powah` (`ROUTE_DECISION backend=groundbox
+kind=full runner_label=groundbox-4vcpu-ubuntu-2404`), run **50090376646** at `a26fde6`,
+conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50090376646/`, canonical copy
+`ports/_shared/evidence/powah-topup/red-slice52-e2e.log`:
+
+```text
+== slice 52: a solar panel's use opens its screen ==
+  block(20,100,60) = powah:solar_panel_starter
+  interact: {…"ok":true,"screen":"playing"}
+  screen json: {"screen":"playing","title":null,"slots":0,"container":[]}
+FAIL: the solar panel's use did not open a container screen: screen 'playing' ({"buttons":[],"screen":"playing"})
+EXIT:1
+```
+
+The unit half is green on purpose: the press pair and the open route are glue and the
+in-game phase is the test that can fail (the shape of slices 42, 43, 45, 48, 49, 50 and 51).
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04` (route: *GH queued:
+active 50 >= limit 20; Cloudflare ineligible (platform boundary); Sengi at capacity
+(active 12/8); Groundbox at capacity (active 4/4); BuildPulse fifth unavailable (API
+status probe failed (HTTP 401)); CircleCI token invalid/suspended*) on run **50097965520**
+(`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at `e21fe2e`,
+workflow `selftest_name` default `solarbuttons`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50097965520/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **190 passed, 0 failed** |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **844,985 B** sha256 `c1dedc2c034d51a0e048c20e08f2bf68e90557ed62f31975a9e2f52dd6e36a22` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `native-7ec3f5b-a8a3d3621cf9 built and selected for its instance.` `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=solarbuttons` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the solar's redstone button set the mode to on, as it should (selftest: must fail)` |
+
+The phases' assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 52: a solar panel's use opens its screen ==
+  block(20,100,60) = powah:solar_panel_starter
+  interact: {…"ok":true,"screen":"container"}
+  screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Solar Panel (Starter)"}],"slots":36,"container":[]}
+  ui: gui 427x240, panel origin 125,49; slot widgets: slot-0,…,slot-35
+  slot-9 at 133.0,108.0,16.0,16.0
+== slice 52: the solar screen's buttons ==
+  block(20,100,60) = powah:solar_panel_starter
+  ui: gui 427x240, panel origin 125,49
+  click redstone at 307,87
+  redstone after one click: on (Solar Panel at 20,100,60: 600/20000 FE (comparator 0, sky open, day true, generating 20 FE/t, 80 FE/t a side, charge empty, redstone on, t=2709))
+  redstone after two clicks: off
+  redstone after three clicks: ignore
+  click no-button at 125,49
+  side down: extract (Machine at 20,100,60 (side down=extract,up=none,north=none,south=none,west=none,east=none, t=2783))
+  side up: none (…)
+  click down at 311,71
+  side down: none (Machine at 20,100,60 (side down=none,…))
+  click down at 311,71
+  side down: extract (…)
+  click up at 311,59
+  side up: none (…)
+  click up at 311,59
+  side up: none (…)
+  click all at 317,59
+  side down: none (…)
+  click all at 317,59
+  side down: extract (…)
+  screenshot: powah-solarbuttons.png 135033 B sha256 afe7b9fbb431a152445ae0648009dbd02b6f1c4c71a589a3a2285879852c3b4d
+```
+
+The parsed bounds are the jar's: 133,108 = origin(125,49) + (8,59).
+
+**Attempts** (each fixed from its own log): 50095216807 at `fb76101` failed the fmt gate -
+a doc comment glued to its `fn` line (`never blocks a move.fn face_allows(`) is a syntax
+error, fixed and re-dispatched; 50097965520 green.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the solar's screen (`SolarScreen` over `SolarContainer`) | **tested** - an empty-handed use opens 'Solar Panel (Starter)' with exactly the player's 36 slots and none of the panel's own; inventory row `(8,59)` parsed on the 176 x 141 panel and the frame read-open |
+| closing it | **tested** - returns to `playing` |
+| the redstone widget | **tested** - three presses read `on`, `off`, `ignore` back from `/powah info` |
+| the six side widgets | **tested** - down toggles `extract <-> none` read from `/powah side`; a press on up twice leaves it `none`, because `SolarTile.isEnergyPresent` is its down face |
+| the all widget | **tested** - advances the one present face (`extract -> none -> extract`) |
+| the hit test | **tested** - a press over no widget changes neither the mode nor a face |
+| the inverted leg | **tested** - `SELFTEST=solarbuttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the drawn FE gauge, icons, hover, tooltips | `not ported` - `screen_draw` work |
+| the other machine screens (thermo, magmator, transmitter, ender cell, reactor) | `not ported` - one per slice |
+
+### Deviations slice 52 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the six families: the redstone widget is id 7 for a solar
+   as for a cell, a discharger, a furnator, a hopper and a creative cell.
+3. One hidden menu slot stands where upstream's `SolarContainer` shows none (the pin's
+   menu-type minimum, above).
+4. Upstream's `SideConfig.isAllEquals` skips the DOWN face (its loop starts at i=1); the
+   port compares every face the machine presents. This slice's one-face machine is exact
+   either way; on an all-face machine the two rules differ only when DOWN disagrees with
+   the rest (the hopper's mixed-set assertion of slice 51). Recorded, not changed, so
+   slice 51's proven behaviour stays as measured.
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. `isEnergyPresent` gates the **button press**, not just the move: five of a solar's six
+   side widgets are refused by `SideConfig.setType`, and the all widget's agreement test
+   is trivial with one face. The e2e proves both (up twice stays `none`).
+2. `SolarContainer` adds no slot of its own although `SolarTile` holds one - the same
+   hidden-slot shape as the hopper's menu.
+3. `gh-slice.sh prepare` re-writes both workflow configs, so the named `selftest_name`
+   default must be re-applied on the branch after every prepare (slices 48/50's finding,
+   repeated: the [skip ci] amendment push).
+4. `rustfmt --check` on the port's files is a cheap parse gate before a hosted dispatch: it
+   caught the glued doc comment the eye missed. Only syntax errors are trusted from it (the
+   local rustfmt is not the pinned one), never formatting verdicts.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **844,985 B**,
+sha256 **`c1dedc2c034d51a0e048c20e08f2bf68e90557ed62f31975a9e2f52dd6e36a22`** - and
+`gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed it to
+`ports/powah/powah.hmod` (same sha/size; `package-deployed.txt`). `cargo horizon-mod
+check` exit 0; `fits --build 7ec3f5b` exit 0 (`7ec3f5b  made for`). Final gates, all exit 0:
+`check-slice.py powah --strict` (`pin, ladder, both verdicts, notes`),
+`check-e2e-logs.py powah --strict` (242 logs, 0 missing-exit, 0 bad-exit),
+`check-skills.py --notes ports/powah --strict`, `--vision` and `--ci` on this file and on
+`var/migration/slice-powah-topup.md`, and `verify-sdk-package.py powah` (1/1: package ok,
+runtime byte-identical `20d0b6f1a109`, every packed file the tree's bytes, 190 passed,
+clippy 0 warnings, check, fits, skills gate PASS).
+
+Visual: screenshots read-open 1 frame(s), sha256 afe7b9fbb431a152445ae0648009dbd02b6f1c4c71a589a3a2285879852c3b4d, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04); single backend: no other backend tried
+
+The frame was taken inside the one default e2e leg and read-open against its parsed
+assertions (verdict in `ports/_shared/evidence/powah/shots-50097965520/read-verdict.txt`):
+`powah-solarbuttons.png` 135,033 B - the wide 176 x 141 panel centred in the 427 x 240
+window with the player's three inventory rows and hotbar below it and no container-slot
+frames, agreeing with the parsed 36 slots, 0 container slots and `(8,59)` row; no widget
+icon (the buttons are hit regions) and no gauge or text (screen_draw work not carried).
+The other nine frames of the artifact are the earlier slices' screens, re-rendered by the
+full run and each verified in its own run; all ten PNGs were deleted locally afterwards.
+
+Version: **0.2.51 -> 0.2.52** (one patch). 0.2.51 and earlier sit on the open PR #2666; the
+orchestrator appends 0.2.52 to it. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.52 (for the publish record)
+
+Version 0.2.52 carries, on top of 0.2.51: the solar panel's screen and its buttons. An
+empty-handed use of a placed solar panel now opens its own menu - upstream's SolarScreen
+over SolarContainer: the WIDE_ENERGY 176 x 141 panel titled by the block, the player's 36
+inventory slots at the jar's (8,59) and none of the panel's own - and on it the redstone
+widget cycles the saved mode while the side widgets honour SolarTile.isEnergyPresent (its
+bottom face only): the down face toggles extract/none and the all widget advances it,
+where a press on any other face changes nothing. Proven in game hosted (run 50097965520):
+title and 36 slots parsed, inventory row at (8,59) read back from ctl ui, ignore -> on ->
+off -> ignore, down extract -> none -> extract, up refused twice, the frame read-open,
+closing back to the game, and SELFTEST=solarbuttons inverts to EXIT:1. Recut at pin
+7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the next machine screen, the thermo generator's (`ThermoScreen` over its
+container - the same `use_without_item` -> `open_menu` route slice 48 proved), then its
+buttons. **Exact gap line:** this slice's coverage row
+`the other machine screens (thermo, magmator, transmitter, ender cell, reactor) | not
+ported - one per slice`. **Why it fits `machines`:** the thermo Part already owns its
+block entity, tank and saved compound, its menu needs one content declaration and one
+container, and the redstone/side press pair is the one slices 44/46/47/49/51/52 proved
+(the thermo is a storage-like tile with a tank, so all six faces are energy sides -
+`expect_face` on every face toggles the four-type cycle). **In-game assertion:** an
+empty-handed use of a placed thermo generator opens its screen titled by the block with
+its parsed slots at the jar's bounds, a press on its redstone widget cycles the mode read
+back from `/powah info`, a press on a side widget walks that face read back from
+`/powah side`, a read-opened frame agrees, and `SELFTEST` inverts the cycle to `EXIT:1`.
+No bump unless a feature lands (verify unused first).
+
+## Slice 53 - the thermo generator's screen and its buttons (0.2.53, pin `7ec3f5b`)
+
+Slice 52's tail `## Next slice` named it:
+
+> **Family:** the next machine screen, the thermo generator's (`ThermoScreen` over its
+> container - the same `use_without_item` -> `open_menu` route slice 48 proved), then its
+> buttons.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an
+Update, never an Add`, exit 0); `precheck-mod.py powah` exit 3 is its "already ported,
+continue it" verdict; manifest 0.2.52 @ `7ec3f5b` + mixins `e59da90` before the bump.
+Registry state read 2026-12-17 at the gate: `main` entry head **0.2.42**, PR **#2666**
+("Update powah 0.2.52", branch `submit/powah-0.2.44`) **OPEN, not merged** (`mergedAt`
+null), carrying 0.2.46-0.2.52, and the author repo's releases run through
+**`powah-0.2.52`** - so **0.2.53 is unused** and the feature lands (a new screen, a new
+menu, a new press surface), so this slice bumps. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Slice 52's coverage row (the tail's authority):
+
+> | the other machine screens (thermo, magmator, transmitter, ender cell, reactor) | `not ported` - one per slice |
+
+**Why it fits `machines`:** no new content family and no new hook family: the thermo's
+Part already owns its block entity, tank and saved compound, the open route is
+`use_without_item` -> `open_menu` (slice 48), and the press pair
+(`screen_click` -> `menu_button`) is the one slices 44, 46, 47, 49, 51 and 52 proved -
+the `button_screen` table gains the thermo family and the Part the same two methods.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `ThermoScreen extends AbstractEnergyScreen<ThermoTile, ThermoContainer>` over `Textures.THERMO`, 176 x 166 | `client/screen/container/ThermoScreen.java`; `client/screen/Textures.java:38` |
+| `ThermoContainer.init`: `super.init(inventory, te)` then `addSlot(new SlotBase(te.getInventory(), 0, 4, 54))` and `addPlayerInventory(inventory, 8, 84, 4)` - the one charge slot, then the player inventory with its first row at 84 | `inventory/ThermoContainer.java`; `lib/logistics/inventory/AbstractContainer.java:48-56` |
+| `Containers.THERMO` is registered as `thermo` - the menu id `powah:thermo` | `inventory/Containers.java:29` |
+| `ThermoTile extends AbstractEnergyProvider<ThermoBlock>` and does not override `isEnergyPresent`: every face is an energy side (`AbstractEnergyStorage`'s default). `AbstractEnergyProvider.getTransferType()` is `Transfer.EXTRACT` | `block/thermo/ThermoTile.java`; `lib/block/AbstractEnergyProvider.java:24`; `lib/block/AbstractEnergyStorage.java:151` |
+| A face press is `Transfer.next(EXTRACT)`: `extract <-> none`; the all widget's `isAllEquals` loop starts at i=1 (skips DOWN) and `nextTypeAll` resets disagreeing faces to `ALL` or advances agreeing ones | `lib/logistics/energy/SideConfig.java:53-96`; `lib/logistics/Transfer.java` |
+| The press is `NextEnergyConfigPacket` / `NextRedstoneModePacket` -> `clickMenuButton` on the tile | `network/...`; `lib/client/screen/container/AbstractEnergyScreen.java`; `AbstractTileScreen.java:90-100` |
+
+The orchestrator's brief summarised the thermo as a storage-like tile whose faces walk
+the four-type cycle; re-derived at the gate from the jar it is an
+`AbstractEnergyProvider`, so each face toggles `extract <-> none`. The in-game read below
+proved the two-type walk (`extract -> none -> extract`) and the all widget's
+`all -> none` step - the artefact wins, and the four-type cycle belongs to a storage
+like the hopper.
+
+The eight widget rectangles are the same 176-wide panel's the cell, the discharger, the
+furnator, the hopper, the solar and the creative cell answer (slices 44-52): side buttons
+`(176 + xOffset + 8, 4 + yOffset + 10)` over `[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`, the
+all button at `(190, 8)`, the redstone button at `(178, 34)`.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `data/powah/horizon/menu/thermo.json` | new: `{"slots": 1, "data_slots": 0, "results": []}` - the file name is the menu id (`powah:thermo`) |
+| `src/powah.rs` | `THERMO_MENU`; `thermo_container`; `thermo_screen`; `thermo_family_screen`; `button_screen`; `ThermoPart`'s `use_without_item`, `screen`, `menu_button`, `screen_click`; **4 unit tests** (`the_thermo_screen_is_the_panel_with_its_slot_and_the_inventory_at_8_84`, `the_thermo_screen_answers_the_jars_button_rectangles`, `a_thermo_presents_every_face`, `a_thermos_menu_button_patches_its_own_saved_state`) and the thermo ladder test now asserting the container's menu |
+| `src/lib.rs` | the thermo tiers declare `thermo_container` (their own menu) instead of the magmator's menu-less one |
+| `tools/e2e.sh` | the slice-53 phases after slice 52's, their `SELFTEST=thermogui` / `SELFTEST=thermobuttons` inversions, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.52 -> 0.2.53; the description's slice sentence and the not-yet-ported line |
+| `README.md`, `CONTENT.md` | the slice notes and the two SELFTEST lines; one content file added |
+
+`runtime.rs` is unchanged: the eight rectangles, `button_press`, `next_all_sides`,
+`default_sides` and `default_transfer` (Extract for a thermo) are the earlier slices',
+and `energy_faces` already returns all six for a thermo (only the solar overrides it).
+
+### TDD: the red proof, hosted
+
+The two phases were written first with the pre-slice `src/` (0.2.52's bytes) on the
+branch, prepared and dispatched on `test/github-actions-powah`
+(`ROUTE_DECISION backend=github kind=full override=--backend (route said github)`),
+run **50114529599** at `9a91e2f`, conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50114529599/`, canonical copy
+`ports/_shared/evidence/powah-topup/red-slice53-e2e.log`:
+
+```text
+== slice 53: a thermo generator's use opens its screen ==
+  block(20,100,60) = powah:thermo_generator_starter
+  interact: {... "screen":"playing"}
+  screen json: {"screen":"playing","title":null,"slots":0,"container":[]}
+FAIL: the thermo generator's use did not open a container screen: screen 'playing' ({"buttons":[],"screen":"playing"})
+EXIT:1
+```
+
+The unit half is green on purpose: the press pair and the open route are glue and the
+in-game phase is the test that can fail (the shape of slices 42, 43, 45, 48, 49, 50, 51 and 52).
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said github)` on run
+**50142969638** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at
+`a171102`, workflow `selftest_name` default `thermobuttons`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50132480424/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **194 passed, 0 failed** |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **845,995 B** sha256 `5896ab2dad7fc4f7eb97647461ec44e6d5368bfeac08775d3fa18b3b62cd432e` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=thermobuttons` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the thermo's redstone button set the mode to on, as it should (selftest: must fail)` |
+
+**Attempts** (each fixed from its own log): 50121214572 at `06692e1` had the ladder green
+and the main e2e PASS, but the inverted leg ran the generic `SELFTEST=1` and failed with
+`FAIL: SELFTEST flipped: the unfuelled furnator made no FE, as it should`. Cause: the
+`workflow_dispatch` input `selftest_name` declares `default: "1"`, so
+`github.event.inputs.selftest_name` is `"1"` (not empty) and the env line's
+`|| 'thermobuttons'` fallback is never reached. Setting the **input's** default to
+`thermobuttons` (not only the env fallback) and re-dispatching gave run 50132480424 (all
+green), whose package was then superseded: `README.md` is packed into the `.hmod` but
+`gh-slice.sh prepare` copies only the code subset, so the packed README was stale and the
+package-vs-tree check failed. With README/CONTENT/notes/RECEIPT synced to the branch, the
+final run above rebuilt and redeployed the package from the exact tree.
+
+The phases' assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 53: a thermo generator's use opens its screen ==
+  block(20,100,60) = powah:thermo_generator_starter
+  interact: {"block":{"block":"powah:thermo_generator_starter","loaded":true,"pos":[20,100,60],"state":"powah:thermo_generator_starter[facing=north,lit=false]"},"block_before":"powah:thermo_generator_starter[facing=north,lit=false]","changed":false,"inventory_change":{},"ok":true,"screen":"container"}
+  screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Thermo Generator (Starter)"}],"slots":37,"container":[300]}
+  ui: gui 427x240, panel origin 125,37; slot widgets: slot-0,slot-1,slot-2,slot-3,slot-4,slot-5,slot-6,slot-7,slot-8,slot-9,slot-10,slot-11,slot-12,slot-13,slot-14,slot-15,slot-16,slot-17,slot-18,slot-19,slot-20,slot-21,slot-22,slot-23,slot-24,slot-25,slot-26,slot-27,slot-28,slot-29,slot-30,slot-31,slot-32,slot-33,slot-34,slot-35,slot-300
+  slot-300 at 129.0,91.0,16.0,16.0
+  slot-9 at 133.0,121.0,16.0,16.0
+== slice 53: the thermo screen's buttons ==
+  block(20,100,60) = powah:thermo_generator_starter
+  ui: gui 427x240, panel origin 125,37
+  click redstone at 307,75
+  redstone after one click: on (Thermo Generator at 20,100,60: 0/20000 FE (comparator 0, fluid empty 0 mB, generating 0, charge empty, 80 FE/t a side, redstone on, t=3035))
+  click redstone at 307,75
+  redstone after two clicks: off
+  click redstone at 307,75
+  redstone after three clicks: ignore
+  click no-button at 125,37
+  side down: extract (Machine at 20,100,60 (side down=extract,up=extract,north=extract,south=extract,west=extract,east=extract, t=3108))
+  side up: extract (Machine at 20,100,60 (side down=extract,up=extract,north=extract,south=extract,west=extract,east=extract, t=3116))
+  click down at 311,59
+  side down: none (Machine at 20,100,60 (side down=none,up=extract,north=extract,south=extract,west=extract,east=extract, t=3137))
+  click down at 311,59
+  side down: extract (Machine at 20,100,60 (side down=extract,up=extract,north=extract,south=extract,west=extract,east=extract, t=3158))
+  click up at 311,47
+  side up: none (Machine at 20,100,60 (side down=extract,up=none,north=extract,south=extract,west=extract,east=extract, t=3179))
+  click all at 317,47
+  side down: all (Machine at 20,100,60 (side down=all,up=all,north=all,south=all,west=all,east=all, t=3201))
+  side up: all (Machine at 20,100,60 (side down=all,up=all,north=all,south=all,west=all,east=all, t=3209))
+  click all at 317,47
+  side down: none (Machine at 20,100,60 (side down=none,up=none,north=none,south=none,west=none,east=none, t=3230))
+  side up: none (Machine at 20,100,60 (side down=none,up=none,north=none,south=none,west=none,east=none, t=3239))
+  screenshot: powah-thermobuttons.png 120296 B sha256 bf3fcbb526fb8b77ab30b93ae8ede0ca3e308da4eb79f5faeca2aadeec634823
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,37):
+redstone `(182,38)`, down `(186,22)`, up `(186,10)`, all `(192,10)`. The parsed bounds are the
+jar's: 129,91 = origin + (4,54) and 133,121 = origin + (8,84).
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the thermo's screen (`ThermoScreen` over `ThermoContainer`) | **tested** - an empty-handed use opens 'Thermo Generator (Starter)' with its one charge slot at `(4,54)` and the player's 36 at `(8,84)`, parsed on the 176 x 166 panel and the frame read-open; closing returns to `playing` |
+| the redstone widget | **tested** - three presses read `on`, `off`, `ignore` back from `/powah info` |
+| the six side widgets | **tested** - each face is present, so down and up each toggle `extract <-> none` read from `/powah side` |
+| the all widget | **tested** - over a mixed set it resets every face to `all`; over an agreeing set it advances `all -> none` |
+| the hit test | **tested** - a press over no widget changes neither the mode nor a face |
+| the inverted leg | **tested** - `SELFTEST=thermobuttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the drawn FE gauge, coolant tank area, percent text, icons, hover, tooltips | `not ported` - `screen_draw` work |
+| the other machine screens (magmator, transmitter, ender cell, reactor) | `not ported` - one per slice |
+
+### Deviations slice 53 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the seven families: the redstone widget is id 7 for a
+   thermo as for the others (the pin gives one int; upstream sends it as its own packet).
+3. Upstream's `SideConfig.isAllEquals` skips the DOWN face (its loop starts at i=1); the
+   port compares every face the machine presents (slice 52's deviation 4). The two rules
+   differ only when DOWN alone disagrees with the other five; this slice's mixed set has
+   DOWN and UP both off the majority, where both rules reset, so the e2e does not
+   distinguish them.
+4. The screen's tank area and gauge are drawn by the jar (`addTankArea`, `THERMO_GAUGE`);
+   the port's `Screen` carries only size, slots and the inventory layout, so they are not
+   ported (the same deviation as every machine screen since slice 43).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. A thermo presents all six faces and is a provider (`EXTRACT`), so a face press walks
+   `extract <-> none` and the all widget over an agreeing set steps `all -> none`. The
+   in-game read proves both; the four-type cycle is a storage's (`Transfer.next(ALL)`).
+2. The `workflow_dispatch` input's declared default wins over the env `||` fallback: a
+   family selftest must be set in the input default (or passed with `-f`), or the generic
+   `SELFTEST=1` leg runs.
+3. `rustfmt --check` on the port's files (the cheap parse gate) caught a broken test block
+   this session - an inserted test had swallowed the next test's `fn` header - before any
+   hosted dispatch.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **845,856 B**,
+sha256 **`c12fa259b2bf1079e1e1c4aeb7c7e8912a7154f2eb463a3d376f291ff2e54bdb`** - and
+`gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed it to
+`ports/powah/powah.hmod` (same sha/size; `package-deployed.txt`). `cargo horizon-mod
+check` exit 0; `fits --build 7ec3f5b` exit 0 (`7ec3f5b  made for`).
+Final gates, all exit 0: `check-slice.py powah --strict` (`pin, ladder, both verdicts,
+notes`), `check-e2e-logs.py powah --strict` (242 logs, 0 missing-exit, 0 bad-exit),
+`check-skills.py --notes ports/powah --strict`, `--vision` and `--ci` on this file and on
+`var/migration/slice-powah-topup.md`, and `verify-sdk-package.py powah` (1/1: package ok,
+every packed file the tree's bytes, runtime byte-identical `20d0b6f1a109`, 194 passed,
+clippy 0 warnings, check, fits, skills gate PASS).
+
+Visual: screenshots read-open 1 frame(s), sha256 bf3fcbb526fb8b77ab30b93ae8ede0ca3e308da4eb79f5faeca2aadeec634823, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); single backend: no other backend tried
+
+The frame was taken inside the one default e2e leg and read-open against its parsed
+assertions (verdict in `ports/_shared/evidence/powah/shots-50142969638/read-verdict.txt`):
+`powah-thermobuttons.png` 120,296 B - the wide Thermo Generator panel centred in the
+427 x 240 window with one container-slot frame at the panel's left-middle (parsed
+slot-300 at 129,91), the player's three inventory rows and hotbar below it (parsed 36
+player slots, first row 8,84), no widget icons (the buttons are hit regions), no gauge,
+no tank area and no text. The other ten PNGs of the artifact are the earlier slices'
+frames, re-rendered by the full run and each verified in its own run; all eleven were
+deleted locally afterwards (the red run's ten unread frames are swept in
+`ports/_shared/evidence/SCREENSHOT-HASHES.txt`).
+
+Version: **0.2.52 -> 0.2.53** (one patch). 0.2.52 and earlier sit on the open PR #2666; the
+orchestrator appends 0.2.53 to it. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.53 (for the publish record)
+
+Version 0.2.53 carries, on top of 0.2.52: the thermo generator's screen and its buttons.
+An empty-handed use of a placed thermo generator now opens its own menu - upstream's
+ThermoScreen over ThermoContainer: the 176 x 166 THERMO panel titled by the block, its one
+charge slot at the jar's (4,54) and the player's 36 inventory slots at (8,84) - and on it
+the redstone widget cycles the saved mode while each of the six side widgets toggles its
+face between extract and none (ThermoTile is an AbstractEnergyProvider, so every face is
+present and the transfer type is EXTRACT), with the all widget resetting disagreeing faces
+and advancing agreeing ones - through the pin's screen-click -> menu-button pair, read back
+from /powah info and /powah side. Proven in game hosted (run 50142969638): title and 37
+slots parsed, slot at (4,54) and inventory row at (8,84) read back from ctl ui, ignore -> on
+-> off -> ignore, down extract -> none -> extract, up extract -> none, a mixed set reset to
+all, an agreeing set advanced to none, the frame read-open, closing back to the game, and
+SELFTEST=thermobuttons inverts to EXIT:1. Recut at pin
+7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the next machine screen, the magmator's (`MagmatorScreen` over its container -
+the same `use_without_item` -> `open_menu` route slice 48 proved), then its buttons.
+**Exact gap line:** this slice's coverage row
+`the other machine screens (magmator, transmitter, ender cell, reactor) | not ported - one
+per slice`. **Why it fits `machines`:** the magmator Part already owns its block entity,
+tank and saved compound, its menu needs one content declaration and one container
+(`magmator_container` currently has no menu), and the press pair is the one slices
+44/46/47/49/51/52/53 proved (a provider with every face present, so each press toggles
+`extract <-> none`). **In-game assertion:** an empty-handed use of a placed magmator opens
+its screen titled by the block with its parsed slots at the jar's bounds, a press on its
+redstone widget cycles the mode read back from `/powah info`, a press on a side widget
+toggles that face read back from `/powah side`, a read-opened frame agrees, and `SELFTEST`
+inverts the cycle to `EXIT:1`. No bump unless a feature lands (verify unused first).
+
+## Slice 54 - the magmator's screen and its buttons (0.2.54, pin `7ec3f5b`)
+
+Slice 53's tail `## Next slice` named it:
+
+> **Family:** the next machine screen, the magmator's (`MagmatorScreen` over its
+> container - the same `use_without_item` -> `open_menu` route slice 48 proved), then its buttons.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only  status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an
+Update, never an Add`, exit 0); `precheck-mod.py powah` exit 3 is its "already ported,
+continue it" verdict; manifest 0.2.53 @ `7ec3f5b` + mixins `e59da90` before the bump.
+Registry state read 2026-12-17 at the gate: `main` entry head **0.2.53**, PR **#2666**
+("Update powah 0.2.52", branch `submit/powah-0.2.44`) **MERGED** at 2026-12-17T18:36:20Z,
+no open powah PR, and the author repo's releases run through **`powah-0.2.53`** - so
+**0.2.54 is unused** and the feature lands (a new screen, a new menu, a new press
+surface), so this slice bumps. Author repo `AdLf0208/powah_rearchitected`, branch
+`test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Slice 53's coverage row (the tail's authority):
+
+> | the other machine screens (magmator, transmitter, ender cell, reactor) | `not ported` - one per slice |
+
+**Why it fits `machines`:** no new content family and no new hook family: the magmator's
+Part already owns its block entity, tank and saved compound, the open route is
+`use_without_item` -> `open_menu` (slice 48), and the press pair
+(`screen_click` -> `menu_button`) is the one slices 44, 46, 47, 49, 51, 52 and 53 proved -
+the `button_screen` table gains the magmator family and the Part the same two methods.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `MagmatorScreen extends AbstractEnergyScreen<MagmatorTile, MagmatorContainer>` over `Textures.MAGMATOR`, 176 x 166 | `client/screen/container/MagmatorScreen.java`; `client/screen/Textures.java:35` |
+| `MagmatorContainer.init`: `super.init(inventory, te)` then `addSlot(new SlotBase(te.getInventory(), 0, 4, 54))` and `addPlayerInventory(inventory, 8, 84, 4)` - the one charge slot, then the player inventory with its first row at 84 | `inventory/MagmatorContainer.java`; `lib/logistics/inventory/AbstractContainer.java:48-56` |
+| `Containers.MAGMATOR` is registered as `magmator` - the menu id `powah:magmator` | `inventory/Containers.java:19` |
+| `MagmatorTile extends AbstractEnergyProvider<MagmatorBlock>` (implements `IInventoryHolder`, `ITankHolder`) and does not override `isEnergyPresent`: every face is an energy side (`AbstractEnergyStorage`'s default). `AbstractEnergyProvider.getTransferType()` is `Transfer.EXTRACT` | `block/magmator/MagmatorTile.java:21`; `lib/block/AbstractEnergyProvider.java:24`; `lib/block/AbstractEnergyStorage.java:151` |
+| A face press is `Transfer.next(EXTRACT)`: `extract <-> none`; the all widget's `isAllEquals` loop starts at i=1 (skips DOWN) but `nextTypeAll` iterates every direction, so an agreeing set advances all six including DOWN, and a disagreeing one resets every face to `ALL` | `lib/logistics/energy/SideConfig.java:53-96`; `lib/logistics/Transfer.java` |
+| The press is `NextEnergyConfigPacket` / `NextRedstoneModePacket` -> `clickMenuButton` on the tile | `network/...`; `lib/client/screen/container/AbstractEnergyScreen.java`; `AbstractTileScreen.java:90-100` |
+| The screen's tank area (`addTankArea(te::getTank, 157, 5, 14, 65)`) and gauge, its heat animation and tooltips | `MagmatorScreen.java` - `screen_draw` work, not carried |
+
+The eight widget rectangles are the same 176-wide panel's the cell, the discharger, the
+furnator, the hopper, the solar, the creative cell and the thermo answer (slices 44-53): side
+buttons `(176 + xOffset + 8, 4 + yOffset + 10)` over `[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`,
+the all button at `(190, 8)`, the redstone button at `(178, 34)`.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `data/powah/horizon/menu/magmator.json` | new: `{"slots": 1, "data_slots": 0, "results": []}` - the file name is the menu id (`powah:magmator`) |
+| `src/powah.rs` | `MAGMATOR_MENU`; `magmator_container` gains its menu; `magmator_screen`; `magmator_family_screen`; `button_screen`; `MagmatorPart`'s `use_without_item`, `screen`, `menu_button`, `screen_click`; **4 unit tests** (`the_magmator_screen_is_the_panel_with_its_slot_and_the_inventory_at_8_84`, `the_magmator_screen_answers_the_jars_button_rectangles`, `a_magmator_presents_every_face`, `a_magmator_menu_button_patches_its_own_saved_state`) and the magmator ladder test now asserting the container's menu |
+| `src/lib.rs` | unchanged: the magmator tiers already declare `magmator_container`, which now carries the menu |
+| `tools/e2e.sh` | the slice-54 phases after slice 53's, their `SELFTEST=magmatorgui` / `SELFTEST=magmatorbuttons` inversions, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.53 -> 0.2.54; the description's slice sentence and the not-yet-ported line |
+| `README.md`, `CONTENT.md` | the slice notes and the two SELFTEST lines; one content file added |
+
+`runtime.rs` is unchanged: the eight rectangles, `button_press`, `next_all_sides`,
+`default_sides` and `default_transfer` (Extract for a magmator) are the earlier slices',
+and `energy_faces` already returns all six for a magmator (only the solar overrides it).
+
+### TDD: the red proof, hosted
+
+The two phases were written first with the pre-slice `src/` (0.2.53's bytes) on the
+branch, prepared and dispatched on `test/github-actions-powah`
+(`ROUTE_DECISION backend=github kind=full override=--backend (route said github)`),
+run **50155842219** at `f94a631`, conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50155842219/`, canonical copy
+`ports/_shared/evidence/powah-topup/red-slice54-e2e.log`:
+
+```text
+== slice 54: a magmator's use opens its screen ==
+  block(20,100,60) = powah:magmator_starter
+  interact: {... "screen":"playing"}
+  screen json: {"screen":"playing","title":null,"slots":0,"container":[]}
+FAIL: the magmator's use did not open a container screen: screen 'playing' ({"buttons":[],"screen":"playing"})
+EXIT:1
+```
+
+The unit half is green on purpose: the press pair and the open route are glue and the
+in-game phase is the test that can fail (the shape of slices 42, 43, 45, 48, 49, 50, 51, 52 and 53).
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said github)` on run
+**50164755233** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at
+`a828dd3`, workflow `selftest_name` `magmatorbuttons`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50164755233/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **198 passed, 0 failed** |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **846,883 B** sha256 `3b5601c9c75ac0401cb4b9e99d214d5b8962e735e6b82681f332bb1c0ef16011` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=magmatorbuttons` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the magmator's redstone button set the mode to on, as it should (selftest: must fail)` |
+
+**Attempt 50161791155** at `a52a0bd` failed at the ladder's fmt gate on one long
+`assert_eq!` line in the new test (the hosted `cargo fmt --check` diff); the line was
+wrapped, prepare re-run, and the re-dispatch above is all green.
+
+The phases' assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 54: a magmator's use opens its screen ==
+  block(20,100,60) = powah:magmator_starter
+  interact: {"block":{"block":"powah:magmator_starter","loaded":true,"pos":[20,100,60],"state":"powah:magmator_starter[facing=north,lit=false]"},"block_before":"powah:magmator_starter[facing=north,lit=false]","changed":false,"inventory_change":{},"ok":true,"screen":"container"}
+  screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Magmator (Starter)"}],"slots":37,"container":[300]}
+  ui: gui 427x240, panel origin 125,37; slot widgets: slot-0,...,slot-35,slot-300
+  slot-300 at 129.0,91.0,16.0,16.0
+  slot-9 at 133.0,121.0,16.0,16.0
+== slice 54: the magmator screen's buttons ==
+  block(20,100,60) = powah:magmator_starter
+  ui: gui 427x240, panel origin 125,37
+  click redstone at 307,75
+  redstone after one click: on (Magmator at 20,100,60: 0/20000 FE (comparator 0, fluid empty 0 mB, buffer 0, charge empty, 80 FE/t a side, redstone on, t=3142))
+  click redstone at 307,75
+  redstone after two clicks: off
+  click redstone at 307,75
+  redstone after three clicks: ignore
+  click no-button at 125,37
+  side down: extract (Machine at 20,100,60 (side down=extract,up=extract,north=extract,south=extract,west=extract,east=extract, t=3210))
+  side up: extract (Machine at 20,100,60 (side down=extract,up=extract,..., t=3219))
+  click down at 311,59
+  side down: none (Machine at 20,100,60 (side down=none,up=extract,... t=3238))
+  click down at 311,59
+  side down: extract (Machine at 20,100,60 (side down=extract,... t=3258))
+  click up at 311,47
+  side up: none (Machine at 20,100,60 (side down=extract,up=none,... t=3278))
+  click all at 317,47
+  side down: all (Machine at 20,100,60 (side down=all,up=all,north=all,south=all,west=all,east=all, t=3298))
+  side up: all (Machine at 20,100,60 (... t=3306))
+  click all at 317,47
+  side down: none (Machine at 20,100,60 (side down=none,up=none,north=none,south=none,west=none,east=none, t=3327))
+  side up: none (Machine at 20,100,60 (... t=3335))
+  screenshot: powah-magmatorbuttons.png 119336 B sha256 8358c2e87cba4ca9e062fe21f432c4532536af950c69dd43c20046a1e290053a
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,37):
+redstone `(182,38)`, down `(186,22)`, up `(186,10)`, all `(192,10)`. The parsed bounds are the
+jar's: 129,91 = origin + (4,54) and 133,121 = origin + (8,84).
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the magmator's screen (`MagmatorScreen` over `MagmatorContainer`) | **tested** - an empty-handed use opens 'Magmator (Starter)' with its one charge slot at `(4,54)` and the player's 36 at `(8,84)`, parsed on the 176 x 166 panel and the frame read-open; closing returns to `playing` |
+| the redstone widget | **tested** - three presses read `on`, `off`, `ignore` back from `/powah info` |
+| the six side widgets | **tested** - each face is present, so down and up each toggle `extract <-> none` read from `/powah side` |
+| the all widget | **tested** - over a mixed set it resets every face to `all`; over an agreeing set it advances `all -> none` |
+| the hit test | **tested** - a press over no widget changes neither the mode nor a face |
+| the inverted leg | **tested** - `SELFTEST=magmatorbuttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the drawn FE gauge, lava tank area, heat animation, icons, hover, tooltips | `not ported` - `screen_draw` work |
+| the other machine screens (transmitter, ender cell, reactor) | `not ported` - one per slice |
+
+### Deviations slice 54 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the eight families: the redstone widget is id 7 for a
+   magmator as for the others (the pin gives one int; upstream sends it as its own packet).
+3. Upstream's `SideConfig.isAllEquals` skips the DOWN face when testing agreement (its loop
+   starts at i=1); the port compares every face the machine presents (slice 52's deviation 4).
+   The two rules differ only when DOWN alone disagrees with the other five; this slice's
+   mixed set has DOWN and UP both off the majority, where both rules reset, so the e2e does
+   not distinguish them. (`nextTypeAll` itself iterates all six in upstream, so the agreeing
+   advance is the same.)
+4. The screen's tank area and gauge are drawn by the jar (`addTankArea`, `FURNATOR_GAUGE`,
+   `MAGMATOR_BUFFER`); the port's `Screen` carries only size, slots and the inventory layout,
+   so they are not ported (the same deviation as every machine screen since slice 43).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. A magmator presents all six faces and is a provider (`EXTRACT`), so a face press walks
+   `extract <-> none` and the all widget over an agreeing set steps `all -> none`. The
+   in-game read proves both; the four-type cycle is a storage's (`Transfer.next(ALL)`).
+2. The hosted fmt gate is the only formatter: a long `assert_eq!` line written locally was
+   the one ladder failure of this slice's first run (the guard forbids `rustfmt` on the host).
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **846,883 B**,
+sha256 **`3b5601c9c75ac0401cb4b9e99d214d5b8962e735e6b82681f332bb1c0ef16011`** - and
+`gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed it to
+`ports/powah/powah.hmod` (same sha/size; `package-deployed.txt`). `cargo horizon-mod
+check` exit 0; `fits --build 7ec3f5b` exit 0 (`7ec3f5b  made for`).
+Final gates, all exit 0: `check-slice.py powah --strict` (`pin, ladder, both verdicts,
+notes`), `check-e2e-logs.py powah --strict` (242 logs, 0 missing-exit, 0 bad-exit),
+`check-skills.py --notes ports/powah --strict`, `--vision` and `--ci` on this file and on
+`var/migration/slice-powah-topup.md`, and `verify-sdk-package.py powah` (1/1: package ok,
+every packed file the tree's bytes, runtime byte-identical `20d0b6f1a109`, 198 passed,
+clippy 0 warnings, check, fits, skills gate PASS).
+
+Visual: screenshots read-open 1 frame(s), sha256 8358c2e87cba4ca9e062fe21f432c4532536af950c69dd43c20046a1e290053a, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); single backend: no other backend tried
+
+The frame was taken inside the one default e2e leg and read-open against its parsed
+assertions (verdict in `ports/_shared/evidence/powah/shots-50164755233/read-verdict.txt`):
+`powah-magmatorbuttons.png` 119,336 B - the wide Magmator (Starter) panel centred in the
+427 x 240 window with one container-slot frame at the panel's left-middle (parsed
+slot-300 at 129,91), the player's three inventory rows and hotbar below it (parsed 36
+player slots, first row 8,84), no widget icons (the buttons are hit regions), no gauge,
+no tank area, no heat animation and no text beyond the title. The other eleven PNGs of the
+artifact are the earlier slices' frames, re-rendered by the full run and each verified in its
+own run; all twelve were deleted locally afterwards.
+
+Version: **0.2.53 -> 0.2.54** (one patch). 0.2.53 is on `main`; the orchestrator publishes
+0.2.54 as an Update. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.54 (for the publish record)
+
+Version 0.2.54 carries, on top of 0.2.53: the magmator's screen and its buttons.
+An empty-handed use of a placed magmator now opens its own menu - upstream's
+MagmatorScreen over MagmatorContainer: the 176 x 166 MAGMATOR panel titled by the block,
+its one charge slot at the jar's (4,54) and the player's 36 inventory slots at (8,84) - and
+on it the redstone widget cycles the saved mode while each of the six side widgets toggles
+its face between extract and none (MagmatorTile is an AbstractEnergyProvider, so every face
+is present and the transfer type is EXTRACT), with the all widget resetting disagreeing
+faces and advancing agreeing ones - through the pin's screen-click -> menu-button pair,
+read back from /powah info and /powah side. Proven in game hosted (run 50164755233): title
+and 37 slots parsed, slot at (4,54) and inventory row at (8,84) read back from ctl ui,
+ignore -> on -> off -> ignore, down extract -> none -> extract, up extract -> none, a mixed
+set reset to all, an agreeing set advanced to none, the frame read-open, closing back to the
+game, and SELFTEST=magmatorbuttons inverts to EXIT:1. Recut at pin
+7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the next machine screen, the player transmitter's (`PlayerTransmitterScreen`
+over `PlayerTransmitterContainer` - the same `use_without_item` -> `open_menu` route slice 48
+proved), then its buttons. **Exact gap line:** this slice's coverage row
+`the other machine screens (transmitter, ender cell, reactor) | not ported - one per slice`.
+**Why it fits `machines`:** the transmitter's Part already owns its block entity and saved
+compound, its container `transmitter_container()` needs one content declaration and its
+menu, and the press pair is the one slices 44/46/47/49/51/52/53/54 proved. **In-game
+assertion:** an empty-handed use of a placed player transmitter opens its screen titled by
+the block with its parsed slots at the jar's bounds, a press on its redstone widget cycles
+the mode read back from `/powah info`, a press on a side widget toggles that face read back
+from `/powah side`, a read-opened frame agrees, and `SELFTEST` inverts the cycle to `EXIT:1`.
+No bump unless a feature lands (verify unused first).
+
+## Slice 55 - the player transmitter's screen and its buttons (0.2.55, pin `7ec3f5b`)
+
+Slice 54's tail `## Next slice` named it:
+
+> **Family:** the next machine screen, the player transmitter's (`PlayerTransmitterScreen` over
+> `PlayerTransmitterContainer` - the same `use_without_item` -> `open_menu` route slice 48
+> proved), then its buttons.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only  status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an
+Update, never an Add`, exit 0); `precheck-mod.py powah` exit 3 is its "already ported,
+continue it" verdict (`already ported - not a new dispatch`, `continue it, do not scaffold
+anew`); manifest 0.2.55 @ `7ec3f5b` + mixins `e59da90`. Registry state read 2026-12-18 at
+the gate: `main` entry head **0.2.54** (published 2026-12-18), **no open powah PR**, and the
+author repo's releases run through **`powah-0.2.54`** - so **0.2.55 is unused** and the
+feature lands (a new screen, a new menu, a new press surface), so this slice bumps. Author
+repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+This dispatch **resumed an interrupted session**: the slice-55 bytes were already in the
+tree and on the test branch (`src/powah.rs`, `src/lib.rs`, `src/runtime.rs`,
+`horizon-mod.toml`, `Cargo.toml`, `data/powah/horizon/menu/player_transmitter.json` and
+`tools/e2e.sh` all hash-identical to the branch at `d8df0bc`), and the hosted run
+`50198754083` on that branch had already passed the ladder and the e2e. Nothing verified
+was redone. What was missing: the delivered package was the red run's (`50196047851`), the
+branch `README.md` was stale (it said 0.2.28 and it is packed into the `.hmod`), and no
+notes/report section existed. The README was committed to the branch and the pipeline
+re-run (`50263673061`) so the delivered package is the final tree's.
+
+### The slice, quoted from this port's own gaps
+
+Slice 54's coverage row (the tail's authority):
+
+> | the other machine screens (transmitter, ender cell, reactor) | `not ported` - one per slice |
+
+**Why it fits `machines`:** no new content family and no new hook family: the transmitter's
+Part already owns its block entity and saved compound, the open route is
+`use_without_item` -> `open_menu` (slice 48), and the press pair
+(`screen_click` -> `menu_button`) is the one slices 44, 46, 47, 49, 51, 52, 53 and 54
+proved - the `button_screen` table gains the transmitter family and the Part the same two
+methods.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `PlayerTransmitterScreen extends AbstractEnergyScreen<PlayerTransmitterTile, PlayerTransmitterContainer>` over `Textures.PLAYER_TRANSMITTER`, 176 x 141 | `client/screen/container/PlayerTransmitterScreen.java`; `client/screen/Textures.java:41` |
+| `PlayerTransmitterContainer.init`: `super.init(inventory, te)` then `addSlot(new SlotBase(te.getInventory(), 0, 4, 29))` and `addPlayerInventory(inventory, 8, 59, 4)` - the one card slot, then the player inventory with its first row at 59 | `inventory/PlayerTransmitterContainer.java`; `lib/logistics/inventory/AbstractContainer.java:48-56` |
+| `Containers.PLAYER_TRANSMITTER` is registered as `player_transmitter` - the menu id `powah:player_transmitter` | `inventory/Containers.java` |
+| `PlayerTransmitterTile extends AbstractEnergyStorage<PlayerTransmitterBlock>` and does not override `isEnergyPresent`: every face is an energy side (`AbstractEnergyStorage`'s default). Its `getTransferType()` is the storage default `Transfer.ALL` | `block/transmitter/PlayerTransmitterTile.java`; `lib/block/AbstractEnergyStorage.java:151` |
+| A face press is `Transfer.next(ALL)`: `all -> extract -> receive -> none -> all`; the all widget's `isAllEquals` loop starts at i=1 (skips DOWN) but `nextTypeAll` iterates every direction, so an agreeing set advances all six including DOWN, and a disagreeing one resets every face to `ALL` | `lib/logistics/energy/SideConfig.java:53-96`; `lib/logistics/Transfer.java` |
+| The press is `NextEnergyConfigPacket` / `NextRedstoneModePacket` -> `clickMenuButton` on the tile | `network/...`; `lib/client/screen/container/AbstractEnergyScreen.java`; `AbstractTileScreen.java:90-100` |
+| The FE gauge, the card-present icon and the two text lines | `PlayerTransmitterScreen.drawBackground/drawForeground` - `screen_draw` work, not carried |
+
+The eight widget rectangles are the same 176-wide panel's the cell, the discharger, the
+furnator, the hopper, the solar, the creative cell, the thermo and the magmator answer
+(slices 44-54): side buttons `(176 + xOffset + 8, 4 + yOffset + 10)` over
+`[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`, the all button at `(190, 8)`, the redstone button
+at `(178, 34)`.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `data/powah/horizon/menu/player_transmitter.json` | new: `{"slots": 1, "data_slots": 0, "results": []}` - the file name is the menu id (`powah:player_transmitter`) |
+| `src/powah.rs` | `TRANSMITTER_MENU`; the menu on `transmitter_container()`; `transmitter_screen`; `transmitter_family_screen`; `button_screen`; `TransmitterPart`'s `use_without_item`, `screen`, `menu_button`, `screen_click`; **4 unit tests** (`the_transmitter_screen_is_the_panel_with_its_slot_and_the_inventory_at_8_59`, `the_transmitter_screen_answers_the_jars_button_rectangles`, `a_transmitter_presents_every_face`, `a_transmitters_menu_button_patches_its_own_saved_state`) and the transmitter ladder test now asserting the container's menu |
+| `src/lib.rs` | unchanged: the transmitter tiers already declare `transmitter_container`, which now carries the menu |
+| `tools/e2e.sh` | the slice-55 phases after slice 54's, their `SELFTEST=transmittergui` / `SELFTEST=transmitterbuttons` inversions, the screenshot block and the header note |
+| `horizon-mod.toml` | version 0.2.54 -> 0.2.55; the description's slice sentence and the not-yet-ported line |
+| `README.md`, `CONTENT.md` | the slice notes and the two SELFTEST lines; one content file added |
+
+`runtime.rs` is unchanged: the eight rectangles, `button_press`, `next_all_sides`,
+`default_sides` and `default_transfer` (All for a transmitter) are the earlier slices', and
+`energy_faces` already returns all six for a transmitter (only the solar overrides it).
+
+### TDD: the red proof, hosted
+
+The two phases were written first with the pre-slice `src/` on the branch, prepared and
+dispatched on `test/github-actions-powah`, run **50196047851** at `953f90d`, conclusion
+failure (ladder success, 198 tests; e2e failure); logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50196047851/`, canonical copy
+`ports/_shared/evidence/powah-topup/red-slice55-e2e.log`:
+
+```text
+== slice 55: a player transmitter's use opens its screen ==
+  block(20,100,60) = powah:player_transmitter_starter
+  interact: {... "screen":"playing"}
+  screen json: {"screen":"playing","title":null,"slots":0,"container":[]}
+FAIL: the player transmitter's use did not open a container screen: screen 'playing' ({"buttons":[],"screen":"playing"})
+EXIT:1
+```
+
+The unit half is green on purpose: the press pair and the open route are glue and the
+in-game phase is the test that can fail (the shape of slices 42, 43, 45, 48, 49, 50, 51, 52,
+53 and 54).
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04` (route: github primary;
+GH active 16/20, GH core 92%) on run **50263673061** (`AdLf0208/powah_rearchitected`, branch
+`test/github-actions-powah` at `deaf56b`, workflow `selftest_name` `transmitterbuttons`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **202 passed, 0 failed** (198 + the 4 new) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **848,097 B** sha256 `fc45c42907147143d2c317fc7748063b53de28eceeb7099ec3d1f37464b4d67d` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `EXIT:0` (`native-7ec3f5b-e622908f0e40 built and selected for its instance.`) |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=transmitterbuttons` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the transmitter's redstone button set the mode to on, as it should (selftest: must fail)` |
+
+The phases' assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 55: a player transmitter's use opens its screen ==
+  block(20,100,60) = powah:player_transmitter_starter
+  interact: {"block":{"block":"powah:player_transmitter_starter","loaded":true,"pos":[20,100,60],"state":"powah:player_transmitter_starter"},"block_before":"powah:player_transmitter_starter","changed":false,"inventory_change":{},"ok":true,"screen":"container"}
+  screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Player Transmitter (Starter)"}],"slots":37,"container":[300]}
+  ui: gui 427x240, panel origin 125,49; slot widgets: slot-0,slot-1,...,slot-35,slot-300
+  slot-300 at 129.0,78.0,16.0,16.0
+  slot-9 at 133.0,108.0,16.0,16.0
+== slice 55: the player transmitter screen's buttons ==
+  block(20,100,60) = powah:player_transmitter_starter
+  ui: gui 427x240, panel origin 125,49
+  click redstone at 307,87
+  redstone after one click: on (Player Transmitter at 20,100,60: 0/1000000 FE (comparator 0, bound empty, charging 500 FE/t, 1000 FE/t a side, redstone on, t=3351))
+  redstone after two clicks: off
+  redstone after three clicks: ignore
+  click no-button at 125,49
+  side down: all (Machine at 20,100,60 (side down=all,up=all,north=all,south=all,west=all,east=all, t=3420))
+  side up: all (Machine at 20,100,60 (side down=all,up=all,north=all,south=all,west=all,east=all, t=3428))
+  click down at 311,71
+  side down: extract (Machine at 20,100,60 (side down=extract,up=all,north=all,south=all,west=all,east=all, t=3448))
+  click down at 311,71
+  side down: receive (Machine at 20,100,60 (side down=receive,up=all,north=all,south=all,west=all,east=all, t=3468))
+  click down at 311,71
+  side down: none (Machine at 20,100,60 (side down=none,up=all,north=all,south=all,west=all,east=all, t=3487))
+  click down at 311,71
+  side down: all (Machine at 20,100,60 (side down=all,up=all,north=all,south=all,west=all,east=all, t=3507))
+  click up at 311,59
+  side up: extract (Machine at 20,100,60 (side down=all,up=extract,north=all,south=all,west=all,east=all, t=3528))
+  click all at 317,59
+  side down: all (Machine at 20,100,60 (side down=all,up=all,north=all,south=all,west=all,east=all, t=3547))
+  side up: all (Machine at 20,100,60 (side down=all,up=all,north=all,south=all,west=all,east=all, t=3555))
+  click all at 317,59
+  side down: extract (Machine at 20,100,60 (side down=extract,up=extract,north=extract,south=extract,west=extract,east=extract, t=3575))
+  side up: extract (Machine at 20,100,60 (side down=extract,up=extract,north=extract,south=extract,west=extract,east=extract, t=3583))
+  screenshot: powah-transmitterbuttons.png 121280 B sha256 3dd4f3c83696119f9462a8f199c4e60491c8098e5b98065dc2546df60c933ea6
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,49):
+redstone `(182,38)`, down `(186,22)`, up `(186,10)`, all `(192,10)`. The parsed bounds are the
+jar's: 129,78 = origin + (4,29) and 133,108 = origin + (8,59).
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the transmitter's screen (`PlayerTransmitterScreen` over `PlayerTransmitterContainer`) | **tested** - an empty-handed use opens 'Player Transmitter (Starter)' with its one card slot at `(4,29)` and the player's 36 at `(8,59)`, parsed on the 176 x 141 panel and the frame read-open; closing returns to `playing` |
+| the redstone widget | **tested** - three presses read `on`, `off`, `ignore` back from `/powah info` |
+| the six side widgets | **tested** - each face is present, so down walks `all -> extract -> receive -> none -> all` and up toggles, read from `/powah side` |
+| the all widget | **tested** - over a mixed set it resets every face to `all`; over an agreeing set it advances `all -> extract` |
+| the hit test | **tested** - a press over no widget changes neither the mode nor a face |
+| the inverted leg | **tested** - `SELFTEST=transmitterbuttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the drawn FE gauge, card icon, text, icons, hover, tooltips | `not ported` - `screen_draw` work |
+| the other machine screens (ender cell, reactor) | `not ported` - one per slice |
+
+### Deviations slice 55 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the nine families: the redstone widget is id 7 for a
+   transmitter as for the others (the pin gives one int; upstream sends it as its own packet).
+3. Upstream's `SideConfig.isAllEquals` skips the DOWN face (its loop starts at i=1); the port
+   compares every face the machine presents (slice 52's deviation 4).
+4. The screen's gauge, card icon and text are drawn by the jar
+   (`PlayerTransmitterScreen.drawBackground/drawForeground`); the port's `Screen` carries
+   only size, slots and the inventory layout, so they are not ported (the same deviation as
+   every machine screen since slice 43).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. `gh-slice.sh prepare` copies only the code subset (`Cargo.toml horizon-mod.toml src
+   assets data tools .cargo`) - `README.md` is packed into the `.hmod` but is never copied,
+   so it must be pushed to the test branch by hand before the final run (re-confirmed: the
+   branch README said 0.2.28 while the tree said 0.2.55, so the earlier green package packed
+   a stale README). Slice 54's finding, repeated.
+2. The `workflow_dispatch` input's declared default wins over the env `||` fallback: the
+   family selftest must be passed with `-f selftest_name=transmitterbuttons` (slice 53's
+   finding, repeated).
+3. The hosted fmt gate is the only formatter: run 50198159871 failed on one long
+   `assert_eq!` line in the new test, wrapped and re-dispatched (slice 54's finding,
+   repeated).
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **848,097 B**,
+sha256 **`fc45c42907147143d2c317fc7748063b53de28eceeb7099ec3d1f37464b4d67d`** - and
+`gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed it to
+`ports/powah/powah.hmod` (same sha/size; `package-deployed.txt`). `cargo horizon-mod check`
+exit 0; `fits --build 7ec3f5b` exit 0 (`7ec3f5b  made for`). Final gates, all exit 0:
+`check-slice.py powah --strict`, `check-e2e-logs.py powah --strict`,
+`check-skills.py --notes ports/powah --strict`, `--vision` and `--ci` on this file and on
+`var/migration/slice-powah-topup.md`, and `verify-sdk-package.py powah` (1/1: package ok,
+every packed file the tree's bytes, runtime byte-identical `20d0b6f1a109`, 202 passed,
+clippy 0 warnings, check, fits, skills gate PASS).
+
+Visual: screenshots read-open 1 frame(s), sha256 3dd4f3c83696119f9462a8f199c4e60491c8098e5b98065dc2546df60c933ea6, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04); single backend: no other backend tried
+
+The frame was taken inside the one default e2e leg and read-open against its parsed
+assertions (verdict in `ports/_shared/evidence/powah/shots-50263673061/read-verdict.txt`):
+`powah-transmitterbuttons.png` 121,280 B - the wide 176 x 141 panel centred in the
+427 x 240 window, titled 'Player Transmitter (Starter)', with one container-slot frame at
+the panel's top-left (parsed slot-300 at 129,78), an 'Inventory' label and the player's
+three inventory rows and hotbar below it (parsed 36 player slots, first row 8,59), no widget
+icons (the buttons are hit regions), no gauge, no card icon and no text lines. The other
+twelve PNGs of the artifact are the earlier slices' frames, re-rendered by the full run and
+each verified in its own run; all thirteen were deleted locally afterwards.
+
+Version: **0.2.54 -> 0.2.55** (one patch). 0.2.54 is on `main`; the orchestrator publishes
+0.2.55 as an Update. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.55 (for the publish record)
+
+Version 0.2.55 carries, on top of 0.2.54: the player transmitter's screen and its buttons.
+An empty-handed use of a placed player transmitter now opens its own menu - upstream's
+PlayerTransmitterScreen over PlayerTransmitterContainer: the 176 x 141 PLAYER_TRANSMITTER
+panel titled by the block, its one card slot at the jar's (4,29) and the player's 36
+inventory slots at (8,59) - and on it the redstone widget cycles the saved mode while each
+of the six side widgets walks its face through the storage's four transfer types (all,
+extract, receive, none - PlayerTransmitterTile is an AbstractEnergyStorage, so every face is
+present and Transfer.ALL is the default), with the all widget resetting disagreeing faces
+and advancing agreeing ones - through the pin's screen-click -> menu-button pair, read back
+from /powah info and /powah side. Proven in game hosted (run 50263673061): title and 37
+slots parsed, slot at (4,29) and inventory row at (8,59) read back from ctl ui, ignore ->
+on -> off -> ignore, down all -> extract -> receive -> none -> all, up all -> extract, a
+mixed set reset to all, an agreeing set advanced to extract, the frame read-open, closing
+back to the game, and SELFTEST=transmitterbuttons inverts to EXIT:1. Recut at pin
+7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Slice 56 - the ender cell's screen and its buttons (0.2.56, pin `7ec3f5b`)
+
+Slice 55's tail `## Next slice` named it:
+
+> **Family:** the next machine screen, the player transmitter's (`PlayerTransmitterScreen` over
+> `PlayerTransmitterContainer` - the same `use_without_item` -> `open_menu` route slice 48
+> proved), then its buttons.
+
+The transmitter landed as slice 55; the next family from the coverage table is the ender cell's.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only  status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an
+Update, never an Add`, exit 0); `precheck-mod.py powah` exit 3 is its "already ported,
+continue it" verdict. Registry state read 2026-12-18/19 at the gate: `main` entry head
+**0.2.54**, open PR **#2872** (`Update powah 0.2.55`, branch `submit/powah-0.2.55`), and the
+author repo's releases run through **`powah-0.2.55`** - so **0.2.56 is unused** and the
+feature lands (a new screen, a new menu, a new press surface), so this slice bumps. Author
+repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Slice 55's coverage row (the tail's authority):
+
+> | the other machine screens (ender cell, reactor) | `not ported` - one per slice |
+
+**Why it fits `machines`:** no new content family and no new hook family: the ender cell's
+Part already owns its block entity and saved compound, the open route is
+`use_without_item` -> `open_menu` (slice 48), and the press pair
+(`screen_click` -> `menu_button`) is the one slices 44, 46, 47, 49, 51, 52, 53, 54 and 55
+proved - the `button_screen` table gains the ender cell family and the Part the same two
+methods.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `EnderCellScreen extends AbstractEnergyScreen<EnderCellTile, EnderCellContainer>` over `Textures.ENDER_CELL`, 176 x 164 | `client/screen/container/EnderCellScreen.java`; `client/screen/Textures.java` |
+| `EnderCellContainer.init`: `super.init(inventory, te)` then `addSlot(new SlotBase(te.getInventory(), 0, 0, 1000))` (the extender, off the panel), the two charge slots at `(4,4)` and `(4,29)`, and `addPlayerInventory(inventory, 8, 82, 4)` | `inventory/EnderCellContainer.java`; `lib/logistics/inventory/AbstractContainer.java:48-56` |
+| `Containers.ENDER_CELL` is registered as `ender_cell` - the menu id `powah:ender_cell` | `inventory/Containers.java` |
+| `EnderCellTile extends AbstractEnergyStorage<EnderCellBlock>` with every face present and the storage default `Transfer.ALL`; the ender gate opens the same container upstream but registers no screen | `block/ender/EnderCellTile.java`; `lib/block/AbstractEnergyStorage.java:151` |
+| A face press is `Transfer.next(ALL)`: `all -> extract -> receive -> none -> all`; the all widget's `isAllEquals` loop starts at i=1 (skips DOWN) but `nextTypeAll` iterates every direction | `lib/logistics/energy/SideConfig.java:53-96`; `lib/logistics/Transfer.java` |
+| The press is `NextEnergyConfigPacket` / `NextRedstoneModePacket` -> `clickMenuButton` on the tile | `network/...`; `lib/client/screen/container/AbstractEnergyScreen.java`; `AbstractTileScreen.java:90-100` |
+| The FE gauge, the channel buttons and their text, the slot highlight | `EnderCellScreen` - `screen_draw` work, not carried |
+
+The eight widget rectangles are the same 176-wide panel's every machine screen answers
+(slices 44-55): side buttons `(176 + xOffset + 8, 4 + yOffset + 10)` over
+`[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`, the all button at `(190, 8)`, the redstone
+button at `(178, 34)`.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `data/powah/horizon/menu/ender_cell.json` | new: `{"slots": 3, "data_slots": 0, "results": []}` - the file name is the menu id (`powah:ender_cell`) |
+| `src/powah.rs` | `ENDER_CELL_MENU`; the menu on `ender_container()`; `ender_cell_screen`; `ender_cell_family_screen`; `button_screen`; `EnderPart`'s `use_without_item`, `screen`, `menu_button`, `screen_click`; **4 unit tests** (`the_ender_cell_screen_is_the_panel_with_its_slots_and_the_inventory_at_8_82`, `the_ender_cell_screen_answers_the_jars_button_rectangles`, `an_ender_cell_presents_every_face`, `an_ender_cells_menu_button_patches_its_own_saved_state`) |
+| `src/lib.rs`, `src/runtime.rs` | unchanged: the ender tiers already declare `ender_container`, which now carries the menu; the rectangles, `button_press`, `next_all_sides` and the defaults are the earlier slices' |
+| `tools/e2e.sh` | the slice-56 phases after slice 55's, their `SELFTEST=endercellgui` / `SELFTEST=endercellbuttons` inversions, the screenshot block and the header note |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.55 -> 0.2.56; the description's slice sentence and the not-yet-ported line |
+| `README.md`, `CONTENT.md` | the slice notes and the two SELFTEST lines; one content file added |
+
+### TDD: the red proof, hosted
+
+The two phases were written first with the pre-slice `src/` on the branch, prepared and
+dispatched on `test/github-actions-powah`, run **50283450751**, conclusion failure; logs
+mirrored at `ports/_shared/evidence/github-actions-probes/powah/run-50283450751/`, canonical
+copy `ports/_shared/evidence/powah-topup/red-slice56-e2e.log`:
+
+```text
+== slice 56: an ender cell's use opens its screen ==
+  block(20,100,60) = powah:ender_cell_starter
+  interact: {... "screen":"playing"}
+  screen json: {"screen":"playing","title":null,"slots":0,"container":[]}
+FAIL: the ender cell's use did not open a container screen: screen 'playing' ({"buttons":[],"screen":"playing"})
+EXIT:1
+```
+
+After the screen landed, run **50368224060** (ladder success, 206 tests; e2e failure) was red on
+the harness's own assumption that the engine would not list a widget for an off-panel slot:
+`FAIL: slot-300 (the extender at the jar's (0,1000)) is listed: it is off the panel`. It does
+list it, so `tools/e2e.sh` was corrected to require only that a listed extender widget sit at the
+jar's `(0,1000)` (recorded in `var/migration/slice-powah-topup.md`, stand-down section).
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_DECISION backend=github kind=full override=--backend (route said groundbox)
+runner_label=ubuntu-24.04` on run **50418894091** (`AdLf0208/powah_rearchitected`, branch
+`test/github-actions-powah` at `d530fa3`, workflow `selftest_name` `endercellbuttons`; logs
+mirrored at `ports/_shared/evidence/github-actions-probes/powah/run-50418894091/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **206 passed, 0 failed** (202 + the 4 new) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **849,823 B** sha256 `9c090f1464acc1c31c9d5f28566d9909093082e383f205b8f52ed46816d0f923` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `EXIT:0` (`native-7ec3f5b-… built and selected for its instance.`) |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=endercellbuttons` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the ender cell's redstone button set the mode to on, as it should (selftest: must fail)` |
+
+The phases' assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 56: an ender cell's use opens its screen ==
+  block(20,100,60) = powah:ender_cell_starter
+  interact: {"block":{"block":"powah:ender_cell_starter",...,"state":"powah:ender_cell_starter"},"changed":false,"inventory_change":{},"ok":true,"screen":"container"}
+  screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Ender Cell (Starter)"}],"slots":39,"container":[300,301,302]}
+  ui: gui 427x240, panel origin 125,38; slot widgets: slot-0,...,slot-35,slot-300,slot-301,slot-302
+  slot-301 at 129.0,42.0,16.0,16.0
+  slot-302 at 129.0,67.0,16.0,16.0
+  slot-9 at 133.0,120.0,16.0,16.0
+  slot-300 (extender at 0,1000): listed at [125.0,1038.0,16.0,16.0]
+== slice 56: the ender cell screen's buttons ==
+  ui: gui 427x240, panel origin 125,38
+  click redstone at 307,76
+  redstone after one click: on (Ender Cell at 20,100,60: 0/0 FE (comparator 0, channel 0/1, 1000 FE/t a side, charge empty, empty, redstone on, t=3724))
+  redstone after two clicks: off
+  redstone after three clicks: ignore
+  click no-button at 125,38
+  side down: all ... side up: all
+  click down at 311,60   -> side down: extract -> receive -> none -> all (four presses)
+  click up at 311,48     -> side up: extract
+  click all at 317,48    -> every face resets to all
+  click all at 317,48    -> every face advances to extract
+  screenshot: powah-endercellbuttons.png 120240 B sha256 e958b4cdaad2f3bd9a2ea75de90e892cddef7a2ef6edf096a6c7f85240d8a4e8
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,38):
+redstone `(182,38)`, down `(186,22)`, up `(186,10)`, all `(192,10)`. The parsed bounds are the
+jar's: 129,42 = origin + (4,4), 129,67 = origin + (4,29), 133,120 = origin + (8,82), and the
+extender at 125,1038 = origin + (0,1000).
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the ender cell's screen (`EnderCellScreen` over `EnderCellContainer`) | **tested** - an empty-handed use opens 'Ender Cell (Starter)' with its three container slots (extender, two charge) and the player's 36, parsed on the 176 x 164 panel and the frame read-open; closing returns to `playing` |
+| the redstone widget | **tested** - three presses read `on`, `off`, `ignore` back from `/powah info` |
+| the six side widgets | **tested** - each face is present, so down walks `all -> extract -> receive -> none -> all` and up toggles, read from `/powah side` |
+| the all widget | **tested** - over a mixed set it resets every face to `all`; over an agreeing set it advances `all -> extract` |
+| the hit test | **tested** - a press over no widget changes neither the mode nor a face |
+| the inverted leg | **tested** - `SELFTEST=endercellbuttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the extender slot at the jar's (0,1000) | **tested** - the widget is listed at the panel's `(0,1000)` (off-panel), not clipped away |
+| the drawn FE gauge, channel buttons and text, slot highlight, icons, hover, tooltips | `not ported` - `screen_draw` work |
+| the ender gate's screen | `not ported` - upstream opens the same container but registers no screen; a later slice |
+| the reactor's screen | `not ported` - one per slice |
+
+### Deviations slice 56 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the ten families: the redstone widget is id 7 for an ender
+   cell as for the others (the pin gives one int; upstream sends it as its own packet).
+3. Upstream's `SideConfig.isAllEquals` skips the DOWN face (its loop starts at i=1); the port
+   compares every face the machine presents (slice 52's deviation 4).
+4. The screen's gauge, channel buttons and text are drawn by the jar; the port's `Screen`
+   carries only size, slots and the inventory layout, so they are not ported (the same
+   deviation as every machine screen since slice 43).
+5. The extender slot is off the panel at `(0,1000)` exactly as upstream places it; the pin lays
+   out its widget there rather than clipping it, and the harness accepts it at that position.
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. `ctl ui` lists a slot widget even when the slot is far outside the panel: the extender at
+   `(0,1000)` appears at origin + (0,1000) (125,1038 here). A harness must not assume clipping.
+2. `gh-slice.sh prepare` copies only the code subset (`Cargo.toml horizon-mod.toml src assets data
+   tools .cargo`); `README.md` is packed into the `.hmod` but is never copied, so it must be
+   pushed to the test branch by hand before the final run (slice 55's finding, repeated here:
+   the ender cell SELFTEST lines were committed as `d530fa3` and the run re-dispatched).
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **849,823 B**,
+sha256 **`9c090f1464acc1c31c9d5f28566d9909093082e383f205b8f52ed46816d0f923`** - and
+`gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed it to
+`ports/powah/powah.hmod` (same sha/size). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0 (`7ec3f5b  made for`). Final gates, all exit 0: `check-slice.py powah
+--strict`, `check-e2e-logs.py powah --strict`, `check-skills.py --notes ports/powah --strict`,
+`--vision` and `--ci` on this file and on `var/migration/slice-powah-topup.md`, and
+`verify-sdk-package.py powah`.
+
+Visual: screenshots read-open 1 frame(s), sha256 e958b4cdaad2f3bd9a2ea75de90e892cddef7a2ef6edf096a6c7f85240d8a4e8, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend); single backend: no other backend tried
+
+The frame was taken inside the one default e2e leg and read-open against its parsed
+assertions (verdict in `ports/_shared/evidence/powah/shots-50418894091/read-verdict.txt`):
+`powah-endercellbuttons.png` - the wide Ender Cell (Starter) panel centred in the 427 x 240
+window, titled, with two container-slot frames at the panel's top-left (parsed charge slots at
+(4,4) and (4,29)), an 'Inventory' label and the player's three inventory rows and hotbar below
+it (parsed 36 player slots, first row 8,82), no widget icons (the buttons are hit regions), no
+gauge, no channel buttons and no text lines. The extender slot is off-panel and not drawn. The
+other thirteen PNGs of the artifact are the earlier slices' frames, re-rendered by the full run
+and each verified in its own run; all fourteen were deleted locally afterwards.
+
+Version: **0.2.55 -> 0.2.56** (one patch; the tree carried 0.2.56 from the gate). 0.2.55 is under open PR #2872, main head 0.2.54; the orchestrator publishes 0.2.56 as an Update after it. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.56 (for the publish record)
+
+Version 0.2.56 carries, on top of 0.2.55: the ender cell's screen and its buttons. An
+empty-handed use of a placed ender cell now opens its own menu - upstream's EnderCellScreen
+over EnderCellContainer: the 176 x 164 ENDER_CELL panel titled by the block, the extender slot
+at the jar's off-panel (0,1000), the two charge slots at (4,4) and (4,29) and the player's 36
+inventory slots at (8,82) - and on it the redstone widget cycles the saved mode while each of
+the six side widgets walks its face through the storage's four transfer types (all, extract,
+receive, none - EnderCellTile is an AbstractEnergyStorage, so every face is present and
+Transfer.ALL is the default), with the all widget resetting disagreeing faces and advancing
+agreeing ones - through the pin's screen-click -> menu-button pair, read back from /powah info
+and /powah side. Proven in game hosted (run 50418894091): title and 39 slots parsed, charge
+slots at (4,4)/(4,29) and inventory row at (8,82) read back from ctl ui, the extender widget at
+(0,1000), ignore -> on -> off -> ignore, down all -> extract -> receive -> none -> all, up
+all -> extract, a mixed set reset to all, an agreeing set advanced to extract, the frame
+read-open, closing back to the game, and SELFTEST=endercellbuttons inverts to EXIT:1. Recut at
+pin 7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the reactor's screen and its buttons - the last row of the port's
+`the other machine screens (reactor) | not ported - one per slice` coverage line after slice
+56 (the ender gate opens the same container as the ender cell and registers no screen, so it
+is a later slice too). **Why it fits `machines`:** `ReactorPart` already owns the core block
+entity, the multiblock and its saved compound, the open route is `use_without_item` ->
+`open_menu` (slice 48) and the press pair is `screen_click` -> `menu_button` (slices 44-56).
+**In-game assertion:** build a formed starter reactor, use its core empty-handed and assert
+`ctl screen` answers `container` titled by the reactor with its parsed slots at the jar's
+bounds; press its redstone widget and assert `/powah info` shows `ignore -> on -> off -> ignore`;
+press a side widget and assert `/powah side` shows that face walk `all -> extract -> receive ->
+none -> all`; read-open the frame; and `SELFTEST=reactorbuttons` inverts the first press to
+`EXIT:1`. No bump unless a feature lands (verify unused first).
+
+## Slice 57 - the reactor's screen and its buttons (0.2.57, pin `7ec3f5b`)
+
+Slice 56's tail `## Next slice` named it:
+
+> **Family:** the reactor's screen and its buttons - the last row of the port's
+> `the other machine screens (reactor) | not ported - one per slice` coverage line after slice
+> 56 (the ender gate opens the same container as the ender cell and registers no screen, so it
+> is a later slice too).
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only  status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an
+Update, never an Add`, exit 0); `precheck-mod.py powah` exit 3 is its "already ported,
+continue it" verdict. Registry state read 2026-12-19 at the gate: `main` entry head
+**0.2.54**, open PR **#2872** (`Update powah 0.2.56`, branch `submit/powah-0.2.55`) - so
+**0.2.57 is unused** and the feature lands (a new screen, a new menu, a new press surface),
+so this slice bumps. Author repo `AdLf0208/powah_rearchitected`, branch
+`test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Slice 56's coverage row (the tail's authority):
+
+> | the reactor's screen | `not ported` - one per slice |
+
+**Why it fits `machines`:** no new content family and no new hook family: `ReactorPart`
+already owns the core block entity, the multiblock and its saved compound, the open route
+is `use_without_item` -> `open_menu` (slice 48) and the press pair (`screen_click` ->
+`menu_button`) is the one slices 44, 46, 47, 49, 51, 52, 53, 54, 55 and 56 proved - the
+`button_screen` table gains the reactor family and the Part the same methods.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `ReactorScreen extends AbstractEnergyScreen<ReactorTile, ReactorContainer>` over `Textures.REACTOR`, 176 x 166 | `client/screen/container/ReactorScreen.java`; `client/screen/Textures.java:45` |
+| `ReactorContainer.init`: `super.init(inventory, te)` then five `SlotBase` at `(4,54)`, `(73,29)`, `(31,6)`, `(31,52)`, `(120,52)`, then `addPlayerInventory(inventory, 8, 84, 4)` | `inventory/ReactorContainer.java` |
+| `Containers.REACTOR` is registered as `reactor` - the menu id `powah:reactor` | `inventory/Containers.java:26` |
+| `ReactorBlock.useWithoutItem` opens the container for a core, and forwards a part's use to the core only when `isBuilt() && core().isPresent()` | `block/reactor/ReactorBlock.java:95-110`; `lib/block/AbstractBlock.java:155-181` |
+| `ReactorTile extends AbstractEnergyProvider` -> `getTransferType()` = `Transfer.EXTRACT`, so a fresh face is EXTRACT and `Transfer.next(EXTRACT)` toggles a face EXTRACT <-> NONE | `block/reactor/ReactorTile.java:27`; `lib/block/AbstractEnergyProvider.java:24`; `lib/logistics/Transfer.java` |
+| The press is `NextEnergyConfigPacket` / `NextRedstoneModePacket` -> `clickMenuButton` on the tile | `network/...`; `lib/client/screen/container/AbstractEnergyScreen.java`; `AbstractTileScreen.java:90-100` |
+| the gen-mode widget at `(leftPos - 11, topPos + 10)`, 8 x 8, is `SwitchGenModePacket` -> `ReactorTile.setGenModeOn` and its `generate` flag | `client/screen/container/ReactorScreen.java:43-50`; `network/packet/SwitchGenModePacket.java`; `ReactorTile.java:166,376-381` |
+| The FE and ticker gauges, the text, the tank area, the tooltips | `ReactorScreen` - `screen_draw` work, not carried |
+
+The eight standard widget rectangles are the same 176-wide panel's every machine screen
+answers (slices 44-56): side buttons `(176 + xOffset + 8, 4 + yOffset + 10)` over
+`[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`, the all button at `(190, 8)`, the redstone
+button at `(178, 34)`.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `data/powah/horizon/menu/reactor.json` | new: `{"slots": 5, "data_slots": 0, "results": []}` - the file name is the menu id (`powah:reactor`) |
+| `src/powah.rs` | `REACTOR_MENU`; the menu on `reactor_container()`; `reactor_screen`; `reactor_family_screen`; `button_screen`; `ReactorPart`'s `use_without_item`, `screen`, `menu_button`, `screen_click`; `open_reactor_menu`; **4 unit tests** (`the_reactor_screen_is_the_panel_with_its_five_slots_and_the_inventory_at_8_84`, `the_reactor_screen_answers_the_jars_button_rectangles`, `a_reactor_presents_every_face_and_defaults_to_extract`, `a_reactors_menu_button_patches_its_own_saved_state`) |
+| `src/lib.rs`, `src/runtime.rs` | unchanged: the rectangles, `button_press`, `next_all_sides` and the defaults are the earlier slices' |
+| `tools/e2e.sh` | the slice-57 phases after slice 56's, their `SELFTEST=reactorgui` / `SELFTEST=reactorbuttons` inversions, the screenshot block and the header note |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.56 -> 0.2.57; the description's slice sentence and the not-yet-ported line |
+| `README.md`, `CONTENT.md` | the slice notes and the two SELFTEST lines; one content file added |
+
+### TDD: the red proof, hosted
+
+The four unit tests were written first against the pre-slice `src/` (they use only the
+existing entry points, so the crate still compiles), together with the two harness phases,
+prepared and dispatched on `test/github-actions-powah`, run **50425624698** (branch
+`5ce1955`), conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50425624698/`:
+
+```text
+running 210 tests
+test powah::tests::a_reactors_menu_button_patches_its_own_saved_state ... FAILED
+test powah::tests::the_reactor_screen_answers_the_jars_button_rectangles ... FAILED
+test powah::tests::the_reactor_screen_is_the_panel_with_its_five_slots_and_the_inventory_at_8_84 ... FAILED
+test result: FAILED. 207 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out
+EXIT:101
+```
+
+(`a_reactor_presents_every_face_and_defaults_to_extract` is a characterization: the
+reactor's faces and EXTRACT default were already the earlier slices' rules, so it passes
+before and after - the same shape as `an_ender_cell_presents_every_face`.) The e2e job
+was skipped by the `needs: ladder` gate, as the brief expects.
+
+Three intermediate red runs are part of the record, each fixed at its own cause:
+
+| Run | Result | Cause and fix |
+|---|---|---|
+| 50427653086 | ladder failure | `E0053` - the new `screen_click` took `&mut dyn ClientHost`; the trait takes `&dyn ClientHost`. Fixed to match the other ten families. |
+| 50429101451 | ladder failure | One test - `a_reactors_menu_button_patches_its_own_saved_state` - expected a mixed face set after two presses on the same face had made the set agree again; the test now presses the up face once to make it disagree before the all widget. |
+| 50430230664 | ladder success (210 passed), e2e failure | `ctl interact 8 100 10 north` answered `no face of block [8, 100, 10] is visible from here: powah:reactor_starter at [8, 100, 9] is in the way`: a built reactor's core is enclosed by its own parts, so the harness presses an outer part instead (the route a player actually has). |
+
+### Green (Tier G hosted, GitHub backend)
+
+`gh-slice.sh dispatch powah --backend github` printed `ROUTE_DECISION backend=github
+kind=full override=--backend (route said groundbox)` and then refused admission
+(`queue-backlog`: running 16/20, queued 20 >= 20), so the run was a manual
+`gh workflow run test-pipeline.yml --ref test/github-actions-powah -f
+selftest_name=reactorbuttons -f runner_label=ubuntu-24.04` on GitHub-hosted
+`ubuntu-24.04` (the backend the route had chosen), watched and mirrored by `gh-slice.sh`.
+Run **50432423485** (`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at
+`1ae7878`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50432423485/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **210 passed, 0 failed** (206 + the 4 new) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **851,545 B** sha256 `7edec4421b5ce96fb40ad332f34422db966c6a2edefce4a47380b27b2a5a7bc1` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=reactorbuttons` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the reactor's redstone button set the mode to on, as it should (selftest: must fail)` |
+
+The phases' assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements
+dropped):
+
+```text
+== slice 57: a formed reactor's use opens its screen ==
+  block(8,100,10) = powah:reactor_starter
+  reactor built: Reactor at 8,100,10: 0/250000 FE (comparator 0, built true, ...)
+  interact: {"block":{"block":"powah:reactor_starter",...,"state":"powah:reactor_starter[facing=north,lit=false]"},"changed":false,"inventory_change":{},"ok":true,"screen":"container"}
+  screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Reactor (Starter)"}],"slots":41,"container":[300,301,302,303,304]}
+  ui: gui 427x240, panel origin 125,37; slot widgets: slot-0,...,slot-35,slot-300,...,slot-304
+  slot-300 at 129.0,91.0,16.0,16.0
+  slot-301 at 198.0,66.0,16.0,16.0
+  slot-302 at 156.0,43.0,16.0,16.0
+  slot-303 at 156.0,89.0,16.0,16.0
+  slot-304 at 245.0,89.0,16.0,16.0
+  slot-9 at 133.0,121.0,16.0,16.0
+== slice 57: the reactor screen's buttons ==
+  click redstone at 307,75
+  redstone after one click: on (Reactor at 8,100,10: 0/250000 FE (..., redstone on, t=4340))
+  redstone after two clicks: off
+  redstone after three clicks: ignore
+  click no-button at 125,37
+  side down: extract ... side up: extract
+  click down at 311,59   -> side down: none -> extract (two presses)
+  click up at 311,47     -> side up: none
+  click all at 317,47    -> every face resets to all
+  click all at 317,47    -> every face advances to none
+  screenshot: powah-reactorbuttons.png 154736 B sha256 fa39d26a0f03ad37c0d62d738f8ebc7d6e23826f029831561a311d9e72487849
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,37):
+redstone `(182,38)`, down `(186,22)`, up `(186,10)`, all `(192,10)`. The parsed bounds are
+the jar's: 129,91 = origin + (4,54), 198,66 = origin + (73,29), 156,43 = origin + (31,6),
+156,89 = origin + (31,52), 245,89 = origin + (120,52), 133,121 = origin + (8,84).
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the reactor's screen (`ReactorScreen` over `ReactorContainer`) | **tested** - an empty-handed use of an outer part opens 'Reactor (Starter)' with its five container slots and the player's 36, parsed on the 176 x 166 panel, the six slot positions at the jar's bounds, and the frame read-open |
+| the part -> core forward route (`ReactorBlock.useWithoutItem`) | **tested** - the part presses and the core's menu answers (the only reachable route in game: the built core is enclosed) |
+| the core's own use | **code only, not driven in game** - `open_reactor_menu` opens the core's own entity; the pin's `ctl interact` raycasts and cannot reach an enclosed core (measured), so the assertion is the part route |
+| the redstone widget | **tested** - three presses read `on`, `off`, `ignore` back from `/powah info` |
+| the six side widgets | **tested** - a provider's face toggles `extract <-> none`, read from `/powah side` |
+| the all widget | **tested** - over a mixed set it resets every face to `all`; over an agreeing set it advances `all -> none` |
+| the hit test | **tested** - a press over no widget changes neither the mode nor a face |
+| the inverted leg | **tested** - `SELFTEST=reactorbuttons` demands the first press left `ignore` and fails `EXIT:1` |
+| the gen-mode widget at `(-11, 10)` | `not ported` - a separate `SwitchGenModePacket` and `ReactorTile.generate` flag; a later slice |
+| the drawn FE and ticker gauges, tank area, text, slot highlight, icons, hover, tooltips | `not ported` - `screen_draw` work |
+| the ender gate's screen | `not ported` - upstream registers no screen for it |
+
+### Deviations slice 57 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the eleven families: the redstone widget is id 7 for a
+   reactor as for the others (the pin gives one int; upstream sends it as its own packet).
+3. Upstream's `SideConfig.isAllEquals` skips the DOWN face (its loop starts at i=1); the
+   port compares every face the machine presents (slice 52's deviation 4).
+4. The screen's gauges, text and tank area are drawn by the jar; the port's `Screen`
+   carries only size, slots and the inventory layout, so they are not ported (the same
+   deviation as every machine screen since slice 43).
+5. A reactor the player has just placed behaves as a part for one tick (its `lit=true`
+   promotion is the port's carrier for upstream's separate core block entity, D1), so a
+   use in that one tick opens nothing where upstream would open the core's menu.
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. `ctl interact X Y Z FACE` raycasts from the player and refuses an enclosed target:
+   `no face of block [8, 100, 10] is visible from here: powah:reactor_starter at
+   [8, 100, 9] is in the way`. A multiblock's controller must be pressed through an
+   exposed shell position, or the harness must target the shell part.
+2. `gh-slice.sh prepare` copies only the code subset (`Cargo.toml horizon-mod.toml src assets data tools .cargo`);
+   `README.md` is packed into the `.hmod` but is never copied, so it must be pushed to the
+   test branch by hand before the final run (slice 55's finding, repeated here).
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **851,545 B**,
+sha256 **`7edec4421b5ce96fb40ad332f34422db966c6a2edefce4a47380b27b2a5a7bc1`** - and
+`gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed it to
+`ports/powah/powah.hmod` (same sha/size; `package-deployed.txt`). `cargo horizon-mod check`
+exit 0; `fits --build 7ec3f5b` exit 0 (`7ec3f5b  made for`). Final gates, all exit 0:
+`check-slice.py powah --strict`, `check-e2e-logs.py powah --strict`,
+`check-skills.py --notes ports/powah --strict`, `--vision` and `--ci` on this file and on
+`var/migration/slice-powah-topup.md`, and `verify-sdk-package.py powah` (1/1: package ok,
+every packed file the tree's bytes, runtime byte-identical `20d0b6f1a109`, 210 passed,
+clippy 0 warnings, check, fits, skills gate PASS).
+
+Visual: screenshots read-open 1 frame(s), sha256 fa39d26a0f03ad37c0d62d738f8ebc7d6e23826f029831561a311d9e72487849, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend (route said groundbox)); single backend: no other backend tried
+
+The frame was taken inside the one default e2e leg and read-open against its parsed
+assertions (verdict in `ports/_shared/evidence/powah/shots-50432423485/read-verdict.txt`):
+`powah-reactorbuttons.png` 154,736 B - the wide Reactor (Starter) panel centred in the
+427 x 240 window, titled, with five empty container-slot frames at the panel offsets the run
+parsed ((4,54), (73,29), (31,6), (31,52), (120,52)), an 'Inventory' label and the player's
+three inventory rows and hotbar below it (parsed 36 player slots, first row 8,84), no widget
+icons (the buttons are hit regions), no gauge, no gen-mode widget and no text lines. The
+other fourteen PNGs of the artifact are the earlier slices' frames, re-rendered by the full
+run and each verified in its own run; all fifteen were deleted locally afterwards.
+
+Version: **0.2.56 -> 0.2.57** (one patch). 0.2.56 is under open PR #2872, main head 0.2.54; the orchestrator publishes 0.2.57 as an Update after it. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.57 (for the publish record)
+
+Version 0.2.57 carries, on top of 0.2.56: the reactor's screen and its buttons. An
+empty-handed use of a formed reactor's part (forwarding to the core, upstream's
+ReactorBlock.useWithoutItem) now opens its own menu - upstream's ReactorScreen over
+ReactorContainer: the 176 x 166 REACTOR panel titled by the block, its five machine slots
+at the jar's (4,54), (73,29), (31,6), (31,52) and (120,52) and the player's 36 inventory
+slots at (8,84) - and on it the redstone widget cycles the saved mode while each of the six
+side widgets toggles its face between extract and none (ReactorTile is an
+AbstractEnergyProvider, so every face is present and Transfer.EXTRACT is the default), with
+the all widget resetting disagreeing faces to all and advancing agreeing ones - through the
+pin's screen-click -> menu-button pair, read back from /powah info and /powah side. Proven
+in game hosted (run 50432423485): title and 41 slots parsed, the five machine slots and the
+inventory row read back from ctl ui at the jar's bounds, ignore -> on -> off -> ignore,
+down extract -> none -> extract, up extract -> none, a mixed set reset to all, an agreeing
+set advanced to none, the frame read-open, and SELFTEST=reactorbuttons inverts to EXIT:1.
+Recut at pin 7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the ender gate's screen - the last `not ported` row of the ender family's
+coverage line (`the ender gate's screen | not ported - upstream opens the same container
+but registers no screen; a later slice`), plus the reactor's gen-mode widget if the gate
+turns out to be nothing. **Why it fits `machines`:** the gate already shares
+`EnderCellContainer`'s menu and `EnderPart`'s press pair; the slice decides from the jar
+whether any client screen exists for it (upstream `EnderGateScreen` / the `Textures` row)
+and, if none does, records that honestly and takes the reactor's gen-mode widget
+(`SwitchGenModePacket` -> `ReactorTile.generate`, the 8 x 8 widget at `(-11, 10)`)
+instead. **In-game assertion:** for the gate, use a placed ender gate empty-handed and
+assert `ctl screen` answers `container` titled by the gate with the ender cell's parsed
+slots (or `not ported` with the jar evidence if upstream registers no screen); for the
+gen-mode widget, press it at the panel origin + (-11, 10) and assert `/powah info` shows
+the reactor's gen mode flipped while the fuel window freezes at a full buffer and resumes
+below 70%, with `SELFTEST=reactorgenmode` inverting the first press to `EXIT:1`.
+
+## Slice 58 - the ender gate's screen (0.2.58, pin `7ec3f5b`)
+
+Slice 57's tail `## Next slice` named it:
+
+> **Family:** the ender gate's screen - the last `not ported` row of the ender family's
+> coverage line (`the ender gate's screen | not ported - upstream opens the same container
+> but registers no screen; a later slice`), plus the reactor's gen-mode widget if the gate
+> turns out to be nothing.
+
+The gate turned out not to be nothing. The jar registers no `EnderGateScreen`, but the gate opens
+`EnderCellContainer`, whose menu type `powah:ender_cell` `Screens` maps to `EnderCellScreen` - so
+the gate shows the ender cell's screen, titled by the gate, and the port never opened it for the
+gate. This slice closes that; the reactor's gen-mode widget stays for its own slice.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only  status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an
+Update, never an Add`, exit 0); `precheck-mod.py powah` exit 3 is its "already ported,
+continue it" verdict. Registry state read 2026-12-19 at the gate: `main` entry head
+**0.2.54**, open PR **#2872** (`Update powah 0.2.57`, branch `submit/powah-0.2.55`), the
+author repo's releases through **`powah-0.2.57`** - so **0.2.58 is unused** and the feature
+lands (the gate's screen opens, its press mask reads the block state), so this slice bumps.
+The delivered package at the gate was 0.2.57: 851,545 B sha256
+`7edec4421b5ce96fb40ad332f34422db966c6a2edefce4a47380b27b2a5a7bc1`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### The slice, quoted from this port's own gaps
+
+Slice 57's coverage row (the tail's authority):
+
+> | the ender gate's screen | `not ported` - upstream registers no screen for it |
+
+**Why it fits `machines`:** no new content family and no new hook family: `EnderPart` already
+owns the gate's block entity and saved compound, `use_without_item` -> `open_menu` is slice 48's
+route and `screen_click` -> `menu_button` the press pair slices 44-57 proved.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `EnderGateBlock.getContainer` returns `new EnderCellContainer(id, inventory, (EnderGateTile) te)` - the ender cell's container and menu type | `block/ender/EnderGateBlock.java:68-73` |
+| `Screens.register` maps `Containers.ENDER_CELL` to `EnderCellScreen`; the jar has no `EnderGateScreen` class and `Textures` no `ENDER_GATE` row | `client/screen/Screens.java`; `client/screen/Textures.java`; `unzip -l Powah-6.2.10.jar` |
+| `AbstractBlock.useWithoutItem` opens the provider's menu with `new ItemStack(AbstractBlock.this).getHoverName()` as its display name | `lib/block/AbstractBlock.java:155-181` |
+| `EnderGateTile.isEnergyPresent(side)` is `side.equals(getBlockState().getValue(BlockStateProperties.FACING))`; `SideConfig.init`/`setType` refuse every other face and leave it `NONE` | `block/ender/EnderGateTile.java:32-35`; `lib/logistics/energy/SideConfig.java:22-30,53-96` |
+| The press is `NextEnergyConfigPacket` / `NextRedstoneModePacket` -> `clickMenuButton` on the tile | `network/...`; `lib/client/screen/container/AbstractEnergyScreen.java`; `AbstractTileScreen.java:90-100` |
+
+The eight widget rectangles are the same 176-wide panel's every machine screen answers (slices
+44-57): side buttons `(176 + xOffset + 8, 4 + yOffset + 10)` over
+`[(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)]`, the all button at `(190, 8)`, the redstone button at
+`(178, 34)`.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/powah.rs` | `ender_cell_family_screen` matches the gate; `energy_faces_at` (the gate's `facing` mask, read from its block state); `side_types_on`; `energy_screen_button_faces`; `EnderPart`'s `menu_button` reads the mask; `side_line`, `set_side_type` and the wrench's CONFIG path use it; **2 unit tests** (`the_ender_gates_screen_is_the_ender_cells_and_answers_its_buttons`, `an_ender_gates_menu_button_patches_only_its_facing_face`) plus the ender cell screen test's gate row |
+| `src/lib.rs`, `src/runtime.rs` | unchanged: the gate already declares `ender_container` (`block_container(&gate, ender_container())`), and `button_press` already refuses a face the mask denies |
+| `tools/e2e.sh` | the slice-58 phase after slice 57's, its `SELFTEST=endergategui` inversion, the screenshot block and the header note |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.57 -> 0.2.58; the description's slice sentence and the not-yet-ported line |
+| `README.md`, `CONTENT.md` | the slice notes and the SELFTEST line; no content file added |
+
+### TDD: the red proof, hosted
+
+The two gate assertions were written first against the pre-slice `src/` (the screen test's gate
+row flipped from `None` to the cell's screen, and a new family test), prepared and dispatched on
+`test/github-actions-powah` (branch `442f2e6`), run **50440499454**, conclusion failure; logs
+mirrored at `ports/_shared/evidence/github-actions-probes/powah/run-50440499454/`:
+
+```text
+test powah::tests::the_ender_cell_screen_is_the_panel_with_its_slots_and_the_inventory_at_8_82 ... FAILED
+test powah::tests::the_ender_gates_screen_is_the_ender_cells_and_answers_its_buttons ... FAILED
+test result: FAILED. 209 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out
+EXIT:101
+```
+
+Both failed with the assertion `left: None, right: Some(Screen { width: 176.0, height: 164.0, ... })` -
+the gate answered no screen. The e2e job was skipped by the `needs: ladder` gate, as the brief
+expects.
+
+Two intermediate red runs are part of the record, each fixed at its own cause:
+
+| Run | Result | Cause and fix |
+|---|---|---|
+| 50441179127 | ladder failure | `cargo fmt --check`: three diffs (the `button_press` call, the `matches!` chain of `ender_cell_family_screen`, and the new test's first `assert!` - rustfmt's small heuristics split calls a 100-column count would keep). Formatted exactly as rustfmt asked. |
+| 50441401547 | ladder failure | `E0061` x3: the new mask test called `energy_screen_button_faces` with three arguments, not four - `faces` was declared but not passed. Fixed to pass it. |
+
+### Green (Tier G hosted, Groundbox backend)
+
+`gh-slice.sh dispatch powah` printed `ROUTE_DECISION backend=groundbox kind=full
+runner_label=groundbox-2vcpu-ubuntu-2404` (GitHub's circuit was open - queue-stalled - so the
+route took Groundbox, fourth in the queue order; the run's job labels are
+`groundbox-2vcpu-ubuntu-2404`). The red run was dispatched through `gh-slice.sh`; the green run
+itself was a manual `gh workflow run test-pipeline.yml --ref test/github-actions-powah -f
+selftest_name=endergategui -f runner_label=groundbox-2vcpu-ubuntu-2404` (the helper passes no
+`selftest_name`), watched and mirrored by `gh-slice.sh`. The green run is **50441890522**
+(`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at `6f13b3c`; logs mirrored
+at `ports/_shared/evidence/github-actions-probes/powah/run-50441890522/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **212 passed, 0 failed** (210 + the 2 new) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **852,678 B** sha256 `97d39a85d544896fcf3058da7f5089830a90b6382d55d7ccbd27f440dab9e681` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=endergategui` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the ender gate opened a container screen titled 'Ender Gate (Starter)', as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements
+dropped):
+
+```text
+== slice 58: an ender gate's use opens the ender cell's screen ==
+  block(20,100,60) = powah:ender_gate_starter
+  interact: {"block":{"block":"powah:ender_gate_starter","loaded":true,"pos":[20,100,60],"state":"powah:ender_gate_starter[facing=north]"},"block_before":"powah:ender_gate_starter[facing=north]","changed":false,"inventory_change":{},"ok":true,"screen":"container"}
+  screen json: {"screen":"container","title":[{"bold":false,"color":null,"italic":false,"text":"Ender Gate (Starter)"}],"slots":39,"container":[300,301,302]}
+  ui: gui 427x240, panel origin 125,38; slot widgets: slot-0,...,slot-35,slot-300,slot-301,slot-302
+  slot-301 at 129.0,42.0,16.0,16.0
+  slot-302 at 129.0,67.0,16.0,16.0
+  slot-9 at 133.0,120.0,16.0,16.0
+  slot-300 (extender at 0,1000): listed at [125.0,1038.0,16.0,16.0]
+  side north: all (Machine at 20,100,60 (side down=none,up=none,north=all,south=none,west=none,east=none, t=3412))
+  side down: none (Machine at 20,100,60 (side down=none,up=none,north=all,south=none,west=none,east=none, t=3419))
+  click redstone at 307,76
+  redstone after one click: on (Ender Gate at 20,100,60: 0/0 FE (comparator 0, channel 0/1, facing north, 500 FE/t a side, charge empty, empty, redstone on, t=3436))
+  click north at 311,52
+  side north: extract (Machine at 20,100,60 (side down=none,up=none,north=extract,south=none,west=none,east=none, t=3452))
+  click down at 311,60
+  side down: none (Machine at 20,100,60 (side down=none,up=none,north=extract,south=none,west=none,east=none, t=3470))
+  screenshot: powah-endergategui.png 119425 B sha256 f0bf9ac825c7da51b011e7a1dc42386a27c1e9f5b4aa3ac8ce588a5e19f1394c
+```
+
+The offsets clicked are the jar's rectangle centres plus the parsed panel origin (125,38):
+redstone `(182,38)`, north `(186,14)`, down `(186,22)`. The parsed bounds are the jar's:
+129,42 = origin + (4,4), 129,67 = origin + (4,29), 133,120 = origin + (8,82), and the extender
+at 125,1038 = origin + (0,1000).
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the ender gate's screen (`EnderCellContainer` + `EnderCellScreen` through the shared menu type) | **tested** - an empty-handed use opens 'Ender Gate (Starter)' with the ender cell's three container slots and the player's 36, parsed on the 176 x 164 panel at the jar's bounds, and the frame read-open |
+| the menu belongs to the gate's own block entity (`EnderGateBlock.getContainer`) | **tested** - the title names the gate, not the ender cell |
+| the redstone widget on the gate | **tested** - one press reads `on` back from `/powah info` |
+| the side widget on the gate's facing face | **tested** - north walks `all -> extract`, read from `/powah side` |
+| the side widget on a face the gate does not present | **tested** - a press on down leaves it `none` (`SideConfig.setType`'s refusal) |
+| the all widget | **tested by the shared rule** - `next_all_sides`' unit tests and the ender cell's slice-56 leg; the gate's leg does not press it |
+| the drawn FE gauge, channel buttons and text, slot highlight, icons, hover, tooltips | `not ported` - `screen_draw` work |
+| the reactor's gen-mode widget at `(-11, 10)` | `not ported` - a separate `SwitchGenModePacket` and `ReactorTile.generate` flag; a later slice |
+
+### Deviations slice 58 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the twelve families: the redstone widget is id 7 for a gate as
+   for the others (the pin gives one int; upstream sends it as its own packet).
+3. Upstream's `SideConfig.isAllEquals` skips the DOWN face (its loop starts at i=1); the port
+   compares every face the machine presents (slice 52's deviation 4).
+4. The screen's gauge, channel buttons and text are drawn by the jar; the port's `Screen`
+   carries only size, slots and the inventory layout, so they are not ported (the same
+   deviation as every machine screen since slice 43).
+5. The extender slot is off the panel at `(0,1000)` exactly as upstream places it; the pin lists
+   its widget there rather than clipping it (slice 56's pin finding).
+6. `face_allows` (the energy move's side read) still uses the id-only face set; for a gate that
+   is inert because its declared buffer already presents only the `facing` face. The press,
+   `/powah side` and the wrench read the block state's mask.
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. `ctl interact` reaches the ender gate's thin selection shape: the gate's shape is a 4 x 4
+   pipe 0.5 thick in its `facing` direction, centred on the block, and the ray from the player's
+   eye to the block centre passes through it at 2.5 blocks - the `useWithoutItem` route fires
+   (`screen":"container"`).
+2. `ctl ui` lists a slot widget even when the slot is far outside the panel: the extender at
+   `(0,1000)` appears at origin + (0,1000) (slice 56's finding, repeated).
+3. `gh-slice.sh prepare` copies only the code subset; `README.md` is packed into the `.hmod` but
+   never copied, so it must be pushed to the test branch by hand before the final run (slice 55's
+   finding, repeated: this slice did it after each prepare).
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **852,678 B**, sha256
+**`97d39a85d544896fcf3058da7f5089830a90b6382d55d7ccbd27f440dab9e681`** - and `gh-slice.sh
+mirror` verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(same sha/size; `package-deployed.txt`). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0 (`7ec3f5b  made for`). Final gates, all exit 0: `check-slice.py powah
+--strict`, `check-e2e-logs.py powah --strict`, `check-skills.py --notes ports/powah --strict`,
+`--vision` and `--ci` on this file and on `var/migration/slice-powah-topup.md`, and
+`verify-sdk-package.py powah`.
+
+Visual: screenshots read-open 1 frame(s), sha256 f0bf9ac825c7da51b011e7a1dc42386a27c1e9f5b4aa3ac8ce588a5e19f1394c, verdict recorded, PNGs deleted
+CI: backend=groundbox (ROUTE_DECISION backend=groundbox kind=full runner_label=groundbox-2vcpu-ubuntu-2404); single backend: no other backend tried
+
+The frame was taken inside the one default e2e leg and read-open against its parsed
+assertions (verdict in `ports/_shared/evidence/powah/shots-50441890522/read-verdict.txt`):
+`powah-endergategui.png` 119,425 B - the wide Ender Gate (Starter) panel centred in the
+427 x 240 window, titled, with two container-slot frames at the panel's top-left (the parsed
+charge slots at (4,4) and (4,29); the extender at (0,1000) is off-panel and not drawn), an
+'Inventory' label and the player's three inventory rows and hotbar below it (parsed 36 player
+slots, first row 8,82), no widget icons (the buttons are hit regions), no FE gauge, no channel
+buttons and no text lines; the chat overlay beside it shows the run's own readouts (redstone on,
+north extract, down none). The other fifteen PNGs of the artifact are the earlier slices' frames,
+re-rendered by the full run and each verified in its own run; all sixteen were deleted locally
+afterwards.
+
+Version: **0.2.57 -> 0.2.58** (one patch). 0.2.57 is under open PR #2872, main head 0.2.54; the
+orchestrator publishes 0.2.58 as an Update after it. Nothing was published or opened by this
+slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.58 (for the publish record)
+
+Version 0.2.58 carries, on top of 0.2.57: the ender gate's screen. An empty-handed use of a placed
+ender gate now opens the ender cell's menu screen - upstream's `EnderCellContainer` menu type
+(`powah:ender_cell`), which `Screens` registers to `EnderCellScreen`; the jar has no
+`EnderGateScreen` and no ENDER_GATE texture - the 176 x 164 ENDER_CELL panel titled by the gate,
+with the extender at the jar's off-panel (0,1000), the two charge slots at (4,4) and (4,29) and
+the player's 36 inventory slots at (8,82). Its redstone widget cycles the saved mode, and its side
+widgets answer only the block state's `facing` face (`EnderGateTile.isEnergyPresent`): the facing
+face walks all -> extract -> receive -> none -> all while a press on any other face is refused,
+and the all widget advances or resets the presented faces. Proven in game hosted (run
+50441890522): the container parsed with the gate's title and 39 slots, the two on-panel charge
+slots and the inventory row read back from ctl ui at the jar's bounds, the extender at (0,1000),
+redstone ignore -> on, north all -> extract, down refused, the frame read-open, and
+SELFTEST=endergategui inverts to EXIT:1. Recut at pin
+7ec3f5b46c2cd06bff377e8080bffef3e7edff19.
+
+## Next slice
+
+**Family:** the reactor's gen-mode widget - the `not ported` row of slice 57's coverage line
+(`the gen-mode widget at (-11, 10) | not ported - a separate SwitchGenModePacket and
+ReactorTile.generate flag; a later slice`). **Why it fits `machines`:** the reactor's screen is
+already open (slice 57), the widget is its ninth button at `(leftPos - 11, topPos + 10)`, 8 x 8,
+and its press is upstream's `SwitchGenModePacket` -> `ReactorTile.setGenModeOn` flipping the
+`generate` flag - one more menu-button id on the proven pair, plus the flag's effect on the
+tick. **In-game assertion:** press it at the panel origin + (-11, 10) and assert `/powah info`
+shows the reactor's gen mode flipped while the fuel window freezes at a full buffer and resumes
+below 70%, with `SELFTEST=reactorgenmode` inverting the first press to `EXIT:1`.
+
+## Slice 59 - the reactor's gen-mode widget (0.2.59, pin `7ec3f5b`)
+
+Slice 58's tail `## Next slice` named it:
+
+> **Family:** the reactor's gen-mode widget - the `not ported` row of slice 57's coverage line
+> (`the gen-mode widget at (-11, 10) | not ported - a separate SwitchGenModePacket and
+> ReactorTile.generate flag; a later slice`).
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only  status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an
+Update, never an Add`, exit 0); `precheck-mod.py powah` exit 3 is its "already ported,
+continue it" verdict. Registry state read 2026-12-19 at the gate: `main` entry head
+**0.2.54**, open PR **#2872** (`Update powah 0.2.58`, branch `submit/powah-0.2.55`) - so
+**0.2.59 is unused** and the feature lands (the widget is a new press surface and the flag
+changes the tick), so this slice bumps. The delivered package at the gate was 0.2.58:
+852,678 B sha256 `97d39a85d544896fcf3058da7f5089830a90b6382d55d7ccbd27f440dab9e681`.
+Author repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `ReactorScreen.init` adds an 8 x 8 `IconButton` at `(leftPos - 11, topPos + 10)` over `Textures.REACTOR_GEN_MODE` (the ON/OFF rows are 8 x 8); its press sends `SwitchGenModePacket` and locally calls `setGenModeOn(!isGenModeOn())` | `client/screen/container/ReactorScreen.java:43-50`; `client/screen/Textures.java:53-55,72-73` |
+| `SwitchGenModePacket.handleOnServer` toggles the tile: `reactor.setGenModeOn(!reactor.isGenModeOn())`; `setGenModeOn` saves `gen_mode` and syncs | `network/packet/SwitchGenModePacket.java:27`; `block/reactor/ReactorTile.java:376-381` |
+| `postTick` runs the four processes and production only behind `checkRedstone() && generate`; `checkGenMode()` runs after that block on every built tick | `ReactorTile.java:113-160` |
+| `checkGenMode`: while `genModeOn`, a full buffer sets `generate = false`, and `energy.getPercent() <= 70` sets it true; `getPercent` is `(long) (subSized() * 100)` with `subSized = (float) stored / capacity`; `isFull` is `stored > 0 && stored >= capacity` | `ReactorTile.java:166-172`; `lib/logistics/energy/Energy.java:231-248` |
+| both flags are saved (`gen_mode`, `generate`) and read back in `readSync`/`writeSync` | `ReactorTile.java:86-87,100-101` |
+
+The widget is the screen's ninth button at panel offset `(-11, 10)`, 8 x 8; the eight standard
+widget rectangles are the same 176-wide panel's every machine screen answers (slices 44-58).
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `Reactor.gen_mode`/`generate`; `tick` (the `generate` gate around `process`) and `check_gen_mode`; `BUTTON_GEN_MODE`; `gen_mode_button`; **3 unit tests** (`gen_mode_stops_the_tick_at_a_full_buffer_and_resumes_at_seventy_percent`, `the_gen_mode_percentage_is_truncated_like_the_jars`, `the_gen_mode_widget_is_an_8_by_8_rectangle_outside_the_panel`) |
+| `src/powah.rs` | `KEY_GEN_MODE`/`KEY_GENERATE`; `read_reactor`/`write_reactor` carry both; `reactor_line` names `gen mode on|off, generate true|false`; `energy_screen_click` names the widget on the reactor family only; `reactor_gen_mode_button` (the toggle, and the mode-off restore); `reactor_tick` runs `check_gen_mode` outside the redstone gate; **3 unit tests** (the screen's ninth rectangle, the press's saved state, the full-buffer freeze/resume through the saved compound) and the readout line's expected string |
+| `tools/e2e.sh` | the slice-59 phase after slice 58's, its `SELFTEST=reactorgenmode` inversion, the screenshot block and the header note |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.58 -> 0.2.59; the description's slice sentence and the not-yet-ported line |
+| `README.md`, `CONTENT.md` | the slice notes and the SELFTEST line; no content file added |
+
+### TDD: the red proof, hosted
+
+The new tests were written first against the pre-slice `src/` (they use only existing entry
+points, so the crate still compiles), together with the harness phase, prepared and
+dispatched on `test/github-actions-powah`, run **50447917874**, conclusion failure; logs
+mirrored at `ports/_shared/evidence/github-actions-probes/powah/run-50447917874/`:
+
+```text
+test result: FAILED. 210 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out
+EXIT:101
+```
+
+The five: `a_reactor_in_gen_mode_freezes_its_fuel_window_at_a_full_buffer`,
+`a_reactors_gen_mode_widget_patches_its_own_saved_state`,
+`the_gen_mode_check_resumes_at_seventy_percent_and_not_at_seventy_two`,
+`the_reactor_readout_names_its_tickers_and_tier`,
+`the_reactor_screen_answers_the_jars_button_rectangles`. fmt `EXIT:0`; the e2e job was
+skipped by the `needs: ladder` gate, as the brief expects.
+
+Intermediate red runs, each fixed at its own cause:
+
+| Run | Result | Cause and fix |
+|---|---|---|
+| 50449531809 | ladder failure | `cargo fmt --check`: rustfmt's `fn_call_width`/`chain_width` (60) force vertical forms for several calls, and its use-list fill differs from a plain greedy one. Applied rustfmt's exact requested layout. |
+| 50450366288 | ladder failure | `E0308`: `int(saved, KEY_GEN_MODE)` took a `&Tag`, not a `Compound`. |
+| 50451684315 | ladder failure | `E0308`: `Compound::get` takes `&JavaString`, not `&str` (`&KEY_GEN_MODE.into()`, the `saved_mode` shape). |
+| 50452172012 | ladder failure | clippy `manual_range_contains` on the widget's bounds check: `(-11.0..-3.0).contains(&x) && (10.0..18.0).contains(&y)`. The ladder before it showed fmt 0 and **218 passed**, 0 failed. |
+| 50453991606 | e2e failure | The final leg's fuel-window rise read `400000 -> 400000`: the four inserted uraninite were already spent, so `processFuel` had nothing to load. The phase now refills the slot before asserting the rise. That run built and deployed the same package bytes as the final one (856,310 B, `94695d07...`), because the fix changes no packed file. |
+
+### Green (Tier G hosted, GitHub backend)
+
+`gh-slice.sh route powah --kind full` printed `ROUTE_BACKEND=github kind=full
+runner_label=ubuntu-24.04` (GH queued backlog 21 >= 20; Cloudflare ineligible - a Worker cannot
+run the cargo ladder/Minecraft e2e; Sengi unavailable (credits exhausted); Groundbox at capacity
+(7/10 active); CircleCI token invalid/suspended), and the run was dispatched as `gh workflow run
+test-pipeline.yml --ref test/github-actions-powah -f selftest_name=reactorgenmode -f
+runner_label=ubuntu-24.04` (the helper passes no `selftest_name`), watched and mirrored by
+`gh-slice.sh`. Run **50455741136** (`AdLf0208/powah_rearchitected`, branch
+`test/github-actions-powah`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50455741136/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **218 passed, 0 failed** (212 + the 6 new) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **856,310 B** sha256 `94695d0764dc2356fd02889c4d9ade7a4df5f583c192c3e434ac8ea3065478ce` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=reactorgenmode` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the reactor's gen-mode widget turned the mode on, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true...}` acknowledgements and
+the readout's unchanged fields elided):
+
+```text
+  interact: {...,"state":"powah:reactor_starter[facing=north,lit=false]",...,"screen":"container"}
+  set(8,100,10) = Reactor at 8,100,10: 250000/250000 FE (... gen mode off, generate true, ...)
+  click gen-mode at 118,51
+  gen mode after one click: on (Reactor at 8,100,10: 250000/250000 FE (... gen mode on, generate false, ...))
+  full buffer: generate false
+  frozen fuel window: 0 -> 0
+  click gen-mode at 118,51
+  gen mode off at a full buffer: gen mode off, generate true
+  fuel window after the mode is off: 400000 -> 800000
+  click gen-mode at 118,51
+  drained: 101150 FE, generate true, running true, fuel 799727
+  resumed fuel window: 799727 -> 798481
+  screenshot: powah-reactorgenmode.png 154373 B sha256 be3dee663b7926c5a53a3936dfa03e28038673dfa3f80ecde3b770d072dac15d
+```
+
+The click at 118,51 is the widget's centre: the parsed panel origin (125,37) plus the jar's
+`(-11, 10)` top-left and half of its 8 x 8.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the gen-mode widget at `(-11, 10)` | **tested** - one press toggles `gen mode` in `/powah info` (`off -> on`, and a second `on -> off`) |
+| `checkGenMode`'s hysteresis | **tested** - a full buffer turns `generate` false and the fuel window freezes (`0 -> 0` over 40 ticks); at or below 70% it turns true and the window moves again (`799727 -> 798481`) |
+| the mode-off restore (upstream defect) | **tested** - turning the mode off at a full buffer clears the stop and the window loads again (`400000 -> 800000`) |
+| the widget's drawn icon, its ON/OFF textures and tooltip | `not ported` - `screen_draw` work |
+
+### Deviations slice 59 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only, no gen-mode icon.
+2. One menu-button id space for the thirteen families: the gen-mode widget is id 8 (the pin
+   gives one int; upstream sends it as its own packet). Only a reactor answers it.
+3. `checkGenMode` runs at the end of the reactor's own tick - and in the redstone gate's else
+   branch when the gate is closed - where upstream checks after its gated block on every
+   built tick. The saved flags end up the same; the port's tick is simply not entered when the
+   gate is shut.
+
+**Upstream defects fixed:** `ReactorTile.checkGenMode` writes `generate` only while
+`genModeOn`, and `setGenModeOn` never clears it: a reactor toggled out of gen mode at a full
+buffer stays stopped forever, because nothing writes the flag true again (the mode's own
+`gen_mode` is off, so the check is a no-op, and a reload reads `generate` false from NBT). The
+port's widget restores `generate` when it turns the mode off - the smallest fix that makes the
+mode's stated meaning ("off = generate normally") hold. A user notices it as the reactor
+starting to burn again after the toggle instead of going dead. Worth an upstream report.
+
+### Pin findings this slice measured
+
+1. `ctl click-at` delivers a press with a **negative** screen-relative x to the mod's
+   `screen_click`: the gen-mode widget at panel `(-11, 10)` was pressed at absolute
+   (118, 51) = origin + (-7, 14).
+2. rustfmt's `fn_call_width` and `chain_width` are 60, not the 100 line width: a three-argument
+   `assert_eq!` whose arguments span 62 columns is forced vertical even though the line is
+   under 100. Hand-formatting must budget for them (the hosted fmt step is the only oracle on
+   this host).
+3. A run whose e2e fails after a green ladder still uploads and deploys its `hmod-package`
+   artifact; an e2e-only fix leaves the package bytes identical (measured: `94695d07...` in
+   both 50453991606 and 50455741136).
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **856,310 B**, sha256
+**`94695d0764dc2356fd02889c4d9ade7a4df5f583c192c3e434ac8ea3065478ce`** - and `gh-slice.sh
+mirror` verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(same sha/size; `package-deployed.txt`). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0 (`7ec3f5b  made for`). Final gates, all exit 0: `check-slice.py powah
+--strict`, `check-e2e-logs.py powah --strict`, `check-skills.py --notes ports/powah --strict`,
+`--vision` and `--ci` on this file and on `var/migration/slice-powah-topup.md`, and
+`verify-sdk-package.py powah`.
+
+Visual: screenshots read-open 1 frame(s), sha256 be3dee663b7926c5a53a3936dfa03e28038673dfa3f80ecde3b770d072dac15d, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full); single backend: no other backend tried
+
+The frame was taken inside the one default e2e leg and read-open against its parsed
+assertions (verdict in `ports/_shared/evidence/powah/shots-50455741136/read-verdict.txt`):
+`powah-reactorgenmode.png` 154,373 B - the Reactor (Starter) panel centred in the 427 x 240
+window, titled, with five container-slot frames at the panel offsets the run parsed ((4,54),
+(73,29), (31,6), (31,52), (120,52)), an 'Inventory' label and the player's three inventory rows
+and hotbar below it (parsed 36 player slots, first row 8,84), no widget icons (the buttons,
+the gen-mode widget included, are hit regions and are not drawn), no gauge and no text lines;
+the chat overlay shows the run's own reactor readout, agreeing with the parsed state. The
+other sixteen PNGs of the artifact are the earlier slices' frames, re-rendered by the full run
+and each verified in its own run; all seventeen were deleted locally afterwards.
+
+Version: **0.2.58 -> 0.2.59** (one patch). 0.2.58 is under open PR #2872, main head 0.2.54; the
+orchestrator publishes 0.2.59 as an Update after it. Nothing was published or opened by this
+slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.59 (for the publish record)
+
+Version 0.2.59 carries, on top of 0.2.58: the reactor's gen-mode widget. The 8 x 8 button
+`ReactorScreen` puts outside its panel at `(leftPos - 11, topPos + 10)` now answers a press: it
+toggles the reactor's saved gen mode (upstream's `SwitchGenModePacket`), and gen mode arms
+upstream's `checkGenMode` hysteresis - at a full buffer generation stops (the whole process
+block, the fuel window included, freezes) and at 70% or less it resumes - read back from
+`/powah info`'s new `gen mode on|off, generate true|false` fields. Turning the mode off at a
+full buffer clears the stop it armed, fixing upstream's stuck state. Proven in game hosted
+(run 50455741136): the widget press flipped the mode, a full buffer froze the fuel window
+(`0 -> 0`), turning the mode off resumed it (`400000 -> 800000`), and draining below 70%
+resumed it after the freeze (`799727 -> 798481`), the frame read-open, and
+`SELFTEST=reactorgenmode` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Next slice
+
+**Family:** the ender cell's channel buttons - the `not ported` row every ender-family coverage
+line carries (`the ender cell's channel buttons | not ported - /powah channel is the
+replacement`), the last interactive gap on the ender screens. **Why it fits `machines`:** the
+ender cell's screen is open (slice 56) and its press pair is the proven `screen_click` ->
+`menu_button`; the jar's `SetChannelPacket` steps the owner's channel index, and the port
+already saves and clamps it (`/powah channel`, the info line's `channel n/max` field).
+**In-game assertion:** press the channel button at the parsed panel origin + its jar
+rectangle and assert `/powah info`'s channel field moves to the next channel (wrapping at the
+tier's count), with `SELFTEST=endercellchannel` inverting the first press to `EXIT:1`.
+
+## Slice 60 - the ender cell's channel buttons (0.2.60, pin `7ec3f5b`)
+
+Slice 59's tail `## Next slice` named it:
+
+> **Family:** the ender cell's channel buttons - the `not ported` row every ender-family coverage
+> line carries (`the ender cell's channel buttons | not ported - /powah channel is the
+> replacement`), the last interactive gap on the ender screens.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only  status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an
+Update, never an Add`, exit 0). Registry state read 2026-12-19 at the gate: `main` entry head
+**0.2.54**, open PR **#2872** (`Update powah 0.2.59`, branch `submit/powah-0.2.55`) - so
+**0.2.60 is unused** and the feature lands (a new press surface that persists a new field),
+so this slice bumps. The delivered package at the gate was 0.2.59: 856,310 B sha256
+`94695d0764dc2356fd02889c4d9ade7a4df5f583c192c3e434ac8ea3065478ce`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `EnderCellScreen.init` adds, per channel `i < getMaxChannels()`, a 12 x 12 `IconButton` at `(leftPos + 5 + i * 14, topPos + 55)`; its press sends `SetChannelPacket(pos, i)` and locally sets the channel | `client/screen/container/EnderCellScreen.java:32-39`; `lib/client/screen/widget/IconButton.java` (the button is `texture.getWidth()` x `getHeight()`) |
+| `Textures.ENDER_CELL_BTN_0`/`_1` are 12 x 12 at the sheet's `(176, 0)`/`(188, 0)` | `client/screen/Textures.java:27-28` |
+| `SetChannelPacket.handleOnServer`: `cell.getChannel().set(channel); cell.sync()` | `network/packet/SetChannelPacket.java:26-31` |
+| `getMaxChannels()` is the tier's `TieredChannelValues` row: 1/2/3/5/7/9/12 | `block/ender/AbstractEnderTile.java:164-166`; `config/v2/values/TieredChannelValues.java` |
+| the saved index is a `RangedInt(12)`: `set` clamps to 0..11 | `block/ender/AbstractEnderTile.java:31,160-162`; `util/math/RangedInt.java` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `BUTTON_CHANNEL_FIRST`; `channel_button` (the jar's 12 x 12 row at `(5 + i * 14, 55)`, gated by the tier's count); `channel_press` (the id's index, clamped like `/powah channel`); **2 unit tests** (`the_channel_buttons_are_the_jars_row_of_icon_buttons`, `a_channel_button_is_clamped_to_the_tiers_own_offering`) |
+| `src/powah.rs` | `ender_channels`; `energy_screen_click` answers the channel row on the ender family; `energy_screen_button_faces` writes `KEY_CHANNEL` for a channel id; **2 unit tests** (the screen's channel rectangles with the tier gating, and the press's saved channel with the starter's clamp) and the stale "not a menu button yet" assertion replaced |
+| `tools/e2e.sh` | the slice-60 phase after slice 59's, its `SELFTEST=endercellchannel` inversion, the screenshot block and the header note |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.59 -> 0.2.60; the description's slice sentence and the not-yet-ported line |
+| `README.md`, `CONTENT.md` | the slice notes and the SELFTEST line; no content file added |
+
+### TDD: the red proof, hosted
+
+The two glue tests were written first against the pre-slice `src/` (they use only existing
+entry points, so the crate still compiles), together with the harness phase, prepared and
+dispatched on `test/github-actions-powah`, run **50462543974** (Groundbox backend),
+conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50462543974/`:
+
+```text
+test powah::tests::an_ender_cells_channel_button_patches_its_saved_channel ... FAILED
+test powah::tests::the_ender_cell_screen_answers_its_channel_buttons ... FAILED
+test result: FAILED. 218 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out
+EXIT:101
+```
+
+fmt `EXIT:0`; the e2e job was skipped by the `needs: ladder` gate, as the brief expects.
+
+Intermediate red runs, each fixed at its own cause:
+
+| Run | Result | Cause and fix |
+|---|---|---|
+| 50463508832 | ladder failure (fmt) | rustfmt re-flowed the main `use crate::runtime::{...}` fill and collapsed two of the new `assert_eq!`s while breaking a third: the `fn_call_width` boundary is not a plain argument-width count. Applied rustfmt's exact diff. |
+| 50465615471 | ladder failure (clippy) | `unused import: BUTTON_CHANNEL_FIRST` - the constant is used only by `#[cfg(test)]` code, and the lib build sees no use under `-D warnings`. The tests module imports it now (unit tests themselves were 222 passed). |
+| 50467124327 | ladder failure (fmt) | removing that import re-flowed the main use list again. Applied the exact requested fill. |
+
+### Green (Tier G hosted, GitHub backend)
+
+`ROUTE_BACKEND=github` (`ROUTE_RATIONALE=GH queued: GH queued backlog 26 >= 20; ... Groundbox
+at capacity ...`), dispatched as `gh workflow run test-pipeline.yml --ref
+test/github-actions-powah -f selftest_name=endercellchannel -f runner_label=ubuntu-24.04` (the
+helper passes no `selftest_name`), watched and mirrored by `gh-slice.sh`. Run **50467500861**
+(`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah` at `a9198d5`; logs mirrored
+at `ports/_shared/evidence/github-actions-probes/powah/run-50467500861/`):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **222 passed, 0 failed** (218 + the 4 new) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **858,152 B** sha256 `dde65f820b94799bd892935c9d6ff772475de44849a72774f8e5b05744e34228` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `EXIT:0` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=endercellchannel` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the ender cell's channel button set the channel to 1, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true...}` acknowledgements and
+the readout's unchanged fields elided):
+
+```text
+== slice 60: the ender cell's channel buttons ==
+  block(20,100,60) = powah:ender_cell_basic
+  ui: gui 427x240, panel origin 125,38
+  channel after start: 0 (Ender Cell at 20,100,60: 0/0 FE (comparator 0, channel 0/2, 4000 FE/t a side, charge empty, empty, t=5291))
+  click channel-0 at 136,99
+  channel after channel-0: 0 (Ender Cell at 20,100,60: ... channel 0/2 ...)
+  click channel-1 at 150,99
+  channel after channel-1: 1 (Ender Cell at 20,100,60: ... channel 1/2 ...)
+  click channel-0 at 136,99
+  channel after channel-0: 0 (Ender Cell at 20,100,60: ... channel 0/2 ...)
+  click third-button at 164,99
+  channel after third-button: 0 (Ender Cell at 20,100,60: ... channel 0/2 ...)
+  screenshot: powah-endercellchannel.png 120210 B sha256 abd74c1fdff7fae650e5325fe76cacb4caeaffc5045363662a48df58c8f90bea
+```
+
+The clicks are the jar's button centres plus the parsed panel origin (125,38): channel 0 at
+(5+6, 55+6) = (11,61) -> 136,99, channel 1 at (19+6, 61) -> 150,99, and the third button's
+would-be centre (33+6, 61) -> 164,99, which a two-channel tier does not draw.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the channel button row at `(5 + i * 14, 55)` | **tested** - a press on button 0 and 1 on a basic cell, read back from `/powah info` (`channel 0/2 -> 1/2 -> 0/2`) |
+| the tier's count gates the row (`getMaxChannels`) | **tested** - a press where a third button would be on a basic cell changes nothing; a starter cell answers only button 0 (unit) |
+| wrapping from the last channel to the first | **tested** - from channel 1 (the basic tier's last) button 0 sets channel 0 |
+| the inverted leg | **tested** - `SELFTEST=endercellchannel` demands the first press left channel 0 and fails `EXIT:1` |
+| the button icons (`ENDER_CELL_BTN_0/1`), hover, tooltip | `not ported` - `screen_draw` work |
+
+### Deviations slice 60 adds
+
+1. The buttons are invisible: their icons are `screen_draw` work not carried (slice 44's
+   deviation 1). The frame read at the e2e shows the panel and slots only.
+2. One menu-button id space for the fourteen families: the channel buttons are ids 9..20
+   (the pin gives one int; upstream sends `SetChannelPacket` itself).
+3. The press is clamped to the tier's count. Upstream's `RangedInt(12)` would accept any
+   0..11 from a crafted packet even though the screen draws only `getMaxChannels()`
+   buttons; this port offers what the GUI offers, exactly like `/powah channel`.
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. `ctl click-at` presses the on-panel channel rectangles at panel origin + the jar's
+   offset, as the other widgets (no clipping surprises).
+2. rustfmt's `fn_call_width` is not a plain argument-width count: a three-argument
+   `assert_eq!` spanning 58 columns stayed on one line while a two-argument one spanning 56
+   broke. The hosted fmt diff is the only oracle on this host; apply it exactly.
+3. An import used only by `#[cfg(test)]` code is an `unused_imports` error in the lib build
+   under `-D warnings`; import it in the tests module instead.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **858,152 B**, sha256
+**`dde65f820b94799bd892935c9d6ff772475de44849a72774f8e5b05744e34228`** - and `gh-slice.sh
+mirror` verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(same sha/size; `package-deployed.txt`). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0 (`7ec3f5b  made for`).
+
+Visual: screenshots read-open 1 frame(s), sha256 abd74c1fdff7fae650e5325fe76cacb4caeaffc5045363662a48df58c8f90bea, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_BACKEND=github: GH queued backlog >= 20; manual gh workflow run for selftest_name=endercellchannel); single backend: no other backend tried
+
+The frame was taken inside the one default e2e leg and read-open against its parsed
+assertions (verdict in `ports/_shared/evidence/powah/shots-50467500861/read-verdict.txt`):
+`powah-endercellchannel.png` 120,210 B - the Ender Cell (Basic) 176 x 164 panel centred in the
+427 x 240 window, titled, the two on-panel charge-slot frames at the top left (the jar's (4,4)
+and (4,29)), an 'Inventory' label and the player's three inventory rows and hotbar below it, no
+channel-button icons (the buttons are hit regions and are not drawn), and the chat overlay
+repeating the run's own ender-cell readout. The other seventeen PNGs of the artifact are the
+earlier slices' frames, re-rendered by the full run and each verified in its own run; all were
+deleted locally afterwards.
+
+Version: **0.2.59 -> 0.2.60** (one patch). 0.2.59 is under open PR #2872, main head 0.2.54; the
+orchestrator publishes 0.2.60 as an Update after it. Nothing was published or opened by this
+slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.60 (for the publish record)
+
+Version 0.2.60 carries, on top of 0.2.59: the ender cell's channel buttons. `EnderCellScreen`
+draws one 12 x 12 button per tier channel at `(5 + i * 14, 55)`; a press now sets the saved
+channel (upstream's `SetChannelPacket` -> the tile's `RangedInt(12)`), read back from
+`/powah info`'s `channel n/max` field. The tier's count gates the row (a basic cell answers two
+buttons, a starter one), and from the last channel the first button wraps back to 0. Proven in
+game hosted (run 50467500861): channel 0 -> 1 -> 0 on a basic cell, a press where a third button
+would be changes nothing, the frame read-open, and `SELFTEST=endercellchannel` inverts to
+`EXIT:1`. Recut at pin `7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Next slice
+
+**Family:** the battery items as ender extenders - the `not ported` row of slice 11's coverage
+line (`the battery items as extenders | not ported - no slice carries powah:battery_*; the seven
+energy cell items are the extenders this package has`). **Why it fits `machines`:** the extender
+slot and its `IEnderExtender` route are proven (slice 11: `onSlotChanged` adds the item's
+capacity and charge and consumes it), `BatteryItem` implements the same interface, and the
+seven battery tiers already exist as runtime numbers (the item-energy family's ladder).
+**In-game assertion:** put `powah:battery_basic` in a placed ender cell's slot 0 and assert
+`/powah info`'s capacity rises by exactly the battery tier's capacity while the slot reads
+empty after one tick, with `SELFTEST=batteryextender` inverting the capacity assertion to
+`EXIT:1`.
+
+## Slice 61 - a battery as an ender extender (0.2.61, pin `7ec3f5b`)
+
+Slice 60's tail `## Next slice` named it (quoted above: the battery items as ender extenders, the
+`not ported` row of slice 11's coverage line).
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` ->
+`powah: LGPL-3.0-only  status=ported -> dispatchable`, exit 0); registry OURS on main
+(`dispatch-gate.py powah` -> `powah: registry -> OURS on main (status=ported): publish an Update,
+never an Add`, exit 0). Registry state read 2026-12-19 at the gate: `main` entry head **0.2.54**,
+open PR **#2872** (`Update powah 0.2.60`, branch `submit/powah-0.2.55`) - so **0.2.61 is unused**
+and the feature lands (a new accepted item in the extender slot), so this slice bumps. The
+delivered package at the gate was 0.2.60: 858,152 B sha256
+`dde65f820b94799bd892935c9d6ff772475de44849a72774f8e5b05744e34228`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `IEnderExtender` is an interface, not a cell-only contract: `EnergyCellItem` **and** `BatteryItem` implement it | `api/energy/endernetwork/IEnderExtender.java`; `item/EnergyCellItem.java`; `item/BatteryItem.java` (FINDINGS slice 11's table; the jar carries all three classes) |
+| `AbstractEnderTile.onSlotChanged` takes any `IEnderExtender` in slot 0: `newCap = capacity + getExtendedCapacity(stack)`, `stored += getExtendedEnergy(stack)`, then one item is consumed | `block/ender/AbstractEnderTile.java:66-84` |
+| `getExtendedCapacity` is the item's own `getEnergyInfo().capacity()`: for a battery, `devices.batteries = EnergyConfig(batteryCapacity(), batteryTransfer())` = `baseScaling x 1,000,000` (basic 4,000,000) | `item/BatteryItem.java`; `config/v2/PowahConfig.java:90-92`; `config/v2/DefaultEnergies.java:62-72` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/powah.rs` | `extender_capacity(item)`: a cell item's tier capacity or a battery's, `None` otherwise; `absorb_extender` uses it instead of the cell-only lookup; the doc says both implementers; **1 unit test** (`every_battery_and_cell_item_is_an_extender_with_its_own_capacity`: all seven cells and all seven batteries give their tier's capacity, a stone and a card give `None`) |
+| `tools/e2e.sh` | `capacity_of` (the number after `/` in an info line); the slice-61 phase after slice 60's; its `SELFTEST=batteryextender` inversion; the header note; the final PASS line extended |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.60 -> 0.2.61; the description's slice 11 sentence (an energy cell item **or a battery**) and the new slice 61 sentence |
+| `README.md` | the slice 11 extender sentence and the `SELFTEST=batteryextender` line; no content file added |
+
+### TDD: the red proof, hosted
+
+The unit test was written first against `extender_capacity` stubbed with `todo!()`. Hosted red run
+**50474480804** (push on `test/github-actions-powah`, head `8e28968`, pin facts from the run):
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **`EXIT:101`** - `222 passed; 1 failed`, exactly the new test: `powah::tests::every_battery_and_cell_item_is_an_extender_with_its_own_capacity ... panicked at src/powah.rs:2623:5: not yet implemented: slice 61: the extender items` |
+| e2e | skipped (`needs: ladder` gate on the red ladder) |
+
+Logs: `ports/_shared/evidence/github-actions-probes/powah/run-50474480804/`.
+
+### The green proof, hosted
+
+First green: run **50478057367** (`workflow_dispatch`, `selftest_name=batteryextender`, head
+`ff0c03c`; the push-triggered twin was cancelled by the workflow's concurrency group, so one run
+carries both legs). Ladder: fmt `EXIT:0`; cargo test **223 passed, 0 failed** (`EXIT:0`); clippy
+`EXIT:0`, 0 warnings; package build x2 `BUILD_CMP=identical`, 858,229 B sha256 `012f31d4…`; check
+`EXIT:0`; fits `EXIT:0`. E2E: default leg PASS + `EXIT:0`, inverted leg `EXIT:1`.
+
+`verify-sdk-package.py powah` then failed on `package matches the tree: differs: README.md`:
+`gh-slice.sh prepare` syncs only `Cargo.toml horizon-mod.toml src assets data tools .cargo`, so
+the packed README was the author repo's old one. The README was committed to the test branch
+(`2fc30f2`) and the pipeline re-run: final delivery run **50486009631** (head `2fc30f2`, same
+`selftest_name=batteryextender`), ladder success and e2e success again, package **858,563 B**
+sha256 `a06980717490146ded5b2b64e8e8ce215864a7e02ee55d0b060e7b813ff3ebab`
+(`BUILD_CMP=identical`), `CHECK_EXIT=0`, `FITS_EXIT=0`, the same 223 unit tests and 0 clippy
+warnings. The package facts below are the final run's.
+
+E2E (default leg `EXIT:0`, inverted leg `EXIT:1`; lines from the final run's `e2e-human.log`):
+
+```text
+== slice 61: a battery item extends an ender cell's channel ==
+  block(20,100,60) = powah:ender_cell_nitro
+  channel(20,100,60) reply: Channel set to 10 of 0..=11.
+  before: Ender Cell at 20,100,60: 0/0 FE (comparator 0, channel 10/12, 2000000 FE/t a side, charge empty, empty, t=5787)
+  after: Ender Cell at 20,100,60: 0/4000000 FE (comparator 0, channel 10/12, 2000000 FE/t a side, charge empty, empty, t=5802)
+  extender slot: null
+...
+FAIL: SELFTEST flipped: the battery extended the channel by its 4,000,000 FE, as it should (selftest: must fail)
+```
+
+The default leg's PASS line carries the new clause (last): `..., and a battery item in an ender
+cell's extender slot added exactly its 4,000,000 FE capacity to the channel and was consumed`.
+The capacity is exactly `battery_tier(1).capacity` (basic 4,000,000, the same row the unit test
+pins for all fourteen items), the extender slot reads empty (`null` through `ctl container`,
+the item consumed), and `SELFTEST=batteryextender` inverts the capacity assertion to `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the battery items as extenders (`BatteryItem implements IEnderExtender`) | **tested** - `powah:battery_basic` in a placed nitro cell's slot 0 grew channel 10 from `0/0` to `0/4000000 FE` and the slot read empty after one tick; `SELFTEST=batteryextender` fails. Slice 11's `not ported` row is superseded |
+| the extender's classification across the ladder | **tested (unit)** - all seven cell items and all seven battery items answer their tier's capacity; a stone and a binding card answer `None` |
+| the extender's energy half (`getExtendedEnergy` joins the channel) | `not ported` - this slice proves the capacity half; the charge half is the next slice's |
+
+### Deviations
+
+None new: the port keeps one item-energy store (`minecraft:block_entity_data`), so a battery's
+held FE is read exactly like a cell item's.
+
+### Pin findings this slice measured
+
+1. `ctl container` on a block entity lists the extender slot (0) as `null` once the tick consumed
+   the item; a non-empty slot would have been a JSON object.
+2. A `todo!()` stub in the lib is enough for a hosted red: fmt stays green, the new test is the
+   only failure, and the gated e2e job is skipped, so the red costs one ladder run.
+3. clippy's `explicit_auto_deref` fires on `*id` for a `&&str` loop variable - the auto-deref
+   call is the lint-clean form (the first green attempt failed on exactly that).
+4. `gh-slice.sh prepare` does not sync `README.md` to the test branch even though the package packs
+   it, so a README edit needs its own commit on the branch before the delivery run
+   (`verify-sdk-package.py` catches the mismatch).
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **858,563 B**, sha256
+**`a06980717490146ded5b2b64e8e8ce215864a7e02ee55d0b060e7b813ff3ebab`** - and `gh-slice.sh
+mirror` verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(same sha/size; `package-deployed.txt`, run 50486009631). `cargo horizon-mod check` exit 0; `fits
+--build 7ec3f5b` exit 0.
+
+Visual: screenshots read-open 1 frame(s), sha256 79e85bc9605b7899fd79d35b50f32c61c421c2d511c66565d27c9bd51c33214e, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; dispatch admission refused on queue backlog, so a manual gh workflow run for selftest_name=batteryextender was used); single backend: no other backend tried
+
+The frame was read-open against the parsed assertions (verdict in
+`ports/_shared/evidence/powah/shots-50486009631/read-verdict.txt`): `powah-endercellchannel.png`
+119,419 B - the Ender Cell (Basic) 176x164 panel centred in the 427x240 window, titled, the two
+charge-slot frames at the top left, an 'Inventory' label and the player's three inventory rows and
+hotbar below it, no channel-button icons (hit regions are not drawn), the chat overlay repeating
+the ender-cell readout. It cannot show this slice's battery extender: the extender slot is the
+menu's slot 0 at the jar's off-panel (0,1000) and the item is consumed within one tick; the parsed
+assertion above is the evidence, the frame is corroboration only. All 19 PNGs were deleted locally
+after the verdict.
+
+Version: **0.2.60 -> 0.2.61** (one patch). 0.2.60 is under open PR #2872, main head 0.2.54; the
+orchestrator publishes 0.2.61 as an Update after it. Nothing was published or opened by this
+slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.61 (for the publish record)
+
+Version 0.2.61 carries, on top of 0.2.60: the battery items as ender extenders. Upstream's
+`IEnderExtender` is implemented by `BatteryItem` as well as `EnergyCellItem`, so a battery in an
+ender cell's extender slot now adds its tier's capacity (basic 4,000,000 FE) and its own charge to
+the owner's channel and is consumed - previously the slot ignored a battery. The classification is
+pinned for all seven batteries and all seven cell items by a unit test, and the in-game leg proves
+`powah:battery_basic` grows channel 10 of a nitro cell from 0 to exactly 4,000,000 FE capacity
+while the slot reads empty, with `SELFTEST=batteryextender` inverting the capacity assertion to
+`EXIT:1`. Recut at pin `7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Next slice
+
+**Family:** the extender's energy half (`getExtendedEnergy`) - the `not ported` row this slice's
+coverage table records (`AbstractEnderTile.onSlotChanged` adds the item's own charge to the
+channel's stored value, proven for capacity only). **Why it fits `machines`:** the channel and its
+`stored`/`capacity` pair are already carried (`Channel::extended` has its unit test), the battery's
+charge is the port's one `minecraft:block_entity_data` store (`MachineEnergy`), and the harness
+can charge an item in place (`/powah item <amount> <pos>` on a cell's charge slot). **In-game
+assertion:** extend a fresh channel once with an uncharged `powah:battery_basic` (capacity
+4,000,000), `/powah set 100000` its stored value, charge a second `powah:battery_basic` to 5,000 FE
+in the cell's charge slot 1, move it to slot 0 (`item replace block ... container.0 from block
+... container.1`), and assert `/powah info` reads `105000/8000000 FE` after one tick (capacity
++4,000,000, stored +5,000) while the slot reads empty, with `SELFTEST=batteryenergy` inverting
+the stored assertion to `EXIT:1`.
+
+## Slice 62 - the extender's energy half (0.2.62, pin `7ec3f5b`)
+
+Slice 61's tail `## Next slice` named it (the extender's energy half, the `not ported` row of slice
+61's coverage table). This dispatch was a respawn after a provider rate-limit stop: the port already
+carried 0.2.62's source and package from the interrupted run, and this session re-proved it hosted
+after re-shaping the in-game phase to the brief's exact two-extend assertion.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only  status=ported
+-> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS on main
+(status=ported): publish an Update, never an Add` (exit 0). Registry read 2026-12-19 at this gate:
+`main` entry head **0.2.61** and **no open PR** for powah (`gh pr list --state open --search powah`
+-> `[]`), so **0.2.62 is unused**. Delivered package at the gate: 0.2.62, **859,135 B** sha256
+`fa79f691…656654`.
+
+### What upstream does
+
+| Fact | Where |
+|---|---|
+| `onSlotChanged`: `energy.setCapacity(capacity + getExtendedCapacity(stack))`, then `energy.setStored(stored + getExtendedEnergy(stack))`, then one item is consumed | `block/ender/AbstractEnderTile.java:66-84` |
+| `getExtendedEnergy` is the item's own stored FE; a battery carries its `EnergyConfig` charge | `api/energy/endernetwork/IEnderExtender.java`, `item/BatteryItem.java` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/powah.rs` | `absorb_extender` hands `Channel::extended` the item's own charge (`held_energy(stack)`) as well as its capacity; `first_charge_slot(block)` is 1 for an ender cell/gate (slot 0 is the extender) and 0 otherwise, and `/powah item` and its readout use it; **1 unit test** `a_machines_first_charge_slot_comes_after_its_extender` |
+| `tools/e2e.sh` | the slice-62 phase: extend 1 uncharged -> `0/4000000`; `/powah set 100000` -> `100000/4000000`; a battery charged to 5,000 in slot 1, parked in the hotbar, moved to slot 0 -> `105000/8000000`, slot empty; its `SELFTEST=batteryenergy` inversion |
+| `horizon-mod.toml`, `Cargo.toml` | 0.2.61 -> 0.2.62; the slice-62 description sentence |
+| `README.md` | the `SELFTEST=batteryenergy` line |
+
+No Rust runtime change: `Channel::extended` and its test `an_extender_adds_its_capacity_and_its_own_charge`
+were carried by slice 11; this slice is the glue that passes the item's charge, and the slot fix.
+
+### TDD
+
+- **Unit red, hosted** (run **50495355495**, head `4f25675`): fmt `EXIT:0`; cargo test `EXIT:101`,
+  `223 passed; 1 failed`, exactly `powah::tests::a_machines_first_charge_slot_comes_after_its_extender
+  ... panicked at src/powah.rs:520:5: not yet implemented: slice 62: the first charge slot after an
+  extender`; e2e skipped by `needs: ladder`.
+- **In-game red** (the family, before the phase was right): run **50496195450** -
+  `FAIL: a charged extender must add its 5,000 FE to the channel: expected 105000, got '69000'
+  (… 69000/12000000 FE … charge powah:battery_basic 89000/4000000 …)` (the copied battery stayed in
+  the charge slot and kept draining the channel; the capacity included slice 61's extend on channel
+  10); run **50499902923** - `FAIL: … expected +5000, got '0' (… 0/0 FE …)`; run **50534863053**
+  (this respawn's first two-extend shape) - `FAIL: /powah set must put 100,000 FE into the channel,
+  got '… 68000/4000000 FE … charge powah:battery_basic 37000/4000000 …'` (a battery left in a charge
+  slot drains a just-set channel; 68,000 + 37,000 = 105,000 is conserved). Each was fixed at its cause.
+- **Green, hosted** (final delivery run **50537753734**, `workflow_dispatch selftest_name=batteryenergy`,
+  head `fce3e96`): fmt `EXIT:0`; cargo test **224 passed, 0 failed**; clippy `EXIT:0`, **0 warnings**;
+  package x2 `BUILD_CMP=identical`; check `EXIT:0`; fits `EXIT:0`; default e2e **PASS + `EXIT:0`**;
+  inverted `SELFTEST=batteryenergy` **`FAIL` + `EXIT:1`**.
+
+E2E (default leg, `e2e-human.log`):
+
+```text
+== slice 62: an extender's own charge joins the channel ==
+  block(20,100,60) = powah:ender_cell_nitro
+  channel(20,100,60) reply: Channel set to 11 of 0..=11.
+  before: Ender Cell at 20,100,60: 0/0 FE (comparator 0, channel 11/12, 2000000 FE/t a side, charge empty, empty, t=5347)
+  after the first extend: Ender Cell at 20,100,60: 0/4000000 FE (comparator 0, channel 11/12, 2000000 FE/t a side, charge empty, empty, t=5363)
+  item(20,100,60) reply: Charge set to 5000 FE on powah:battery_basic.
+  set: Ender Cell at 20,100,60: 100000/4000000 FE (comparator 0, channel 11/12, 2000000 FE/t a side, charge empty, empty, t=5396)
+  after: Ender Cell at 20,100,60: 105000/8000000 FE (comparator 0, channel 11/12, 2000000 FE/t a side, charge empty, empty, t=5411)
+  extender slot: null
+```
+
+The inverted leg ends `FAIL: SELFTEST flipped: the extender's 5,000 FE joined the channel's stored
+value, as it should (selftest: must fail)` and `EXIT:1`.
+
+### Coverage (parity rule)
+
+| Family (from the jar) | Status |
+|---|---|
+| the extender's energy half (`getExtendedEnergy` joins the channel's `stored`) | **tested** - a charged `powah:battery_basic` in a nitro cell's extender slot took the channel from `100000/4000000` to `105000/8000000` and was consumed; `SELFTEST=batteryenergy` fails |
+| the extender's capacity half | tested (slice 61); the same phase proves `0/0 -> 0/4000000` for the first extend |
+| `/powah item` targets the first charge slot after the extender | **tested (unit)**; **used in game** - the battery was charged in slot 1 of the ender cell |
+| the extender's item source across the ladder | tested (slice 61's unit test, the fourteen items) |
+
+### Deviations
+
+None new. The extender slot is the menu's slot 0 at the off-panel (0,1000) and is consumed within one
+tick, so no screenshot can show it; the frames corroborate the other phases and the parsed readout
+is the evidence.
+
+### Pin findings this slice measured
+
+1. `item replace block ... from block ...` **copies** a mod container's stack here: the source slot
+   keeps its stack (a battery left there went on draining the channel), so a relay clears the source.
+2. A battery in a charge slot drains a channel the moment it is set: `/powah set 100000` read back
+   `68000/4000000` with the battery at `37000/4000000` (the sum conserved). Park the battery first.
+3. `gh-slice.sh await` on the local watch status file is the zero-API way to block on a hosted run;
+   a cancelled run's watcher just completes.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **859,135 B**, sha256
+**`fa79f69183b9b7d9d939d5acadd307e01ac0be1a3edd12f2145a4cc6c4656654`** - and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50537753734). `cargo horizon-mod check` exit 0; `fits --build 7ec3f5b`
+exit 0. The bytes are identical to run 50504032791's: this slice's only product change after that
+run is `tools/e2e.sh`, which the package does not pack.
+
+Visual: screenshots read-open 18 frame(s), sha256 3f1efe543f6d01de7b729e648c477319d5e83af421bd3931c16fcf73ec6a1dba, d48e752ad0154022897f7b3ebe6e596398a661c67ba87b938d471e6133501ed2 (all 18 in ports/_shared/evidence/powah/shots-50537753734/read-verdict.txt), verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the final run was a manual gh workflow run for selftest_name=batteryenergy); single backend: no other backend tried
+
+Version: **0.2.61 -> 0.2.62** (one patch; already bumped by the interrupted run this respawn
+preserved). 0.2.61 is `main`'s head at this gate and no PR is open for powah; the orchestrator
+publishes 0.2.62 as an Update. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.62 (for the publish record)
+
+Version 0.2.62 carries, on top of 0.2.61: the extender's energy half. `AbstractEnderTile.onSlotChanged`
+adds both the extender's capacity and its own stored FE to the owner's channel; the port did the
+capacity half and now hands the item's charge to `Channel::extended` too, so a charged battery in an
+ender cell's extender slot contributes its 5,000 FE as well as its 4,000,000 FE capacity and is
+consumed. `/powah item` now targets a machine's first charge slot, which is slot 1 on an ender cell
+whose slot 0 is the extender. Proven in game hosted (run 50537753734): `0/0 -> 0/4000000` after the
+first extend, `100000/4000000` after `/powah set`, `105000/8000000` after a 5,000-FE battery, slot
+empty; `SELFTEST=batteryenergy` inverts the stored assertion to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+
+
+## Slice 63 - the energy cell screen's drawn FE gauge and text (0.2.63, pin `7ec3f5b`)
+
+The brief's family (its own `## Next slice` at dispatch): the drawn FE gauge and machine text every
+screen's coverage line carries as `not ported - screen_draw work`. Slice 44 had already ported the
+cell screen's layout and hit regions; this slice adds the drawing.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only
+status=ported -> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS on
+main (status=ported): publish an Update, never an Add` (exit 0). Registry read 2026-12-19 at the
+gate: `main` entry head **0.2.62** and **no open PR** for powah (`gh pr list --state open --search
+powah` -> `[]`), so **0.2.63 is unused**. Delivered package at the gate: 0.2.62, **859,135 B**
+sha256 `fa79f69183b9b7d9d939d5acadd307e01ac0be1a3edd12f2145a4cc6c4656654`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `drawBackground` draws `ENERGY_CELL_GAUGE` at `leftPos + 31, topPos + 6`, scaled by `te.getEnergy().subSized()` through `Texture.drawScalableW` (width = `(int)(size * 139)`) | `client/screen/container/EnergyCellScreen.java:34-36`; `lib/client/screen/Texture.java:61-63`; `client/screen/Textures.java:23` |
+| the gauge is the 139 x 37 region at `u=0, v=141` of `textures/gui/container/energy_cell.png` | `client/screen/Textures.java:23`; the carried PNG |
+| `drawForeground` draws `addCommas(stored) + "/" + numFormat(capacity) + " FE"` at `(38, 13)` and `numFormat(maxExtract) + " FE/t"` at `(38, 27)`, colour `(int)(255 * 1.0 * 0.4) << 24`, no shadow; the creative cell prints `info.powah.unlimited` instead | `client/screen/container/EnergyCellScreen.java:39-50`; `util/Util.java:79-98`; `assets/powah/lang/en_us.json` |
+| `subSized()` is `stored / capacity` (0 when capacity is 0); `numFormat` picks the largest of k/M/B/T/P/E and keeps one decimal only under 100 units with a non-zero digit | `lib/logistics/energy/Energy.java:231-233`; `util/Util.java:45-54,79-94` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `gauge_columns`, `num_format`, `add_commas`, `cell_stored_line`, `cell_transfer_line`, `cell_data`/`cell_data_values` (wide values as short-carrying low/high pairs) and their constants; **5 unit tests** (`the_cell_gauge_is_the_jars_139_columns_scaled_by_the_buffer_fraction`, `the_jars_num_format_truncates_to_one_decimal_under_a_suffix`, `the_jars_add_commas_groups_by_three`, `the_cell_screens_two_lines_are_the_jars_text`, `the_cell_data_slots_survive_the_shorts_the_wire_carries`) |
+| `src/powah.rs` | `cell_family`; `CELL_SCREEN_SPRITE`; `cell_screen_draw` (the gauge via `DrawContext::sprite` plus the two text lines); `publish_cell_data`; `screen_draw` on `IdlePart` (cell tiers) and `CreativeCellPart`; the cell and creative ticks publish their data slots; **1 unit test** `a_cells_screen_data_is_published_once_per_change` |
+| `data/powah/horizon/menu/energy_cell.json` | `data_slots` 0 -> 6 |
+| `assets/powah/textures/gui/container/energy_cell.png` | new: the jar's 901 B sheet, sha256 `419fabcd…dba93` |
+| `tools/e2e.sh` | the slice-63 phase after slice 62's (half-full starter cell, frame capture with a bounded retry, `read-gauge.py` assertion), its `SELFTEST=cellgauge` inversion, the header note and the final PASS clause |
+| `tools/read-gauge.py` | new: reads the panel's gauge columns, text pixels and backdrop from a frame scaled by `gui_size` |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.62 -> 0.2.63; the slice-63 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=cellgauge` line; the carried GUI texture and the menu's six data slots |
+
+### TDD: the red proof, hosted
+
+The five runtime tests and the glue test were written first, with the runtime functions stubbed
+`todo!()` (the crate still compiles), together with the harness phase, prepared and dispatched on
+`test/github-actions-powah`; run **50548514125** (`ROUTE_DECISION backend=github kind=full
+runner_label=ubuntu-24.04`, head `ff14c4b`), conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50548514125/`:
+
+```text
+test result: FAILED. 224 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out
+EXIT:101
+```
+
+exactly the six new tests (`a_cells_screen_data_is_published_once_per_change`,
+`the_cell_data_slots_survive_the_shorts_the_wire_carries`,
+`the_cell_gauge_is_the_jars_139_columns_scaled_by_the_buffer_fraction`,
+`the_cell_screens_two_lines_are_the_jars_text`, `the_jars_add_commas_groups_by_three`,
+`the_jars_num_format_truncates_to_one_decimal_under_a_suffix`). fmt `EXIT:0`; the e2e job was
+skipped by the `needs: ladder` gate, as the brief expects.
+
+Intermediate red runs, each fixed at its own cause (the hosted fmt/clippy is the only oracle on
+this host):
+
+| Run | Result | Cause and fix |
+|---|---|---|
+| 50546865612 | fmt `EXIT:1` | four lines rustfmt re-flowed (two `draw.text` calls, one `assert_eq!`, the `wide_slots` array and one `assert!`). Applied rustfmt's exact diff. |
+| 50550129786 | fmt `EXIT:1` | `cell_data`'s six-element array literal over the width: rustfmt wants it one item per line. Applied. |
+| 50550827382 | clippy `EXIT:101` | `manual_is_multiple_of` on `(digits.len() - index) % 3 == 0`; used `.is_multiple_of(3)`. fmt `EXIT:0`, unit **230 passed, 0 failed** already. |
+
+### The green proof, hosted
+
+Final delivery run **50559848395** (`workflow_dispatch selftest_name=cellgauge`, head `f28153f`;
+`ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04` was the red run's routing, the
+final run was a manual `gh workflow run`), conclusion **success**, logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50559848395/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **230 passed, 0 failed** (`EXIT:0`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **865,967 B** sha256 `be643139fe2637976d4bbb328b9f59d19694502a699013c0c266490062ef971f` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| native-build | `EXIT:0` |
+| screenshot gate | `19 PNG frame(s) captured in the default e2e leg` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=cellgauge` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the gauge drew 69 columns, the artefact's 69, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements elided):
+
+```text
+== slice 63: the energy cell screen's drawn FE gauge and text ==
+  block(24,100,60) = powah:energy_cell_starter
+  set(24,100,60) = Energy Cell at 24,100,60: 500000/1000000 FE (comparator 7, charge empty, empty, 1000 FE/t a side, t=37461)
+  ui: gui 427x240, panel origin 125,37
+  screenshot: powah-cellgauge.png 176686 B sha256 8fd223384588f229f18a12b11c5ee08c552df9e2d99e0775c10ef5dd91780614
+  gauge frame: panel_gui=176x166 scale=3 gauge_gui=69 text_px=250 backdrop_px=121446
+  gauge columns: 69 (want 69 of 139), text pixels: 250
+```
+
+The assertion is the brief's: a cell holding 500,000 of 1,000,000 FE fills `(int)(0.5 * 139)` =
+**69** of the gauge's 139 columns (139 / 2 = 69.5, truncated), read from the frame's filled red
+columns at the gauge row, and both text lines drawn (250 non-background pixels in their rows).
+`SELFTEST=cellgauge` demands 70 (the rounded half) and fails `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the cell screen's FE gauge (139 x 37 at v=141, panel 31,6, cropped to the buffer fraction) | **tested** - a half-full starter cell drew 69 columns, read from the frame; `SELFTEST=cellgauge` fails. Slice 42's deviation 1 (`the FE gauge ... screen_draw work not carried`) is superseded |
+| the two text lines (`stored/capacity FE` at 38,13, `transfer FE/t` at 38,27, 40 %-alpha black) | **tested** - unit tests pin the exact strings (`500,000/1M FE`, `1k FE/t`); the frame carries 250 text pixels in those rows |
+| the creative cell's `Unlimited Powah!!!` and full gauge | **tested (unit)**; the read-open creative frame shows the full gauge and that line |
+| `Util.numFormat` / `Util.addCommas` | **tested (unit)** - the artefact's truncation (`1050 -> 1k`), suffix ladder, negative and MIN guards, comma grouping |
+| wide FE values across the menu's short data slots | **tested (unit)** and in game - the frame's gauge is drawn from the stored/capacity pairs |
+| the tooltips over the gauge (stored/generates/max extract; carbon) | `not ported` - `screen_tooltip` work |
+| the other machines' drawn gauges (furnator, discharger, hopper, solar, thermo, magmator, transmitter, ender cell, reactor) | `not ported` - each screen's own drawing row, one per slice |
+
+### Deviations slice 63 adds
+
+1. Upstream reads the tile directly on the client (the menu hands it the `EnergyCellTile`); the pin
+   offers a mod menu the declared data slots, so the port publishes stored/capacity/transfer there
+   as six ints (low/high short pairs) and the screen reads them from the event.
+2. The GUI texture is carried as `powah:gui/container/energy_cell`, not upstream's
+   `lollipop:gui/container/energy_cell`: the `lollipop` namespace is Powah's embedded lib and has no
+   owner in this package. The bytes are the jar's.
+
+### Pin findings this slice measured
+
+1. A menu data slot crosses the wire as a signed **short** (`ContainerSetData`'s value is `i16`,
+   `lan/containers.rs:1300-1362` sends a mod block entity's `data` resized to the menu type's
+   declared `data_slots`), so a wide FE value needs a low/high pair and the screen reassembles it.
+2. `DrawContext::sprite` crops by the src rect in the sprite's own pixels and stretches into dst -
+   both equal is a 1:1 blit, exactly `Texture.drawScalableW`'s crop.
+3. `ctl screenshot` writes the next rendered frame; under `--offscreen` a just-opened container may
+   not repaint, so the harness retries while `read-gauge.py --expect-panel` finds no backdrop (the
+   ironfurnaces lesson, reused).
+4. The harness's printed capture hash can differ from the artifact's final bytes (a next-frame
+   write race: the log read 176,686 B sha256 `8fd2233…` while the artifact is 176,926 B sha256
+   `95c4d3f4…`). The artifact re-parses to exactly the asserted values, so the verdict is on it.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **865,967 B**, sha256
+**`be643139fe2637976d4bbb328b9f59d19694502a699013c0c266490062ef971f`** - and `gh-slice.sh
+mirror` verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(same sha/size; `package-deployed.txt`, run 50559848395). `cargo horizon-mod check` exit 0; `fits
+--build 7ec3f5b` exit 0.
+
+Visual: screenshots read-open 19 frame(s), sha256 95c4d3f4c1d94790cb891326f420c11a4b5cafd9bc7b27d1d5d819bb1d46266c, 3d29485b4db699bb48787f320f5ebe10905ad92e323f361c9f60487e8d6ec3e0 (all 19 in ports/_shared/evidence/powah/shots-50559848395/read-verdict.txt), verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the final run was a manual gh workflow run for selftest_name=cellgauge); single backend: no other backend tried
+
+The read-open verdicts (all 19 frames, each against its own phase's parsed assertions): the
+cellgauge frame shows the starter cell panel with the red gauge at about half its width and both
+text lines over it; the creative frames show the full gauge with `Unlimited Powah!!!` / `2.1B FE/t`;
+the buttons frame shows `0/1M FE` / `1k FE/t` over an empty gauge; every other frame is its
+machine's panel with slot frames, `Inventory` label and the chat readout, no drawn button icons
+(hit regions). No frame contradicts its parsed assertion.
+
+Version: **0.2.62 -> 0.2.63** (one patch). 0.2.62 is `main`'s head at this gate and no PR is open
+for powah; the orchestrator publishes 0.2.63 as an Update. Nothing was published or opened by
+this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.63 (for the publish record)
+
+Version 0.2.63 carries, on top of 0.2.62: the energy cell screen's drawing half.
+`EnergyCellScreen` draws the jar's FE gauge (the 139 x 37 region at v=141 of the energy_cell GUI
+sheet, at panel (31, 6), cropped to `stored/capacity`) and two text lines - `stored/capacity FE`
+at (38, 13) and `transfer FE/t` at (38, 27) - with the creative cell reading `Unlimited Powah!!!`.
+The port publishes the values through the cell menu's six data slots (wide FE values as short
+low/high pairs) and draws them with `DrawContext::sprite`/`text`; the jar's GUI sheet is carried
+under `powah:gui/container/energy_cell`. Proven in game hosted (run 50559848395): a half-full
+starter cell drew 69 of 139 columns with both text lines, the frame read-open, and
+`SELFTEST=cellgauge` inverts to `EXIT:1`. Recut at pin `7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Next slice
+
+**Family:** the furnator screen's drawn gauges and burning buffer - the `not ported` row of slice
+43's coverage table (`FE/carbon gauges, burning buffer, tooltips`). **Why it fits `machines`:** the
+furnator screen, its slots and its buttons are ported (slices 43, 47); what is missing is the
+drawing, and this slice just proved the `screen_draw` + menu-data pattern on the cell. **In-game
+assertion:** open a furnator holding exactly 5,000 of its 20,000 FE with a coal burning,
+`ctl screenshot "$SHOT_DIR/powah-furnatorgauge.png"`, and assert the vertically-filling FE gauge
+(`Textures.FURNATOR_GAUGE`, 14 x 39 at v=0 of the furnator sheet, panel (5, 5), `drawScalableH`
+bottom-aligned) reads `(int)(0.25 * 39)` = 9 filled rows from the bottom and the carbon gauge
+(4 x 16 at (110, 18)) reads `(int)(carbon/48000 * 16)` rows, with `SELFTEST=furnatorgauge`
+inverting the expected FE rows to `EXIT:1`.
+
+## Slice 64 - the furnator screen's drawn gauges and burning buffer (0.2.64, pin `7ec3f5b`)
+
+The brief's family (its own `## Next slice` at dispatch): slice 43's `not ported` row
+(`FE/carbon gauges, burning buffer, tooltips`). Slice 63 had just proved the `screen_draw` +
+menu-data pattern on the cell; this slice applies the same pattern to the furnator and adds
+the screen's tooltips.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only
+status=ported -> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS
+on main (status=ported): publish an Update, never an Add` (exit 0). Registry read 2026-12-20 at
+the gate: `main` entry head **0.2.63** and **no open PR** for powah (`gh pr list --state open
+--search powah` -> `[]`), so **0.2.64 is unused**. Delivered package at the gate: 0.2.63,
+**865,967 B** sha256 `be643139fe2637976d4bbb328b9f59d19694502a699013c0c266490062ef971f`.
+Author repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `drawBackground` draws `FURNATOR_GAUGE` at `leftPos + 5, topPos + 5` scaled by `te.getEnergy().subSized()`, `FURNATOR_CARBON_GAUGE` at `leftPos + 110, topPos + 18` scaled by `te.getCarbon().subSized()`, and `FURNATOR_BUFFER` at `leftPos + 94, topPos + 43` under a shader colour whose alpha is `heat.subSized()` (a `Ticker(20)` advanced while `te.isBurning()`) | `client/screen/container/FurnatorScreen.java:47-52`; `lib/client/screen/Texture.java:61-68` |
+| the three regions of `textures/gui/container/furnator.png`: gauge 14 x 39 at (176,0), carbon 4 x 16 at (190,0), buffer 11 x 18 at (176,39) | `client/screen/Textures.java:30-33` |
+| `drawScalableH`: `i = (int)(size * height)`, source `v + height - i`, destination `y + height - i` - the bottom `i` rows 1:1 | `lib/client/screen/Texture.java:65-68` |
+| the tooltips: over the FE gauge `Stored: <addCommas(stored)>/<numFormat(capacity)> FE`, `Generates: <numFormat(generation)> FE/t`, `Max Extract: <numFormat(maxExtract)> FE/t`; over the carbon gauge `Carbon`; each inside `isMouseOver(leftPos + x, topPos + y)` (`x <= mouse < x + width`) | `FurnatorScreen.java:55-79`; `lib/client/screen/Texture.java:82-84`; `assets/lollipop/lang/en_us.json`, `assets/powah/lang/en_us.json` |
+| `FurnatorTile`: `carbon.setAll(burnTime * 30)` on refuel, `carbon.back(toProduce)` while burning, `setAll(0)` when spent - so the carbon gauge divides by the loaded fuel's `burnTime * 30` | `block/furnator/FurnatorTile.java:58-82`; `util/Ticker.java` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `Furnator.carbon_max`; `gauge_rows`; `furnator_data`/`furnator_data_values`; `furnator_tooltip`; the furnator screen's constants; **4 unit tests** (`the_furnators_gauges_fill_from_the_bottom`, `the_furnator_screens_data_slots_are_the_short_pairs`, `the_furnator_tooltips_are_the_jars_lines`, `a_furnators_carbon_max_is_the_loaded_fuels_ticker`) |
+| `src/powah.rs` | `KEY_CARBON_MAX` and the `read`/`write` pair carrying it (both now take the compound); `FURNATOR_SCREEN_SPRITE`; `gauge_from_bottom`; `furnator_screen_draw`; `publish_furnator_data`; `furnator_screen_tooltip`; `FurnatorPart`'s `screen_draw`, `screen_tooltip` and its tick's data publish; **1 unit test** `a_furnators_screen_data_is_published_once_per_change` |
+| `data/powah/horizon/menu/furnator.json` | `data_slots` 0 -> 10 |
+| `assets/powah/textures/gui/container/furnator.png` | new: the jar's 2,256 B sheet, sha256 `c23bb0aa5464f618b9eb70a49208fcf12332f0dbee1792702c4459b4af21b7d9` |
+| `tools/read-furnator-gauge.py` | new: reads the FE rows, the carbon rows, the buffer's flame, the tooltip's dark box and the backdrop from a frame scaled by `gui_size` |
+| `tools/e2e.sh` | the slice-64 phase, its `SELFTEST=furnatorgauge` inversion, the header note and the final PASS clause |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.63 -> 0.2.64; the slice-64 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=furnatorgauge` line; the carried GUI texture and the menu's ten data slots |
+
+### TDD: the red proof, hosted
+
+The five tests were written first with the four runtime functions stubbed `todo!()` (the crate
+still compiles) - `the_furnators_gauges_fill_from_the_bottom`,
+`the_furnator_screens_data_slots_are_the_short_pairs`, `the_furnator_tooltips_are_the_jars_lines`,
+`a_furnators_carbon_max_is_the_loaded_fuels_ticker` and
+`a_furnators_screen_data_is_published_once_per_change` - and dispatched on
+`test/github-actions-powah`; run **50570541441** (`ROUTE_DECISION backend=github kind=full
+runner_label=ubuntu-24.04`, head `fb2bf61`), conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50570541441/`:
+
+```text
+test result: FAILED. 230 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out
+EXIT:101
+```
+
+exactly the five new tests, each for its own reason (`not yet implemented: the vertical gauge
+crop` / `the furnator data slots` / `the furnator tooltips`, and `left: (48000, 0) right:
+(48000, 48000)` for the carbon max). fmt `EXIT:0`; the e2e job was skipped by the `needs:
+ladder` gate, as the brief expects. Two earlier dispatches of this red (runs 50568637739 and
+50569710684) failed at a compile error in the changed code, so neither was a valid red and both
+were fixed at their cause (a `Compound` map key needs `.into()`; two `read` call sites in
+tests still passed a `Tag`) before the third attempt above.
+
+### The green proof, hosted
+
+Final delivery run **50587701802** - a manual `gh workflow run test-pipeline.yml --ref
+test/github-actions-powah -f selftest_name=furnatorgauge` (the push-triggered runs carry the
+generic `SELFTEST=1`; see the gap below), conclusion **success**, `JOBS ladder=success
+e2e=success`, logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50587701802/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **235 passed, 0 failed** (`test result: ok. 235 passed`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **872,593 B** sha256 `b78c5d092c1a7f768dd92df162a241e3e5410e1efe34713175dce2e1e57e3ab3` |
+| check / fits | `EXIT:0` / `EXIT:0` (`SDK_PIN=7ec3f5b46c…`) |
+| native-build | `native-7ec3f5b-eb1f519336fa built and selected for its instance.` `EXIT:0` |
+| screenshot gate | `SHOT_GATE=PASS run=50587701802 mod=powah frames=22` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=furnatorgauge` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the FE gauge drew 9 rows, the artefact's 9, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements elided):
+
+```text
+== slice 64: the furnator screen's drawn gauges and burning buffer ==
+  block(20,100,60) = powah:furnator_starter
+  item replace block(20,100,60) container.1 <- minecraft:coal x1
+  burning: Furnator at 20,100,60: 360/20000 FE (comparator 0, carbon 47640, burning true, fuel empty, charge empty, 80 FE/t a side, t=37813)
+  redstone(20,100,60) reply: Redstone mode set to off.
+  set(20,100,60) = Furnator at 20,100,60: 5000/20000 FE (comparator 3, carbon 47120, burning true, fuel empty, charge empty, 80 FE/t a side, redstone off (powered), t=37853)
+  frozen: Furnator at 20,100,60: 5000/20000 FE (comparator 3, carbon 47120, burning true, fuel empty, charge empty, 80 FE/t a side, redstone off (powered), t=37871)
+  ui: gui 427x240, panel origin 125,37
+  screenshot: powah-furnatorgauge.png 134428 B sha256 9f194c64a3d6942a142441e7c3828eeace22a1072296b6bb216a420797fa1e33
+  gauge frame: panel_gui=176x166 scale=3 fe_rows=9 carbon_rows=15 buffer_px=105 tooltip_dark=11999 backdrop_px=140805
+  FE rows: 9 (want 9 of 39 for 5000/20000 FE)
+  carbon rows: 15 (want 15 of 16 for carbon 47120)
+  tooltip dark pixels: FE gauge hover 15324, plain hover 11999
+```
+
+The assertion is the brief's: a furnator frozen at exactly 5,000 of 20,000 FE (the burn gate shut,
+so the frame cannot drift) fills `(int)(0.25 * 39)` = **9** of the FE gauge's 39 bottom-aligned
+rows, its coal's 47,120 carbon fills `(int)(47120/48000 * 16)` = **15** of the carbon gauge's 16
+rows, the burning buffer draws (105 flame pixels), and parking the cursor on the FE gauge adds
+**3,325** dark tooltip-box pixels over a plain hover. `SELFTEST=furnatorgauge` demands 10 and
+fails `EXIT:1`.
+
+An intermediate run (**50576003275**) had the default leg green but captured the `ctl wait`
+reply into the tooltip counters, so that comparison never ran (the log shows the arithmetic
+error); the harness now silences that reply and refuses an empty counter, and 50587701802 is the
+run that proves the assertion. That run's generic `SELFTEST=1` leg also failed the template's
+marker contract: the slice-1 inversion message (`SELFTEST flipped: the unfuelled furnator made
+no FE, as it should`) lacks the `(selftest, must fail)` marker the workflow requires for
+`SELFTEST_NAME=1`. That is a pre-existing harness/template mismatch, not this slice's; a future
+slice should align that message.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the FE gauge (14 x 39 at 176,0, panel 5,5, bottom-aligned to the buffer fraction) | **tested** - a furnator frozen at exactly 5,000 of 20,000 FE drew 9 rows, read from the frame; `SELFTEST=furnatorgauge` fails |
+| the carbon gauge (4 x 16 at 190,0, panel 110,18) | **tested** - drew `(int)(47120 / 48,000 * 16)` = 15 rows |
+| the burning buffer (11 x 18 at 176,39, panel 94,43) | **tested** - 105 flame pixels in the frame while carbon is left |
+| the FE gauge tooltip (stored / generates / max extract) | **tested** - the hover parked by `scroll-at` drew a tooltip box that a plain hover did not, frame read-open |
+| the carbon gauge tooltip (`Carbon`) | **tested (unit)** - the hit rectangle and line; the same hook the FE tooltip proves in game |
+| the buffer's 20-tick fade in/out (`Ticker(20)` alpha on `isBurning()`) | `not ported` - the buffer is drawn at full opacity while carbon is left (deviation 1) |
+| the other machines' drawn gauges (discharger, hopper, solar, thermo, magmator, transmitter, ender cell, reactor) | `not ported` - each screen's own drawing row, one per slice |
+
+### Deviations slice 64 adds
+
+1. The burning buffer is drawn at full opacity while carbon is left instead of the jar's 20-tick
+   fade: upstream's `heat` is a client-side `Ticker(20)` advanced per client tick, and this pin's
+   `screen_draw` is stateless per frame, so the port draws the steady-burn look.
+2. The carbon ticker's maximum is saved under the port's own int key `carbon_max` (upstream's
+   `Ticker.write` saves `carbon_ticks`/`carbon_max_ticks` as doubles). A save from before this
+   slice has no max: it reads as the carbon itself (a full gauge) rather than an empty one.
+3. Tooltip lines are plain text (the engine renders them as one vanilla tooltip); upstream colours
+   each label gray and its value dark gray.
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. `BlockEntityPart::screen_tooltip` exists at this pin (event `block`/`data`/`at`/`lines`; `at`
+   is panel-relative: `cursor - inventory_origin`) and the engine renders pushed lines as a
+   vanilla tooltip at the cursor when hovering a mod screen over no item and no slot;
+   `ctl scroll-at X Y 0` parks the cursor at a GUI point with no wheel events (the
+   charginggadgets route), while `click-at` restores the saved cursor.
+2. The engine draws its own 198-gray container background: the jar's furnator sheet backdrop
+   (178) is never on screen, so a reader must key on the engine colour, and the carbon gauge's
+   own rows are dark gray (r 30..58) over a 118/131 slot background - threshold below 80, not
+   against the backdrop.
+3. `ctl screenshot`'s just-opened container repaint needs the bounded retry (the cell's finding again).
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **872,593 B**, sha256
+**`b78c5d092c1a7f768dd92df162a241e3e5410e1efe34713175dce2e1e57e3ab3`** - and `gh-slice.sh
+mirror` verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(same sha/size; `PACKAGE_DEPLOYED`, run 50587701802). `cargo horizon-mod check` exit 0; `fits
+--build 7ec3f5b` exit 0. The package carries the new texture byte-identical to the jar
+(`unzip -p … assets/powah/textures/gui/container/furnator.png | sha256sum` =
+`c23bb0aa…`), the menu json at `data_slots: 10`, and version 0.2.64.
+
+Visual: screenshots read-open 22 frame(s), sha256 376cd467d784645f53da3e7c11b77da1eea1bf019c88dad537fbac2c85acdb9a, bb2403abae4d9b821cdbbdc83b3d5edf6c57b5d67668c982eeb75eeaa53fc772, c3c29fb243cafb2a05fcd49e4518146947f6ccc53678c46046ba9184bba677f6 (all 22 in ports/_shared/evidence/powah/shots-50587701802/read-verdict.txt), verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the final delivery run 50587701802 was a manual gh workflow run with selftest_name=furnatorgauge); single backend: no other backend tried
+
+The read-open verdicts (all 22 frames, each against its own phase's parsed assertions): the
+furnatorgauge frame is the slice's - the Furnator (Starter) panel at a frozen 5,000/20,000 FE
+with the red FE gauge about a quarter of its 39 rows from the bottom, the carbon gauge beside
+the fuel slot and the red lightning buffer; the tooltip frame carries exactly `Stored:
+5,000/20k FE` / `Generates: 20 FE/t` / `Max Extract: 80 FE/t` in a dark box, and the plain frame
+the same panel without it; the cell gauge frame shows the half-full red gauge with both text
+lines; the creative frames the full gauge with `Unlimited Powah!!!` / `2.1B FE/t`; every other
+frame is its machine's panel with slot frames, `Inventory` label and the chat readout, no drawn
+button icons (hit regions). No frame contradicts its parsed assertion.
+
+Version: **0.2.63 -> 0.2.64** (one patch). 0.2.63 is `main`'s head at this gate and no PR is open
+for powah; the orchestrator publishes 0.2.64 as an Update. Nothing was published or opened by
+this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.64 (for the publish record)
+
+Version 0.2.64 carries, on top of 0.2.63: the furnator screen's drawing half. `FurnatorScreen`
+draws the jar's 14 x 39 FE gauge at panel (5, 5) and its 4 x 16 carbon gauge at (110, 18) - both
+`drawScalableH`, bottom-aligned and cropped to each buffer's fraction - the 11 x 18 burning
+buffer at (94, 43), and the gauges' hover tooltips (stored / generates / max extract; carbon).
+The port publishes stored, capacity, max extract, carbon and carbon max through the furnator
+menu's ten data slots (wide values as short low/high pairs), saves the carbon ticker's maximum,
+and draws the regions of the jar's furnator GUI sheet carried as `powah:gui/container/furnator`.
+Proven in game hosted (run 50587701802): a furnator frozen at exactly 5,000 of 20,000 FE drew 9
+of its 39 FE gauge rows with its coal's carbon rows and burning buffer, and hovering the FE
+gauge drew a tooltip box a plain hover did not, with `SELFTEST=furnatorgauge` inverting to
+`EXIT:1`. Recut at pin `7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Next slice
+
+**Family:** the discharger screen's drawn FE gauge and text - slice 45's `not ported` row
+(`screen_draw work`). **Why it fits `machines`:** the discharger screen, its seven slots and its
+buttons are ported (slices 45, 46) and this slice just proved the drawing pattern on the
+furnator; the discharger's gauge is the horizontal `drawScalableW` variant. **In-game
+assertion:** open a starter discharger holding 500,000 of its 1,000,000 FE, `ctl screenshot
+"$SHOT_DIR/powah-dischargergauge.png"`, and assert the 164 x 37 gauge region at v=166 of the
+discharger sheet, drawn at panel (6, 6), reads `(int)(0.5 * 164)` = 82 filled columns from the
+left with both text lines (`500,000/1M FE` at (12, 13), `1k FE/t` at (12, 27)) drawn, with
+`SELFTEST=dischargergauge` inverting the columns to `EXIT:1`.
+
+## Slice 65 - the discharger screen's drawn FE gauge and text (0.2.65, pin `7ec3f5b`)
+
+The brief's family (its own `## Next slice` at dispatch): slice 45's `not ported` row
+(`screen_draw work`). Slice 64 had just proved the drawing pattern on the furnator; this slice
+applies it to the discharger, whose gauge is the horizontal `drawScalableW` variant.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only
+status=ported -> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS on
+main (status=ported): publish an Update, never an Add` (exit 0). Registry read 2026-12-20 at this
+gate: `main` entry head **0.2.64** and **no open PR** for powah (`gh pr list --state open
+--search powah` -> none), so **0.2.65 is unused**. Delivered package at the gate: 0.2.64,
+**872,593 B** sha256
+`b78c5d092c1a7f768dd92df162a241e3e5410e1efe34713175dce2e1e57e3ab3`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `drawBackground` draws `DISCHARGER_GAUGE` at `leftPos + 6, topPos + 6`, scaled by `te.getEnergy().subSized()` through `Texture.drawScalableW` (width = `(int)(size * 164)`) | `client/screen/container/DischargerScreen.java:20-23`; `lib/client/screen/Texture.java:61-63`; `client/screen/Textures.java:58` |
+| the gauge is the 164 x 37 region at `u=0, v=166` of `textures/gui/container/discharger.png` | `client/screen/Textures.java:57-58`; the carried PNG |
+| `drawForeground` draws `addCommas(stored) + "/" + numFormat(capacity) + " FE"` at `(12, 13)` and `numFormat(maxExtract) + " FE/t"` at `(12, 27)`, colour `(int)(255 * 1.0 * 0.4) << 24`, no shadow | `client/screen/container/DischargerScreen.java:26-35` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | the discharger gauge/text constants and `DISCHARGER_DATA_SLOTS`; `discharger_gauge_columns`; `discharger_lines`; **2 unit tests** (`the_dischargers_gauge_is_the_jars_164_columns_scaled_by_the_buffer_fraction`, `the_dischargers_two_lines_are_the_jars_text`) |
+| `src/powah.rs` | `DISCHARGER_SCREEN_SPRITE`; `discharger_screen_draw`; `IdlePart`'s `screen_draw` routes discharger tiers and its tick publishes their data slots (the same six short pairs as a cell) |
+| `data/powah/horizon/menu/discharger.json` | `data_slots` 0 -> 6 |
+| `assets/powah/textures/gui/container/discharger.png` | new: the jar's 901 B sheet, sha256 `4b7a145c54f32269586053bebaf7e221c73b5c5001bb901b2d580058927e8e3b` |
+| `tools/read-discharger-gauge.py` | new: reads the panel's gauge columns, text pixels and backdrop from a frame scaled by `gui_size` |
+| `tools/e2e.sh` | the slice-65 phase (half-full starter discharger, frame capture with a bounded retry, `read-discharger-gauge.py` assertion), its `SELFTEST=dischargergauge` inversion, the header note and the final PASS clause |
+| `horizon-mod.toml`, `Cargo.toml` | 0.2.64 -> 0.2.65; the slice-65 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=dischargergauge` line; the carried GUI texture and the menu's six data slots |
+
+### TDD: the red proof, hosted
+
+The two runtime tests were written first with both functions stubbed `todo!()` (the crate still
+compiles) and dispatched on `test/github-actions-powah`; run **50595343335**
+(`ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04`, head `e2e8915`),
+conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50595343335/`:
+
+```text
+test result: FAILED. 235 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out
+EXIT:101
+```
+
+exactly the two new tests (`not yet implemented: slice 65: the discharger gauge columns` / `the
+discharger text lines`). fmt `EXIT:0`; the e2e job was skipped by the `needs: ladder` gate.
+
+### The green proof, hosted
+
+Final delivery run **50603105309** - a manual `gh workflow run test-pipeline.yml --ref
+test/github-actions-powah -f selftest_name=dischargergauge` (the push-triggered run carries the
+generic `SELFTEST=1`) - conclusion **success**, `JOBS ladder=success e2e=success`, logs mirrored
+at `ports/_shared/evidence/github-actions-probes/powah/run-50603105309/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **237 passed, 0 failed** (`test result: ok. 237 passed`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **874,425 B** sha256 `b199ddf73312b4a6c3851a0d81064627f6afc556e0b6464b5f5037b2a8a907ad` |
+| check / fits | `EXIT:0` / `EXIT:0` (`SDK_PIN=7ec3f5b46c…`) |
+| native-build | `native-7ec3f5b-d69ff05f3a1f built and selected for its instance.` `EXIT:0` |
+| screenshot gate | `SHOT_GATE=PASS run=50603105309 mod=powah frames=23` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=dischargergauge` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the gauge drew 82 columns, the artefact's 82, as it should (selftest: must fail)` |
+
+An earlier green run (**50595865388**, same inputs) had already passed every leg, but a
+doc-comment edit made while it ran left `src/powah.rs` newer than the package's bytes;
+`verify-sdk-package.py` caught it (`package matches the tree` failed: `differs: src/powah.rs`), so
+the slice was rebuilt from the final tree and 50603105309 is the delivered run. Both mirrors are
+kept.
+
+The phase's assertions, quoted from `e2e-human.log`:
+
+```text
+== slice 65: the discharger screen's drawn FE gauge and text ==
+  block(18,100,60) = powah:energy_discharger_starter
+  set(18,100,60) = Energy Discharger at 18,100,60: 500000/1000000 FE (comparator 7, charge empty, empty, empty, empty, empty, empty, empty, 1000 FE/t a side, t=37624)
+  ui: gui 427x240, panel origin 125,37
+  screenshot: powah-dischargergauge.png 185307 B sha256 18dcc09e42e44fdfbf8dcf27ced0da6846f15e42bc75d059e2016e379c3abd72
+  gauge frame: panel_gui=176x166 scale=3 gauge_gui=82 text_px=256 backdrop_px=102033
+```
+
+The assertion is the brief's: a starter discharger holding 500,000 of its 1,000,000 FE fills
+`(int)(0.5 * 164)` = **82** of the gauge's 164 columns from the left, read from the frame's filled
+red columns at the gauge row, and both text lines drawn (256 non-background pixels in their
+rows). `SELFTEST=dischargergauge` demands 83 and fails `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the discharger screen's FE gauge (164 x 37 at v=166, panel 6,6, cropped from the left to the buffer fraction) | **tested** - a half-full starter discharger drew 82 columns, read from the frame; `SELFTEST=dischargergauge` fails. Slice 45's `screen_draw work` row is superseded |
+| the two text lines (`stored/capacity FE` at 12,13, `transfer FE/t` at 12,27, 40 %-alpha black) | **tested** - unit tests pin the exact strings (`500,000/1M FE`, `1k FE/t`); the frame carries 256 text pixels in those rows |
+| the discharger's seven slots and their drain | tested in slices 45/46 and the drain phases; the menu's data slots are the same `Energy` fields |
+| the other machines' drawn gauges (hopper, solar, thermo, magmator, transmitter, ender cell, reactor) | `not ported` - each screen's own drawing row, one per slice |
+
+### Deviations slice 65 adds
+
+1. The GUI texture is carried as `powah:gui/container/discharger`, not upstream's
+   lollipop-namespace id: the `lollipop` namespace is Powah's embedded lib and has no owner in
+   this package. The bytes are the jar's.
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. The discharger screen publishes through the same six menu data slots as a cell (the buffer,
+   capacity and transfer), so `publish_cell_data` serves both families; the wire's short split is
+   the one slice 63 recorded.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **874,425 B**, sha256
+**`b199ddf73312b4a6c3851a0d81064627f6afc556e0b6464b5f5037b2a8a907ad`** - and `gh-slice.sh
+mirror` verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50603105309). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0; `verify-sdk-package.py powah` 1/1 verified.
+
+Visual: screenshots read-open 23 frame(s), sha256 a1d752ed90dcc1b62dae22f46a2193afd27c6ff793d92af5ba0c86b7837bf7cf, 9b81bdb53b6df702a7add69fdd62063a0e0e631bc15aef07c3c795015f06f1ea, 5d4f07412418aa8950cf3f80a58df1501b7c058912b5f4c8fdd91f3b912e0494 (all 23 in ports/_shared/evidence/powah/shots-50603105309/read-verdict.txt), verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the final delivery run 50603105309 was a manual gh workflow run with selftest_name=dischargergauge); single backend: no other backend tried
+
+The read-open verdicts (all 23 frames, each against its own phase's parsed assertions): the
+dischargergauge frame is the slice's - the Energy Discharger (Starter) panel at 500,000/1M FE with
+the red FE gauge about half of its 164 columns and `500,000/1M FE` / `1k FE/t` drawn over it; the
+dischargergui and dischargerbuttons frames show `0/1M FE` / `1k FE/t` over an empty gauge; the cell
+gauge and creative frames show the half and full 139-column gauges with their lines; the furnator
+frames show its 9-row FE gauge, carbon gauge, buffer and the tooltip box; every other frame is its
+machine's panel with slot frames, `Inventory` label and the chat readout. No frame contradicts its
+parsed assertion.
+
+Version: **0.2.64 -> 0.2.65** (one patch). 0.2.64 is `main`'s head at this gate and no PR is open
+for powah; the orchestrator publishes 0.2.65 as an Update. Nothing was published or opened by
+this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.65 (for the publish record)
+
+Version 0.2.65 carries, on top of 0.2.64: the discharger screen's drawing half. `DischargerScreen`
+draws the jar's 164 x 37 FE gauge at panel (6, 6), cropped from the left to `stored/capacity`
+(`Texture.drawScalableW`), and two text lines - `stored/capacity FE` at (12, 13) and
+`transfer FE/t` at (12, 27) - over the seven-slot discharger menu. The port publishes the values
+through the menu's six data slots (wide FE values as short low/high pairs) and draws them with
+`DrawContext::sprite`/`text`; the jar's GUI sheet is carried under
+`powah:gui/container/discharger`. Proven in game hosted (run 50603105309): a half-full starter
+discharger drew 82 of 164 columns with both text lines, the frame read-open, and
+`SELFTEST=dischargergauge` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Next slice
+
+**Family:** the hopper screen's drawn FE gauge and text - the `not ported` row of slice 65's coverage table (`EnergyHopperScreen`). **Why it fits `machines`:** the hopper screen and its hidden slot are ported (slice 9's screen), and this slice proved the `drawScalableW` gauge pattern on the discharger; the hopper's is the same 164 x 37 `WIDE_ENERGY_GAUGE` at v=141 of `container/wide_energy`, drawn at panel (6, 6). **In-game assertion:** open a starter hopper holding 500,000 of its 1,000,000 FE, `ctl screenshot "$SHOT_DIR/powah-hoppergauge.png"`, and assert the gauge reads `(int)(0.5 * 164)` = 82 filled columns from the left with both text lines (`500,000/1M FE` at (12, 13), `1k FE/t` at (12, 27)) drawn, with `SELFTEST=hoppergauge` inverting the columns to `EXIT:1`.
+
+## Slice 66 - the hopper screen's drawn FE gauge and text (0.2.66, pin `7ec3f5b`)
+
+The brief's family (its own `## Next slice` at dispatch): slice 65's `not ported` row
+(`EnergyHopperScreen`'s drawing half). Slice 65 had just proved the `drawScalableW` gauge pattern
+on the discharger; this slice applies it to the hopper, whose gauge is the same 164 x 37
+`WIDE_ENERGY_GAUGE` at v=141 of `container/wide_energy`, drawn at panel (6, 6).
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only
+status=ported -> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS on
+main (status=ported): publish an Update, never an Add` (exit 0). `precheck-mod.py powah` exit 3 is
+its "already ported, continue it" verdict. Registry read 2026-12-20 at this gate: `main` entry
+head **0.2.65** and **no open PR** for powah (`gh pr list --state open --search powah` -> none),
+so **0.2.66 is unused**. Delivered package at the gate: 0.2.65, **874,425 B** sha256
+`b199ddf73312b4a6c3851a0d81064627f6afc556e0b6464b5f5037b2a8a907ad`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `EnergyHopperScreen` draws `Textures.WIDE_ENERGY` (176 x 141), the gauge and two text lines | `client/screen/container/EnergyHopperScreen.java`; `client/screen/Textures.java:19` |
+| the gauge is the 164 x 37 `WIDE_ENERGY_GAUGE` region at v=141 of `textures/gui/container/wide_energy.png`, drawn at panel (6, 6) scaled by `Energy.subSized()` through `Texture.drawScalableW` (width = `(int)(size * 164)`) | `Textures.java`; `lib/client/screen/Texture.java:61-63`; the carried PNG |
+| the two text lines (`stored/capacity FE` at (12, 13), `transfer FE/t` at (12, 27)) are drawn over it in the jar's 40 %-alpha black | `EnergyHopperScreen.java`; the same `Util.numFormat`/`addCommas` the cell and discharger screens carry |
+| the buffer is the cell row (`devices.hoppers` is the battery config): starter 1,000,000 FE / 1,000 FE a side | `FINDINGS.md` slice 9; `config/v2/PowahConfig.java` |
+
+The carried sheet was re-measured at the gate: `wide_energy.png` is 669 B, 256 x 256, and its
+whole 164 x 37 region at v=141 is red gauge (three shades, 6,068 px = 164 x 37 exactly).
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | the hopper gauge/text constants and `HOPPER_DATA_SLOTS`; `hopper_gauge_columns`; `hopper_lines`; **2 unit tests** (`the_hoppers_gauge_is_the_jars_164_columns_scaled_by_the_buffer_fraction`, `the_hoppers_two_lines_are_the_jars_text`) |
+| `src/powah.rs` | `HOPPER_SCREEN_SPRITE`; `hopper_screen_draw`; `HopperPart`'s `screen_draw` and its tick publishing the six data slots |
+| `data/powah/horizon/menu/energy_hopper.json` | `data_slots` 0 -> 6 |
+| `assets/powah/textures/gui/container/wide_energy.png` | new: the jar's 669 B sheet, sha256 `ac0e6d256f92467c7bff4b268fa3e31d973179862543557b46b52916e00986bb` |
+| `tools/read-hopper-gauge.py` | new: reads the panel's gauge columns, text pixels and backdrop from a frame scaled by `gui_size` |
+| `tools/e2e.sh` | the slice-66 phase (half-full starter hopper, frame capture with a bounded retry, `read-hopper-gauge.py` assertion), its `SELFTEST=hoppergauge` inversion, the header note and the final PASS clause |
+| `horizon-mod.toml`, `Cargo.toml` | 0.2.65 -> 0.2.66; the slice-66 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=hoppergauge` line; the carried GUI texture and the menu's six data slots |
+
+### TDD: the red proof, hosted
+
+The two runtime tests were written first with both functions stubbed `todo!()` (the crate still
+compiles) and dispatched on `test/github-actions-powah`; run **50613257722**
+(`ROUTE_DECISION backend=github kind=full run=50613257722 runner_label=ubuntu-24.04`, head
+`9884199`), conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50613257722/`:
+
+```text
+test result: FAILED. 237 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out
+EXIT:101
+```
+
+exactly the two new tests (`not yet implemented: slice 66: the hopper gauge columns` / `the
+hopper text lines`). fmt `EXIT:0`; the e2e job was skipped by the `needs: ladder` gate.
+
+### The green proof, hosted
+
+Delivery run **50614819882** - a manual `gh workflow run test-pipeline.yml --ref
+test/github-actions-powah -f selftest_name=hoppergauge` (the prepare was pushed with
+`GHSLICE_PREPARE_SKIP_CI=1`, so no duplicate push run) - conclusion **success**, `JOBS
+ladder=success e2e=success`, logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50614819882/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **239 passed, 0 failed** (`test result: ok. 239 passed`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **875,750 B** sha256 `28ec451f99281c4186c26df47c8ae536b41c25284cd16cb416e5feeeaf73bb09` |
+| check / fits | `EXIT:0` / `EXIT:0` (`SDK_PIN=7ec3f5b46c…`) |
+| native-build | `native-7ec3f5b-56c73271c260 built and selected for its instance.` `EXIT:0` |
+| screenshot gate | `SHOT_GATE=PASS run=50614819882 mod=powah frames=24` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=hoppergauge` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the gauge drew 82 columns, the artefact's 82, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 66: the hopper screen's drawn FE gauge and text ==
+  block(20,100,60) = powah:energy_hopper_starter
+  set(20,100,60) = Energy Hopper at 20,100,60: 500000/1000000 FE (comparator 7, facing north, charging 500 FE/t, 1000 FE/t a side, t=42027)
+  ui: gui 427x240, panel origin 125,49
+  screenshot: powah-hoppergauge.png 131958 B sha256 4c6fb01e7a6804b6485442cda48ba92a2b4807c0d1a35552c9127ccc6f371063
+  gauge frame: panel_gui=176x141 scale=3 gauge_gui=82 text_px=253 backdrop_px=83610
+  gauge columns: 82 (want 82 of 164), text pixels: 253
+```
+
+The assertion is the brief's: a starter hopper holding 500,000 of its 1,000,000 FE fills
+`(int)(0.5 * 164)` = **82** of the gauge's 164 columns from the left, read from the frame's filled
+red columns at the gauge row, and both text lines drawn (253 non-background pixels in their
+rows). `SELFTEST=hoppergauge` demands 83 and fails `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the hopper screen's FE gauge (164 x 37 at v=141, panel 6,6, cropped from the left to the buffer fraction) | **tested** - a half-full starter hopper drew 82 columns, read from the frame; `SELFTEST=hoppergauge` fails. Slice 65's `not ported` row is superseded |
+| the two text lines (`stored/capacity FE` at 12,13, `transfer FE/t` at 12,27, 40 %-alpha black) | **tested** - unit tests pin the exact strings (`500,000/1M FE`, `1k FE/t`); the frame carries 253 text pixels in those rows |
+| the hopper's menu, hidden slot and buttons | tested in slices 50/51; the menu's six data slots are the same `Energy` fields a cell publishes |
+| the other machines' drawn gauges (solar, thermo, magmator, transmitter, ender cell, reactor) | `not ported` - each screen's own drawing row, one per slice |
+
+### Deviations slice 66 adds
+
+1. The GUI texture is carried as `powah:gui/container/wide_energy`, not upstream's
+   lollipop-namespace id: the `lollipop` namespace is Powah's embedded lib and has no owner in
+   this package. The bytes are the jar's.
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. The hopper's menu data crosses the wire through the same six short pairs as a cell's, so
+   `publish_cell_data` serves the family too: `energy_hopper.json` declaring `data_slots: 6` is
+   what makes the screen's `event.data` carry them (the hidden slot is a slot, not a data slot).
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **875,750 B**, sha256
+**`28ec451f99281c4186c26df47c8ae536b41c25284cd16cb416e5feeeaf73bb09`** - and `gh-slice.sh
+mirror` verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50614819882). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0; `verify-sdk-package.py powah` 1/1 verified.
+
+Visual: screenshots read-open 24 frame(s), sha256 4c6fb01e7a6804b6485442cda48ba92a2b4807c0d1a35552c9127ccc6f371063, 353104939f98e0507c8d84ae93416ae3d53452214be917bc629fbd688c385102, b9190d8aadaeb6084d32a62a1f6ab77881c3ef9c685481e5357e1f7a41b04653 (all 24 in ports/_shared/evidence/powah/shots-50614819882/read-verdict.txt), verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the delivery run 50614819882 was a manual gh workflow run with selftest_name=hoppergauge); single backend: no other backend tried
+
+The read-open verdicts (all 24 frames, each against its own phase's parsed assertions): the
+hoppergauge frame is the slice's - the Energy Hopper (Starter) 176 x 141 panel at
+500,000/1M FE with the red FE gauge about half of its 164 columns and `500,000/1M FE` /
+`1k FE/t` drawn over it, 36 player slots and none of the hopper's own; the hoppergui and
+hopperbuttons frames show `0/1M FE` / `1k FE/t` over an empty gauge; the cell gauge and creative
+frames show the half and full 139-column gauges with their lines; the discharger frames show its
+164-column gauge at 82; the furnator frames show its 9-row FE gauge, carbon gauge, buffer and the
+tooltip box reading `Stored: 5,000/20k FE` / `Generates: 20 FE/t` / `Max Extract: 80 FE/t`; every
+other frame is its machine's panel with slot frames, `Inventory` label and the chat readout. No
+frame contradicts its parsed assertion.
+
+Version: **0.2.65 -> 0.2.66** (one patch). 0.2.65 is `main`'s head at this gate and no PR is open
+for powah; the orchestrator publishes 0.2.66 as an Update. Nothing was published or opened by
+this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.66 (for the publish record)
+
+Version 0.2.66 carries, on top of 0.2.65: the hopper screen's drawing half. `EnergyHopperScreen`
+draws the jar's 164 x 37 FE gauge at panel (6, 6), cropped from the left to `stored/capacity`
+(`Texture.drawScalableW`), and two text lines - `stored/capacity FE` at (12, 13) and
+`transfer FE/t` at (12, 27) - over the hopper menu. The port publishes the values through the
+menu's six data slots (wide FE values as short low/high pairs) and draws them with
+`DrawContext::sprite`/`text`; the jar's GUI sheet is carried under `powah:gui/container/wide_energy`.
+Proven in game hosted (run 50614819882): a half-full starter hopper drew 82 of 164 columns with
+both text lines, the frame read-open, and `SELFTEST=hoppergauge` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Next slice
+
+**Family:** the solar panel screen's drawn FE gauge and text - the `not ported` row of slice 66's
+coverage table (`SolarScreen`). **Exact gap line:** `the other machines' drawn gauges (solar, thermo,
+magmator, transmitter, ender cell, reactor) | not ported`. **Why it fits `machines`:** the solar
+screen is ported (slice 52, the same `WIDE_ENERGY` 176 x 141 panel as the hopper), so its gauge is the
+same 164 x 37 region at v=141 drawn at panel (6, 6) with the text at (12, 13) and (12, 27); the
+drawing pattern is now proven on three families. **In-game assertion:** open a starter solar panel
+holding 500,000 of its 1,000,000 FE, `ctl screenshot "$SHOT_DIR/powah-solargauge.png"`, and assert
+the gauge reads `(int)(0.5 * 164)` = 82 filled columns from the left with both text lines
+(`500,000/1M FE` at (12, 13), `1k FE/t` at (12, 27)) drawn, with `SELFTEST=solargauge` inverting the
+columns to `EXIT:1`.
+
+## Slice 67 - the solar panel screen's drawn FE gauge and text (0.2.67, pin `7ec3f5b`)
+
+The brief's family (its own `## Next slice` at dispatch): slice 66's `not ported` row
+(`SolarScreen`'s drawing half). The solar screen was ported in slice 52 over the same
+`WIDE_ENERGY` 176 x 141 panel as the hopper, so its gauge is the same 164 x 37 region at
+v=141 of `container/wide_energy`, drawn at panel (6, 6), with the two text lines at
+(12, 13) and (12, 27).
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only
+status=ported -> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS on
+main (status=ported): publish an Update, never an Add` (exit 0); `precheck-mod.py powah` exit 3 is
+its "already ported, continue it" verdict. Registry read 2026-12-20 at this gate: `main` entry head
+**0.2.66** (`gh api .../mods/powah.toml?ref=main`) and **no open PR** for powah (`gh pr list
+--state open --search powah` -> none), so **0.2.67 is unused**. Delivered package at the gate:
+0.2.66, **875,750 B** sha256 `28ec451f99281c4186c26df47c8ae536b41c25284cd16cb416e5feeeaf73bb09`.
+Author repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `SolarScreen extends AbstractEnergyScreen<SolarTile, SolarContainer>` over `Textures.WIDE_ENERGY`, 176 x 141 | `client/screen/container/SolarScreen.java`; `client/screen/Textures.java:19` |
+| the gauge is the 164 x 37 `WIDE_ENERGY_GAUGE` region at v=141 of `textures/gui/container/wide_energy.png`, drawn at panel (6, 6) scaled by `Energy.subSized()` through `Texture.drawScalableW` (width = `(int)(size * 164)`) | `Textures.java:20`; `lib/client/screen/Texture.java:61-63`; the carried PNG |
+| the two text lines (`stored/capacity FE` at (12, 13), `transfer FE/t` at (12, 27)) are drawn over it in the jar's 40 %-alpha black | `SolarScreen.java` `drawForeground`; the same `Util.numFormat`/`addCommas` the cell, discharger and hopper screens carry |
+| the buffer and the transfer are the generator row (`generators.solar_panels`): starter 20,000 FE capacity and 80 FE/t a side, 20 FE/t generated | `AbstractEnergyStorage.java:84` (`setTransfer(getEnergyTransfer())`); `config/v2/PowahConfig.java`; `runtime.rs::solar_tier` |
+
+The carried sheet was re-verified at the gate: `wide_energy.png` is 669 B, 256 x 256, byte-for-byte
+the jar's entry (sha256 `ac0e6d25...86bb`), and its whole 164 x 37 region at v=141 is red gauge.
+
+### Brief vs artefact: the assertion's numbers
+
+The brief's in-game assertion was copied from the hopper's template ("holding 500,000 of its
+1,000,000 FE", `500,000/1M FE`, `1k FE/t`). The artefact disagrees: a solar panel is a
+**generator**, not a battery - `solar_tier(0)` is 20,000 FE capacity, 80 FE/t transfer, and the
+screen prints `numFormat(getMaxExtract())` = `80 FE/t`. The artefact wins (AGENTS.md), so the
+phase asserts a starter panel at **10,000 of its 20,000 FE** (still exactly half): `(int)(0.5 *
+164)` = **82** columns, `10,000/20k FE`, `80 FE/t`. A stone above the panel keeps the sky off it
+so the buffer cannot drift while the frame is read.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | the solar gauge/text constants and `SOLAR_DATA_SLOTS`; `solar_gauge_columns`; `solar_lines`; one shared `energy_lines` for every `AbstractEnergyScreen`'s text; **2 unit tests** (`the_solars_gauge_is_the_jars_164_columns_scaled_by_the_buffer_fraction`, `the_solars_two_lines_are_the_jars_text`) |
+| `src/powah.rs` | `SOLAR_SCREEN_SPRITE`; `solar_screen_draw`; `SolarPart`'s `screen_draw` and its tick publishing the six data slots |
+| `data/powah/horizon/menu/solar.json` | `data_slots` 0 -> 6 |
+| `tools/read-hopper-gauge.py` -> `tools/read-wide-energy-gauge.py` | renamed and generalised: the hopper and solar screens draw the same wide-energy panel, so one reader serves both |
+| `tools/e2e.sh` | the slice-67 phase (half-full starter solar under a stone roof, frame capture with a bounded retry, `read-wide-energy-gauge.py` assertion), its `SELFTEST=solargauge` inversion, the header note and the final PASS clause |
+| `horizon-mod.toml`, `Cargo.toml` | 0.2.66 -> 0.2.67; the slice-67 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=solargauge` line; the menu's six data slots |
+
+### TDD: the red proof, hosted
+
+The two runtime tests were written first with both functions stubbed `todo!()` (the crate still
+compiles) and dispatched on `test/github-actions-powah`; run **50626235828**
+(`ROUTE_DECISION backend=github kind=full run=50626235828 runner_label=ubuntu-24.04`), conclusion
+failure; logs mirrored at `ports/_shared/evidence/github-actions-probes/powah/run-50626235828/`:
+
+```text
+test runtime::tests::the_solars_gauge_is_the_jars_164_columns_scaled_by_the_buffer_fraction ... FAILED
+test runtime::tests::the_solars_two_lines_are_the_jars_text ... FAILED
+not yet implemented: slice 67: the solar gauge columns
+not yet implemented: slice 67: the solar text lines
+test result: FAILED. 239 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out
+EXIT:101
+```
+
+exactly the two new tests; fmt `EXIT:0`; the e2e job was skipped by the `needs: ladder` gate.
+
+### The green proof, hosted
+
+Delivery run **50627313248** - a manual `gh workflow run test-pipeline.yml --ref
+test/github-actions-powah -f selftest_name=solargauge` (the prepare was pushed with
+`GHSLICE_PREPARE_SKIP_CI=1`, so no duplicate push run) - conclusion **success**,
+`JOBS ladder=success e2e=success`, logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50627313248/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **241 passed, 0 failed** (`test result: ok. 241 passed`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **876,310 B** sha256 `b508b244d26dd1f39c5aba0b1f9bc717f879b8a4a6e2d5dbd0127d638676c317` |
+| check / fits | `EXIT:0` / `EXIT:0` (`SDK_PIN=7ec3f5b46c…`) |
+| screenshot gate | `SHOT_GATE=PASS run=50627313248 mod=powah frames=25` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=solargauge` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the gauge drew 82 columns, the artefact's 82, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 67: the solar panel screen's drawn FE gauge and text ==
+  block(20,100,60) = powah:solar_panel_starter
+  set(20,100,60) = Solar Panel at 20,100,60: 10000/20000 FE (comparator 7, sky covered, day true, generating 20 FE/t, 80 FE/t a side, charge empty, t=39802)
+  ui: gui 427x240, panel origin 125,49
+  screenshot: powah-solargauge.png 146723 B sha256 27d5f9baf7ef9e856dec9456808dbc58886cc105a30370ece733a056d6eb6f2e
+  gauge frame: panel_gui=176x141 scale=3 gauge_gui=82 text_px=256 backdrop_px=83979
+  gauge columns: 82 (want 82 of 164), text pixels: 256
+```
+
+The assertion is the artefact's: a starter solar panel holding 10,000 of its 20,000 FE fills
+`(int)(0.5 * 164)` = **82** of the gauge's 164 columns from the left, read from the frame's filled
+red columns at the gauge row, and both text lines drawn (256 non-background pixels in their
+rows). `SELFTEST=solargauge` demands 83 and fails `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the solar panel screen's FE gauge (164 x 37 at v=141, panel 6,6, cropped from the left to the buffer fraction) | **tested** - a half-full starter solar panel drew 82 columns, read from the frame; `SELFTEST=solargauge` fails. Slice 66's `not ported` row is superseded |
+| the two text lines (`stored/capacity FE` at 12,13, `transfer FE/t` at 12,27, 40 %-alpha black) | **tested** - unit tests pin the exact strings (`10,000/20k FE`, `80 FE/t`); the frame carries 256 text pixels in those rows |
+| the solar's menu, hidden charge slot and buttons | tested in slices 52; the menu's six data slots are the same `Energy` fields a cell publishes |
+| the other machines' drawn gauges (thermo, magmator, transmitter, ender cell, reactor) | `not ported` - each screen's own drawing row, one per slice |
+
+### Deviations slice 67 adds
+
+1. The GUI texture is carried as `powah:gui/container/wide_energy`, not upstream's
+   lollipop-namespace id: the `lollipop` namespace is Powah's embedded lib and has no owner in
+   this package. The bytes are the jar's (slice 66 carried them; this slice adds no asset).
+
+**Upstream defects fixed:** none found.
+
+### Pin findings this slice measured
+
+1. A solar panel's `maxExtract` on the screen is its `generatorTransfer` (80 FE/t at starter), not
+   its generation: `Energy.setTransfer` sets both extract and receive to the transfer row, so the
+   second text line reads the same 80 FE/t `/powah info` prints "a side".
+2. The solar menu's six data slots carry through the same short pairs as a cell's, so
+   `publish_cell_data` serves the family too: `solar.json` declaring `data_slots: 6` is what makes
+   the screen's `event.data` carry them.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **876,310 B**, sha256
+**`b508b244d26dd1f39c5aba0b1f9bc717f879b8a4a6e2d5dbd0127d638676c317`** - and `gh-slice.sh
+mirror` verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50627313248). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0; `verify-sdk-package.py powah` 1/1 verified.
+
+Visual: screenshots read-open 25 frame(s), sha256 30092292e3c8f80650bbfe4966e74c9cdcc54194caa35150da5e690ecc768219, de11a9dfc15ba0e2168b7ddb70e370df2847d06bee0708f5f8c13883bd2a1daa, 4bab513c04dcae9a41357a3e0cd01ddc3806190c7aa274d0b8d7dbbee22dc648 (all 25 in ports/_shared/evidence/powah/shots-50627313248/read-verdict.txt), verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the delivery run 50627313248 was a manual gh workflow run with selftest_name=solargauge); single backend: no other backend tried
+
+The read-open verdicts (all 25 frames, each against its own phase's parsed assertions): the
+solargauge frame is the slice's - the Solar Panel (Starter) 176 x 141 panel at 10,000/20k FE with
+the red FE gauge about half of its 164 columns and `10,000/20k FE` / `80 FE/t` drawn over it; the
+solarbuttons frame shows the same panel at 4,000/20k with its gauge at a fifth; the hopper,
+discharger and cell gauge frames show their half and full gauges with their lines; the furnator
+frames show its 9-row FE gauge, carbon gauge, burning bolt and the tooltip box reading
+`Stored: 5,000/20k FE` / `Generates: 20 FE/t` / `Max Extract: 80 FE/t`; every other frame is its
+machine's panel with slot frames, `Inventory` label and the chat readout. No frame contradicts
+its parsed assertion.
+
+Version: **0.2.66 -> 0.2.67** (one patch). 0.2.66 is `main`'s head at this gate and no PR is open
+for powah; the orchestrator publishes 0.2.67 as an Update. Nothing was published or opened by
+this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.67 (for the publish record)
+
+Version 0.2.67 carries, on top of 0.2.66: the solar panel screen's drawing half. `SolarScreen`
+draws the jar's 164 x 37 FE gauge at panel (6, 6), cropped from the left to `stored/capacity`
+(`Texture.drawScalableW`), and two text lines - `stored/capacity FE` at (12, 13) and
+`transfer FE/t` at (12, 27) - over the solar panel menu. The port publishes the values through
+the menu's six data slots (wide FE values as short low/high pairs) and draws them with
+`DrawContext::sprite`/`text`; the jar's GUI sheet is the `powah:gui/container/wide_energy` one
+slice 66 carried. Proven in game hosted (run 50627313248): a half-full starter solar panel drew
+82 of 164 columns with both text lines, the frame read-open, and `SELFTEST=solargauge` inverts to
+`EXIT:1`. Recut at pin `7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Next slice
+
+**Family:** the thermo generator screen's drawn FE gauge, coolant tank and percent text - the next
+`not ported` row of slice 67's coverage table (`ThermoScreen`). **Exact gap line:** `the other
+machines' drawn gauges (thermo, magmator, transmitter, ender cell, reactor) | not ported`. **Why it
+fits `machines`:** the thermo screen and its charge slot are ported (slice 53) and its gauges are
+`Textures.THERMO_GAUGE` (14 x 39 at u=176, v=0 of the thermo sheet) drawn bottom-aligned to the
+buffer fraction plus the coolant tank area and the percent text. **In-game assertion:** open a
+starter thermo generator holding a known buffer and coolant, `ctl screenshot
+"$SHOT_DIR/powah-thermogauge.png"`, and assert the FE gauge drew `(int)(stored/capacity * 39)`
+rows from the bottom, the coolant area its own fraction, and the percent text pixels present, with
+`SELFTEST=thermogauge` inverting the rows to `EXIT:1`.
+
+## Slice 68 - the thermo generator screen's drawn FE gauge, coolant tank and percent text (0.2.68, pin `7ec3f5b`)
+
+The brief's family (its own `## Next slice` at dispatch): slice 67's `not ported` row
+(`ThermoScreen`'s drawing half, `the other machines' drawn gauges (thermo, magmator, transmitter,
+ender cell, reactor) | not ported`). Slice 53 had ported the screen and its buttons and recorded the
+drawing half as `not ported - screen_draw work`; this slice carries it.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only
+status=ported -> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS on
+main (status=ported): publish an Update, never an Add` (exit 0); `precheck-mod.py powah`'s
+"already ported, continue it" verdict. Registry read 2026-12-20 at this gate: `main` entry head
+**0.2.66** (`gh api .../mods/powah.toml?ref=main`) and **PR #3358** ("Update powah 0.2.67", branch
+`submit/powah-0.2.67`) **OPEN**, carrying 0.2.67 - so **0.2.68 is unused**. Delivered package at the
+gate: 0.2.67, **876,310 B** sha256
+`b508b244d26dd1f39c5aba0b1f9bc717f879b8a4a6e2d5dbd0127d638676c317`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`. One writer: the only other
+powah-titled session was not active, so this session owned the port.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `ThermoScreen extends AbstractEnergyScreen<ThermoTile, ThermoContainer>` over `Textures.THERMO`, 176 x 166 | `client/screen/container/ThermoScreen.java`; `client/screen/Textures.java:38` |
+| `drawBackground` draws `Textures.THERMO_GAUGE` (14 x 39 at u=176, v=0 of the thermo sheet) at `leftPos + 5, topPos + 5` scaled by `te.getEnergy().subSized()` through `Texture.drawScalableH` | `ThermoScreen.java:37`; `Textures.java:39`; `lib/client/screen/Texture.java:61-68` |
+| `drawScalableH`: `i = (int)(size * height)`, source `v + height - i`, destination `y + height - i` - the bottom `i` rows, 1:1 | `lib/client/screen/Texture.java:65-68` |
+| the tank area is `addTankArea(te::getTank, 157, 5, 14, 65, "info.lollipop.coolant", …)`; `AbstractTileScreen.drawBackground` draws the fluid's still texture tinted by the fluid colour through `Draw.gaugeV(sprite, x, y, w, h, capacity, amount)` | `ThermoScreen.java:22`; `AbstractTileScreen.java:85,121-128`; `lib/client/util/Draw.java:12-40` |
+| `gaugeV`: `i = (int)((float) cur / cap * h)` rows from the bottom; nothing when `cap <= 0` or `cur <= 0` | `Draw.java:13-14` |
+| the percent line: `(100 * te.generating) / te.getGeneration()` (0 when generation is 0), drawn as `percent + "%" + " (" + generating + " FE/t)"` at `(leftPos + 34, topPos + 10)`, colour `5592405`, no shadow | `ThermoScreen.java:39-40` |
+| `getGeneration()` is the tier's passive production; `generating = (int)(heat/1000 * max(1, -coolant/2) * getGeneration())` | `block/thermo/ThermoTile.java:48-80`; `runtime.rs::thermo_tier`, `Thermo::tick` |
+| `subSized()` is `stored / capacity` (0 when capacity is 0) | `lib/logistics/energy/Energy.java:231-233` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | the thermo screen's constants (`THERMO_GAUGE_*`, `THERMO_TANK_*`, `THERMO_PERCENT_*`, `THERMO_PERCENT_ARGB`, `THERMO_COOLANT_ARGB`, `THERMO_DATA_SLOTS`); `thermo_data`/`thermo_data_values`; `thermo_gauge_rows`; `thermo_tank_rows`; `thermo_percent`/`thermo_percent_line`; **3 unit tests** (`the_thermos_gauges_fill_from_the_bottom`, `the_thermos_percent_is_the_jars_integer_division`, `the_thermo_screens_data_slots_are_the_short_pairs`) |
+| `src/powah.rs` | `THERMO_SCREEN_SPRITE`; `thermo_screen_draw` (the FE gauge through `gauge_from_bottom`, the jar's tank backdrop region plus the coolant fill, the percent line); `publish_thermo_data`; `ThermoPart`'s `screen_draw`; `thermo_generate` now takes the redstone gate and publishes the menu data every tick (the generation, drain and charge stay gated) |
+| `data/powah/horizon/menu/thermo.json` | `data_slots` 0 -> 8 (stored, capacity, generating and coolant as low/high pairs) |
+| `assets/powah/textures/gui/container/thermo.png` | new: the jar's 1,233 B sheet, sha256 `9c96442882d26842ac7ff3ed241b2eed05809039c15affdd53c64dff92087b2a`, byte-for-byte the jar's entry |
+| `tools/read-thermo-gauge.py` | new: reads the FE rows, the coolant rows, the percent text pixels and the backdrop from a frame scaled by `gui_size` |
+| `tools/e2e.sh` | the slice-68 phase (frozen half-full starter thermo, frame capture with a bounded retry, `read-thermo-gauge.py` assertion), its `SELFTEST=thermogauge` inversion, the header note and the final PASS clause |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.67 -> 0.2.68; the slice-68 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=thermogauge` line; the carried GUI texture and the menu's eight data slots |
+
+### TDD: the red proof, hosted
+
+The three tests were written first against `todo!()` stubs (`thermo_data`, `thermo_data_values`,
+`thermo_gauge_rows`, `thermo_tank_rows`, `thermo_percent`, `thermo_percent_line`), with the e2e
+phase and the reader in the same commit, and prepared and pushed on `test/github-actions-powah`.
+
+| Red attempt | Result | Cause and fix |
+|---|---|---|
+| 50638551960 | fmt `EXIT:1` | two rustfmt diffs (a 4-argument signature, one long `assert_eq!`). Applied rustfmt's exact diff; not a valid red (the tests never ran). |
+| 50639501991 | fmt `EXIT:0`, `241 passed; 2 failed` | the two new rules failed, but `the_thermos_gauges_fill_from_the_bottom` passed immediately: it exercised the shared `gauge_rows`, already proven by slice 64. TDD says a test that passes immediately proves nothing new, so the two thin per-family wrappers (`thermo_gauge_rows`, `thermo_tank_rows`, the `solar_gauge_columns`/`hopper_gauge_columns` pattern) were added and stubbed. |
+| **50641069396** | fmt `EXIT:0`, **`241 passed; 3 failed`**, `EXIT:101` | **the valid red**: exactly the three new tests, each for its own reason (`not yet implemented: slice 68: the thermo screen's data slots` / `the thermo FE gauge rows` / `the thermo percent`). Logs mirrored at `ports/_shared/evidence/github-actions-probes/powah/run-50641069396/`. |
+
+The e2e job was skipped by the `needs: ladder` gate in every red run, as the brief expects.
+
+### The green proof, hosted
+
+Delivery run **50643531899** - a manual `gh workflow run test-pipeline.yml --ref
+test/github-actions-powah -f selftest_name=thermogauge` (the prepare was pushed with
+`GHSLICE_PREPARE_SKIP_CI=1`, so no duplicate push run) - conclusion **success**, `JOBS
+ladder=success e2e=success`, logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50643531899/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **244 passed, 0 failed** (`test result: ok. 244 passed`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **879,821 B** sha256 `228bbe7bc905d9aaa735d9c21ac1456c93c6319ed13510b68ddbd1cc437e2de6` |
+| check / fits | `EXIT:0` / `EXIT:0` (`SDK_PIN=7ec3f5b46c…`) |
+| screenshot gate | `SHOT_GATE=PASS run=50643531899 mod=powah frames=26` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=thermogauge` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the FE gauge drew 19 rows, the artefact's 19, as it should (selftest: must fail)` |
+
+Attempts before it: run **50642175879** had the ladder fail at fmt again (the two implementation
+lines rustfmt splits: `thermo_tank_rows`'s call and the percent `format!`; applied its exact diff),
+and run **50643347911** was queued and then cancelled by the concurrency group when a harness
+hardening fix (a 3-tick wait after `ctl give` before `ctl select`, the established pattern) was
+pushed and re-dispatched.
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 68: the thermo generator screen's drawn FE gauge, coolant tank and percent text ==
+  block(20,100,60) = powah:thermo_generator_starter
+  interact(water bucket): {… "inventory_change":{"minecraft:bucket":1},"ok":true,"screen":"playing"}
+  redstone(20,100,60) reply: Redstone mode set to off.
+  set(20,100,60) = Thermo Generator at 20,100,60: 10000/20000 FE (comparator 7, fluid minecraft:water 1000 mB, generating 16, charge empty, 80 FE/t a side, redstone off (powered), t=41123)
+  frozen: Thermo Generator at 20,100,60: 10000/20000 FE (comparator 7, fluid minecraft:water 1000 mB, generating 16, charge empty, 80 FE/t a side, redstone off (powered), t=41131)
+  ui: gui 427x240, panel origin 125,37
+  screenshot: powah-thermogauge.png 135363 B sha256 a5ef2073d7bb8090563322690854bd9c818db1f538b56f01bc64e6db2500178b
+  gauge frame: panel_gui=176x166 scale=3 fe_rows=19 tank_rows=16 percent_px=123 backdrop_px=129042
+  FE rows: 19 (want 19 of 39 for 10,000/20,000 FE)
+  coolant rows: 16 (want 16 of 65 for 1000 mB)
+  percent text pixels: 123 (for 80% (16 FE/t))
+```
+
+The assertion is the brief's: a starter thermo over a magma block (heat 800) with 1,000 mB of water
+draws `generating 16`, so the percent line is `(100 * 16) / 20` = **80 %**; frozen by redstone OFF
+with a redstone block beside it (the readout confirms `redstone off (powered)`), it draws
+`(int)(10,000/20,000 * 39)` = **19** of the FE gauge's 39 rows from the bottom, `(int)(1,000/4,000 *
+65)` = **16** of the coolant area's 65 rows, and the percent line (123 dark text pixels).
+`SELFTEST=thermogauge` demands 20 rows and fails `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the thermo screen's FE gauge (14 x 39 at 176,0, panel 5,5, bottom-aligned to the buffer fraction) | **tested** - a frozen thermo at exactly 10,000 of 20,000 FE drew 19 rows, read from the frame; `SELFTEST=thermogauge` fails. Slice 53's `screen_draw work` row is superseded |
+| the coolant tank area (14 x 65 at 157,5, filled from the bottom to the tank's fraction) | **tested** - the jar's tank backdrop plus 16 of 65 rows for exactly 1,000 mB of water |
+| the percent line (`(100 * generating) / generation`, `% (N FE/t)`, at 34,10) | **tested** - the frame carries 123 dark text pixels with `generating 16` over a 20 FE/t tier; the exact strings are unit-tested (`80% (16 FE/t)`, `100% (20 FE/t)`, `0% (0 FE/t)`) |
+| the menu's eight data slots | **tested** - the short-pair round trip is unit-tested and the frame's rows come from them |
+| the FE gauge's hover tooltip (stored / generates / max extract) | `not ported` - `screen_tooltip` work, the furnator's row |
+| the coolant area's tooltip (coolant + temperature) | `not ported` - `screen_tooltip` work |
+| the other machines' drawn gauges (magmator, transmitter, ender cell, reactor) | `not ported` - each screen's own drawing row, one per slice |
+
+### Deviations slice 68 adds
+
+1. The coolant is drawn as a flat fill in water's tint (`0xFF3F76E4`), not the fluid's still
+   texture tinted per fluid: the SDK exposes no fluid tint, and the pin's only coolant is water.
+2. The percent text is drawn opaque `0xFF555555`; the jar passes `5592405` (`0x00555555`), whose
+   zero alpha the engine's text path renders as the same dark gray.
+3. The tank area draws the jar's own panel region as its backdrop because the engine never draws
+   the jar's panel texture (slice 64 finding 2); upstream gets that frame from its panel.
+4. The GUI texture is carried as `powah:gui/container/thermo`, not upstream's lollipop-namespace
+   id: the `lollipop` namespace is Powah's embedded lib and has no owner in this package. The bytes
+   are the jar's.
+
+**Upstream defects fixed:** none found - the percent rule, the gauge extents and the tank area are
+internally consistent.
+
+### Pin findings this slice measured
+
+1. A thermo's menu data crosses the wire through the same short pairs as a cell's, so
+   `thermo.json` declaring `data_slots: 8` is what makes the screen's `event.data` carry them.
+2. The frozen-frame pattern needs the gate shut *and* proved: with redstone mode OFF the gate is
+   open unless the block is powered (`check_redstone(Off, powered) = !powered`), so a redstone
+   block beside it plus the readout's `redstone off (powered)` is the assertion that the buffer,
+   tank and generating figure cannot drift while the frame is read.
+3. `rustfmt`'s `fn_call_width` (60) splits calls that fit the 100-column line width; a hosted fmt
+   run is the only oracle on this host, so a long call is written pre-split.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **879,821 B**, sha256
+**`228bbe7bc905d9aaa735d9c21ac1456c93c6319ed13510b68ddbd1cc437e2de6`** - and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50643531899). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0.
+
+Visual: screenshots read-open 26 frame(s), sha256 f3f4c40dbe18b891e6f21deb802d37c66cf082fba50e5763fbe5897ef0e52548, 9f6a904f26dd2269da7351493cedf9da7670b3fae2bc2030e799bfbc9db1710a, 9780051747b2aa3f6d30404011f5f2142509c065fa7c4f42b76454e50f6923c5 (all 26 in ports/_shared/evidence/powah/shots-50643531899/read-verdict.txt), verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the delivery run 50643531899 was a manual gh workflow run with selftest_name=thermogauge); single backend: no other backend tried
+
+The read-open verdicts (all 26 frames, each against its own phase's parsed assertions): the
+thermogauge frame is the slice's - the Thermo Generator (Starter) panel with the red FE gauge
+bottom-aligned at about half its 39 rows, the coolant column with its blue fill in the bottom
+quarter, `80% (16 FE/t)` beside the title, the charge slot and the inventory; the thermobuttons
+frame the same panel with an empty gauge, an empty tank column and `0% (0 FE/t)`; the cell,
+creative, furnator, discharger, hopper and solar frames show their gauges and lines at the values
+their phases parsed; every other frame is its machine's panel with slot frames, the `Inventory`
+label and the chat readout, no drawn button icons (hit regions). No frame contradicts its parsed
+assertion.
+
+Version: **0.2.67 -> 0.2.68** (one patch). 0.2.67 is carried by the open PR #3358 and 0.2.66 is
+`main`'s head at this gate; the orchestrator publishes 0.2.68 as an Update. Nothing was published
+or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.68 (for the publish record)
+
+Version 0.2.68 carries, on top of 0.2.67: the thermo generator screen's drawing half. `ThermoScreen`
+draws the jar's 14 x 39 FE gauge at panel (5, 5), bottom-aligned and cropped to `stored/capacity`
+(`Texture.drawScalableH`), the 14 x 65 coolant tank area at (157, 5) filled from the bottom to the
+tank's fraction over the jar's own tank backdrop, and the `(100 * generating) / generation` percent
+line as `80% (16 FE/t)` at (34, 10). The port publishes stored, capacity, generating and coolant
+through the thermo menu's eight data slots (wide values as short low/high pairs), publishes them
+every tick whatever the redstone gate, and draws the regions of the jar's thermo GUI sheet carried
+as `powah:gui/container/thermo`. Proven in game hosted (run 50643531899): a frozen half-full starter
+thermo drew 19 of its 39 FE gauge rows with 16 of its 65 coolant rows and its percent line, the
+frame read-open, and `SELFTEST=thermogauge` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Slice 69 - the magmator screen's drawn FE gauge, burning buffer and lava tank (0.2.69, pin `7ec3f5b`)
+
+The brief's family (its own `## Next slice` at dispatch): slice 54's `not ported` row
+(`MagmatorScreen`'s drawing half; the gap line
+`the other machines' drawn gauges (magmator, transmitter, ender cell, reactor) | not ported`).
+Slice 54 had ported the screen, its charge slot and its buttons; slice 68 proved the
+vertical-gauge + tank pattern on the thermo, and this slice applies it to the magmator.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only
+status=ported -> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS on
+main (status=ported): publish an Update, never an Add` (exit 0); `precheck-mod.py powah` exit 3 is
+its "already ported, continue it" verdict. Registry read 2026-12-20 at this gate: `main` entry head
+**0.2.68** (`gh api .../mods/powah.toml?ref=main`), **no open powah PR** (`gh pr list -R
+horizon-rust/horizon-mods --state open --search powah` -> `[]`), and the author repo's releases run
+through **`powah-0.2.68`** - so **0.2.69 is unused**. Delivered package at the gate: 0.2.68,
+**879,821 B** sha256 `228bbe7bc905d9aaa735d9c21ac1456c93c6319ed13510b68ddbd1cc437e2de6`. Author
+repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `MagmatorScreen extends AbstractEnergyScreen<MagmatorTile, MagmatorContainer>` over `Textures.MAGMATOR`, 176 x 166 | `client/screen/container/MagmatorScreen.java`; `client/screen/Textures.java:35` |
+| `drawBackground` draws `Textures.FURNATOR_GAUGE` (14 x 39 at u=176, v=0 of the **furnator** sheet) at `leftPos + 5, topPos + 5` scaled by `te.getEnergy().subSized()` through `Texture.drawScalableH` | `MagmatorScreen.java:50`; `Textures.java:30`; `lib/client/screen/Texture.java:61-68` |
+| then `Textures.MAGMATOR_BUFFER` (11 x 18 at u=176, v=39 of the magmator sheet) at `leftPos + 83, topPos + 29` under a shader colour whose alpha is the `heat` ticker's `subSized()` (a `Ticker(20)` advanced while `te.isBurning()`) | `MagmatorScreen.java:51-53`; `Textures.java:35-36`; `util/Ticker.java` |
+| the tank area is `addTankArea(te::getTank, 157, 5, 14, 65, "info.lollipop.fluid", …)`; `AbstractTileScreen.drawBackground` draws the fluid's still texture tinted by the fluid colour through `Draw.gaugeV(sprite, x, y, w, h, capacity, amount)` | `MagmatorScreen.java:23-31`; `AbstractTileScreen.java:85,115-128`; `lib/client/util/Draw.java:12-40` |
+| `gaugeV`: `i = (int)((float) cur / cap * h)` rows from the bottom; nothing when `cap <= 0` or `cur <= 0` | `Draw.java:13-14` |
+| `MagmatorTile.postTick` drains 100 mB into a transient `Energy buffer` when it is empty, produces `min(generation, buffer)` while the FE buffer has room, and sets `burning` when it produced | `block/magmator/MagmatorTile.java:56-84` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | the magmator screen's constants (`MAGMATOR_GAUGE_*`, `MAGMATOR_TANK_*`, `MAGMATOR_BUFFER_*`, `MAGMATOR_LAVA_ARGB`, `MAGMATOR_DATA_SLOTS`); `magmator_data`/`magmator_data_values`; `magmator_gauge_rows`; `magmator_tank_rows`; **2 unit tests** (`the_magmators_gauges_fill_from_the_bottom`, `the_magmator_screens_data_slots_are_the_short_pairs`) |
+| `src/powah.rs` | `MAGMATOR_SCREEN_SPRITE`; `magmator_screen_draw` (the furnator sheet's FE gauge through `gauge_from_bottom`, the magmator sheet's tank backdrop plus the lava fill, the burning buffer while the lava buffer has FE); `publish_magmator_data`; `MagmatorPart`'s `screen_draw`; `magmator_burn` -> `magmator_tick` taking the redstone gate and publishing the menu data every tick (the drain, production and charge stay gated) |
+| `data/powah/horizon/menu/magmator.json` | `data_slots` 0 -> 8 (stored, capacity, tank and lava buffer as low/high pairs) |
+| `assets/powah/textures/gui/container/magmator.png` | new: the jar's 1,839 B sheet, sha256 `dedc963f569c216ab439b70435d0fae61c1b69d06fccb7a6f07a45441962f39a`, byte-for-byte the jar's entry |
+| `tools/read-magmator-gauge.py` | new: reads the FE rows, the lava rows, the burning buffer's flame pixels and the panel backdrop from a frame scaled by `gui_size` |
+| `tools/e2e.sh` | the slice-69 phase (frozen half-burning starter magmator, frame capture with a bounded retry, `read-magmator-gauge.py` assertion), its `SELFTEST=magmatorgauge` inversion, the header note, `buffer_of` and the final PASS clause |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.68 -> 0.2.69; the slice-69 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=magmatorgauge` line; the carried GUI texture and the menu's eight data slots |
+
+### TDD: the red proof, hosted
+
+The two tests were written first against `todo!()` stubs (`magmator_data`, `magmator_data_values`,
+`magmator_gauge_rows`, `magmator_tank_rows`), with the e2e phase and the reader in the same commit,
+prepared and pushed on `test/github-actions-powah`.
+
+| Red attempt | Result | Cause and fix |
+|---|---|---|
+| 50656501181 | fmt `EXIT:1` | one rustfmt diff: the `i32::MAX` tuple in the data-slots table must be exploded one field per line. Applied rustfmt's exact diff; not a valid red (the tests never ran). |
+| **50656970201** | fmt `EXIT:0`, **`244 passed; 2 failed`**, `EXIT:101` | **the valid red**: exactly the two new tests, each for its own reason (`not yet implemented: slice 69: the magmator screen's data slots` / `the magmator FE gauge rows`). Logs mirrored at `ports/_shared/evidence/github-actions-probes/powah/run-50656970201/`. |
+
+The e2e job was skipped by the `needs: ladder` gate in both red runs, as the brief expects.
+
+### The green proof, hosted
+
+Delivery run **50657617650** - a manual `gh workflow run test-pipeline.yml --ref
+test/github-actions-powah -f selftest_name=magmatorgauge` (the prepare was pushed with
+`GHSLICE_PREPARE_SKIP_CI=1`, so no duplicate push run) - conclusion **success**, `JOBS
+ladder=success e2e=success`, logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50657617650/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **246 passed, 0 failed** (`test result: ok. 246 passed`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **883,088 B** sha256 `3d9594ae33c842f10dc877934786d3080eae65ba84cc707a16750aedd7fbd637` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| screenshot gate | `SHOT_GATE=PASS run=50657617650 mod=powah frames=27` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=magmatorgauge` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the FE gauge drew 9 rows, the artefact's 9, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 69: the magmator screen's drawn FE gauge, burning buffer and lava tank ==
+  block(20,100,60) = powah:magmator_starter
+  interact(lava bucket): {… "inventory_change":{"minecraft:bucket":1},"ok":true,"screen":"playing"}
+  redstone(20,100,60) reply: Redstone mode set to off.
+  set(20,100,60) = Magmator at 20,100,60: 5000/20000 FE (comparator 3, fluid minecraft:lava 900 mB, buffer 9700, charge empty, 80 FE/t a side, redstone off (powered), t=41143)
+  frozen: Magmator at 20,100,60: 5000/20000 FE (comparator 3, fluid minecraft:lava 900 mB, buffer 9700, charge empty, 80 FE/t a side, redstone off (powered), t=41151)
+  ui: gui 427x240, panel origin 125,37
+  screenshot: powah-magmatorgauge.png 133136 B sha256 18834c980de3c562279485830b1cfa17affdda09915d6a5f4038dd8fbd6ce149
+  gauge frame: panel_gui=176x166 scale=3 fe_rows=9 tank_rows=14 buffer_px=105 backdrop_px=135936
+  FE rows: 9 (want 9 of 39 for 5,000/20,000 FE)
+  tank rows: 14 (want 14 of 65 for 900 mB lava)
+  buffer pixels: 105 (for the burning buffer, lava buffer 9700)
+```
+
+The assertion is the brief's: a starter magmator takes a lava bucket and burns a while (900 mB
+left, 9,700 FE in its lava buffer), then is frozen by redstone OFF with a redstone block beside it
+(the readout confirms `redstone off (powered)`) at exactly 5,000 of its 20,000 FE, so the FE gauge
+draws `(int)(0.25 * 39)` = **9** of its 39 rows from the bottom, the tank `(int)(900/4,000 * 65)` =
+**14** of its 65 rows and the burning buffer its flame (105 pixels). `SELFTEST=magmatorgauge`
+demands 10 rows and fails `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the magmator screen's FE gauge (the furnator sheet's 14 x 39 at 176,0, panel 5,5, bottom-aligned to the buffer fraction) | **tested** - a frozen magmator at exactly 5,000 of 20,000 FE drew 9 rows, read from the frame; `SELFTEST=magmatorgauge` fails. Slice 54's `not ported - screen_draw work` row is superseded |
+| the lava tank area (14 x 65 at 157,5, filled from the bottom to the tank's fraction) | **tested** - 14 of 65 rows for exactly 900 mB of lava, the frozen readout's own amount |
+| the burning buffer (11 x 18 at 176,39 of the magmator sheet, panel 83,29) | **tested** - 105 flame pixels in the frame while the lava buffer holds 9,700 FE |
+| the buffer's 20-tick fade in/out (`Ticker(20)` alpha on `isBurning()`) | `not ported` - drawn at full opacity while the lava buffer is non-empty (deviation 1, the furnator's) |
+| the heat animation and the tank's fluid-tint texture | `not ported` - the SDK exposes no fluid tint; the fill is lava's averaged colour (deviation 2) |
+| the FE gauge and tank hover tooltips | `not ported` - `screen_tooltip` work, the furnator's and thermo's rows |
+| the other machines' drawn gauges (transmitter, ender cell, reactor) | `not ported` - each screen's own drawing row, one per slice |
+
+### Deviations slice 69 adds
+
+1. The burning buffer is drawn at full opacity while the lava buffer is non-empty instead of the
+   jar's 20-tick fade: upstream's `heat` is a client-side `Ticker(20)` and this pin's `screen_draw`
+   is stateless per frame (slice 64's deviation 1, the same rule).
+2. The lava is drawn as a flat fill in lava's still-texture average (`212, 90, 18`), not the fluid's
+   still texture tinted per fluid: the SDK exposes no fluid tint (slice 68's deviation 1, water).
+3. The tank area draws the magmator sheet's own tank region as its backdrop because the engine
+   never draws the jar's panel texture (slice 64 finding 2); upstream gets that frame from its panel.
+4. The GUI texture is carried as `powah:gui/container/magmator`, not upstream's lollipop-namespace
+   id: the `lollipop` namespace is Powah's embedded lib and has no owner in this package. The bytes
+   are the jar's.
+5. The FE gauge is a region of the **furnator** sheet, exactly as upstream's `Textures.FURNATOR_GAUGE`
+   is; the furnator's texture was already carried by slice 64.
+
+**Upstream defects fixed:** none found - the gauge extents, the tank area and the buffer position are
+internally consistent with the jar's own screen.
+
+### Pin findings this slice measured
+
+1. A magmator's menu data crosses the wire through the same short pairs as a thermo's or a cell's,
+   so `magmator.json` declaring `data_slots: 8` is what makes the screen's `event.data` carry them.
+2. The frozen-frame pattern needs the gate shut *and* proved: with redstone mode OFF the gate is
+   open unless the block is powered, so a redstone block beside it plus the readout's
+   `redstone off (powered)` is the assertion that the FE buffer and tank cannot drift while the
+   frame is read. The lava buffer is the port's saved key, so it survives the freeze.
+3. The `e2e-shots` artifact holds the **last** leg's capture of each PNG name (the inverted SELFTEST
+   leg runs after the default one and overwrites the same files): the magmator frame read back from
+   the artifact is sha256 `e5208d0ed7935a658bc323a8838c3dd1aeb05b5ef710d1cea1db5d27b2fddc15`
+   (133,540 B) while the default leg's own capture in its log is
+   `18834c980de3c562279485830b1cfa17affdda09915d6a5f4038dd8fbd6ce149` (133,136 B). Both show the same
+   9-row gauge; the read-verdict records the artifact's hashes.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **883,088 B**, sha256
+**`3d9594ae33c842f10dc877934786d3080eae65ba84cc707a16750aedd7fbd637`** - and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50657617650). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0.
+
+Visual: screenshots read-open 27 frame(s), sha256 e5208d0ed7935a658bc323a8838c3dd1aeb05b5ef710d1cea1db5d27b2fddc15, 42179f1233d410a4c9182f8325fb9eb746c764db8c8281a18a04bdc2ec736da3 (all 27 in ports/_shared/evidence/powah/shots-50657617650/read-verdict.txt), verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the delivery run 50657617650 was a manual gh workflow run with selftest_name=magmatorgauge); single backend: no other backend tried
+
+The read-open verdicts (all 27 frames, each against its own phase's parsed assertions): the
+magmatorgauge frame is the slice's - the Magmator (Starter) panel with the red FE gauge
+bottom-aligned at a quarter of its 39-row box, the red lightning burning buffer, the grey tank
+column at the right with its orange lava fill in the bottom rows, the charge slot and the
+inventory, and the chat readout naming `5000/20000 FE`, `minecraft:lava 900 mB`,
+`redstone off (powered)`; the thermogauge frame the same panel shape with its half FE gauge, blue
+coolant and `80% (16 FE/t)`; the cell, discharger, hopper, solar, furnator and creative frames
+show their gauges and text lines at the values their phases parsed; every other frame is its
+machine's panel with slot frames, the `Inventory` label and the chat readout, no drawn button
+icons (hit regions). No frame contradicts its parsed assertion.
+
+Version: **0.2.68 -> 0.2.69** (one patch). 0.2.68 is `main`'s head at this gate and no PR is open
+for powah; the orchestrator publishes 0.2.69 as an Update. Nothing was published or opened by this
+slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.69 (for the publish record)
+
+Version 0.2.69 carries, on top of 0.2.68: the magmator screen's drawing half. `MagmatorScreen`
+draws the jar's 14 x 39 FE gauge (a region of the furnator sheet) at panel (5, 5),
+bottom-aligned and cropped to `stored/capacity` (`Texture.drawScalableH`), the 14 x 65 lava tank
+area at (157, 5) filled from the bottom to the tank's fraction over the magmator sheet's own tank
+backdrop, and the 11 x 18 burning buffer at (83, 29) while its lava buffer holds FE. The port
+publishes stored, capacity, tank and lava buffer through the magmator menu's eight data slots
+(wide values as short low/high pairs), publishes them every tick whatever the redstone gate, and
+draws the regions of the jar's magmator GUI sheet carried as `powah:gui/container/magmator`. Proven
+in game hosted (run 50657617650): a frozen half-burning starter magmator at exactly 5,000 of its
+20,000 FE drew 9 of its 39 FE gauge rows with 14 of its 65 lava rows and its burning buffer, the
+frame read-open, and `SELFTEST=magmatorgauge` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Slice 70 - the player transmitter screen's drawn FE gauge, card icon and text (0.2.70, pin `7ec3f5b`)
+
+The brief's family (its own `## Next slice` at dispatch): slice 55's `not ported` row
+(`PlayerTransmitterScreen`'s drawing half; the gap line
+`the other machines' drawn gauges (transmitter, ender cell, reactor) | not ported - each screen's
+own drawing row, one per slice`). Slice 55 had ported the screen, its card slot and its buttons;
+slice 63 proved the same 139 x 37 horizontal gauge and text pair on the energy cell, and this
+slice applies it to the transmitter, whose gauge is a region of its own sheet and whose screen
+adds the card-present icon.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only
+status=ported -> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS on
+main (status=ported): publish an Update, never an Add` (exit 0); `precheck-mod.py powah` exit 3 is
+its "already ported, continue it" verdict. Registry read 2026-12-20 at this gate: `main` entry head
+**0.2.69** (`gh api .../mods/powah.toml?ref=main`), **no open powah PR** (`gh pr list -R
+horizon-rust/horizon-mods --state open --search powah` -> `[]`), and the author repo's releases run
+through **`powah-0.2.69`** - so **0.2.70 is unused**. Delivered package at the gate: 0.2.69,
+**883,088 B** sha256 `3d9594ae33c842f10dc877934786d3080eae65ba84cc707a16750aedd7fbd637`. Author
+repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `PlayerTransmitterScreen extends AbstractEnergyScreen<PlayerTransmitterTile, PlayerTransmitterContainer>` over `Textures.PLAYER_TRANSMITTER`, 176 x 141 | `client/screen/container/PlayerTransmitterScreen.java`; `client/screen/Textures.java:41` |
+| `drawBackground` draws `Textures.PLAYER_TRANSMITTER_GAUGE` (139 x 37 at u=0, v=141 of the player_transmitter sheet) at `leftPos + 31, topPos + 6`, scaled by `te.getEnergy().subSized()` through `Texture.drawScalableW` | `PlayerTransmitterScreen.java:22`; `Textures.java:42`; `lib/client/screen/Texture.java:61-63` |
+| and `Textures.PLAYER_TRANSMITTER_ON` (6 x 6 at u=176, v=0) at `leftPos + 9, topPos + 5` when `getStackInSlot(0)` is non-empty | `PlayerTransmitterScreen.java:23-24`; `Textures.java:43` |
+| `drawForeground` draws `addCommas(stored)/numFormat(capacity) FE` at (38, 13) and `numFormat(maxExtract) FE/t` at (38, 27), in `(int)(255.0 * 1.0 * 0.4) << 24` | `PlayerTransmitterScreen.java:30-36` |
+| a starter transmitter is a 1,000,000 FE battery, 1,000 FE/t a side, 500 FE/t charging | `config/v2/PowahConfig.java`; `runtime.rs::transmitter_tier`; slice 55's in-game readout `0/1000000 FE` |
+
+### Brief vs artefact: the assertion's numbers
+
+The brief's assertion says "holding 5,000 FE (half of its starter capacity)" and "69 columns".
+The artefact disagrees with the first half: a starter player transmitter is a **1,000,000 FE**
+battery (slice 55's own in-game readout `0/1000000 FE`; `transmitter_tier(0)` is `hopper_tier(0)`,
+capacity 1,000,000), so half is **500,000 FE**. 5,000 would be 0.5 % of the buffer and
+`(int)(0.005 * 139)` = 0 columns, not 69. The artefact wins (AGENTS.md), so the phase opens a
+frozen starter transmitter at exactly **500,000 of its 1,000,000 FE**: `(int)(0.5 * 139)` =
+**69** columns, `500,000/1M FE`, `1k FE/t`.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | the transmitter screen's constants (`TRANSMITTER_GAUGE_*`, `TRANSMITTER_ON_*`, `TRANSMITTER_TEXT_X`, `TRANSMITTER_STORED_Y`, `TRANSMITTER_TRANSFER_Y`, `TRANSMITTER_DATA_SLOTS`); `transmitter_gauge_columns`; `transmitter_lines`; `transmitter_data`; `transmitter_data_values`; **3 unit tests** (`the_transmitters_gauge_is_the_jars_139_columns_scaled_by_the_buffer_fraction`, `the_transmitters_two_lines_are_the_jars_text`, `the_transmitter_screens_data_slots_are_the_short_pairs_and_the_card_flag`) |
+| `src/powah.rs` | `TRANSMITTER_SCREEN_SPRITE`; `transmitter_screen_draw` (the jar's 139 x 37 gauge cropped from the left, the 6 x 6 card icon when the card slot is non-empty, the two text lines); `publish_transmitter_data`; `TransmitterPart`'s `screen_draw` and its tick publishing the seven data slots every tick (the charge stays behind the redstone gate) |
+| `data/powah/horizon/menu/player_transmitter.json` | `data_slots` 0 -> 7 (stored, capacity and max extract as low/high pairs, then the card-present flag) |
+| `assets/powah/textures/gui/container/player_transmitter.png` | new: the jar's 1,195 B sheet, sha256 `d7af44549cf1b1a40328ad127bb16588b8902432d55971c8ae9033f56cfb0be2`, byte-for-byte the jar's entry |
+| `tools/read-transmitter-gauge.py` | new: reads the gauge columns, the card icon's pixels, the text rows and the panel backdrop from a frame scaled by `gui_size` |
+| `tools/e2e.sh` | the slice-70 phase (frozen half-full starter transmitter, the no-card frame's zero icon as the differential, the card frame's gauge/icon/text, frame capture with a bounded retry), its `SELFTEST=transmittergauge` inversion, the header note and the final PASS clause |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.69 -> 0.2.70; the slice-70 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=transmittergauge` line; the carried GUI texture and the menu's seven data slots |
+
+### TDD: the red proof, hosted
+
+The three tests were written first against `todo!()` stubs (`transmitter_gauge_columns`,
+`transmitter_lines`, `transmitter_data`, `transmitter_data_values`), with the e2e phase and the
+reader in the same commit, prepared and pushed on `test/github-actions-powah`.
+
+| Red attempt | Result | Cause and fix |
+|---|---|---|
+| **50670582062** | fmt `EXIT:0`, **`246 passed; 3 failed`**, `EXIT:101` | **the valid red**: exactly the three new tests, each for its own reason (`not yet implemented: slice 70: the transmitter FE gauge columns` / `the transmitter's two text lines` / `the transmitter screen's data slots`). Logs mirrored at `ports/_shared/evidence/github-actions-probes/powah/run-50670582062/`. |
+
+The e2e job was skipped by the `needs: ladder` gate, as the brief expects.
+
+### The green proof, hosted
+
+First delivery attempt **50672343995** was not a green: fmt `EXIT:1`, one diff -
+`let (stored, capacity, max_extract, card) = crate::runtime::transmitter_data_values(event.data);`
+fits on one line and rustfmt collapses it. Fixed; the re-prepared tree is `88e98b7`.
+
+Delivery run **50673497701** - a manual `gh workflow run test-pipeline.yml --ref
+test/github-actions-powah -f selftest_name=transmittergauge` (the prepare was pushed with
+`GHSLICE_PREPARE_SKIP_CI=1`, so no duplicate push run) - conclusion **success**, `JOBS
+ladder=success e2e=success`, logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50673497701/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **249 passed, 0 failed** (`test result: ok. 249 passed`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **885,973 B** sha256 `1dbfcecf3a9d73635e22255c4865eb1dfb121807b6bb0ce9aaab9e40d41c77bc` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| screenshot gate | `SHOT_GATE=PASS run=50673497701 mod=powah frames=29` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=transmittergauge` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the FE gauge drew 69 columns, the artefact's 69, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 70: the player transmitter screen's drawn FE gauge, card icon and text ==
+  block(20,100,60) = powah:player_transmitter_starter
+  redstone(20,100,60) reply: Redstone mode set to off.
+  set(20,100,60) = Player Transmitter at 20,100,60: 500000/1000000 FE (comparator 7, bound empty, charging 500 FE/t, 1000 FE/t a side, redstone off (powered), t=38557)
+  frozen: Player Transmitter at 20,100,60: 500000/1000000 FE (comparator 7, bound empty, charging 500 FE/t, 1000 FE/t a side, redstone off (powered), t=38563)
+  ui: gui 427x240, panel origin 125,49
+  no-card frame: panel_gui=176x141 scale=3 gauge_gui=69 icon_px=0 text_px=250 backdrop_px=84312
+  card icon pixels with no card: 0 (want 0)
+  binding card in hotbar slot 0 -> container slot 300
+  screenshot: powah-transmittergauge.png 134830 B sha256 53e40f00e9d4e143dad7008f0df7dc9f82150ed761a322eb11f8d34b5bfd5fb5
+  gauge frame: panel_gui=176x141 scale=3 gauge_gui=69 icon_px=24 text_px=250 backdrop_px=84096
+  gauge columns: 69 (want 69 of 139 for 500,000/1,000,000 FE)
+  card icon pixels: 24 (want > 0 with a card in slot 0)
+  text pixels: 250 (both lines)
+```
+
+The assertion: a starter transmitter at exactly 500,000 of its 1,000,000 FE, frozen by redstone
+OFF with a redstone block beside it (the readout confirms `redstone off (powered)`), draws
+`(int)(0.5 * 139)` = **69** of its 139 gauge columns from the left, both text lines, and - proved
+by the differential - the card icon only once a binding card is in slot 0 (0 green pixels before,
+24 after). `SELFTEST=transmittergauge` demands 70 columns and fails `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the transmitter screen's FE gauge (139 x 37 at v=141 of its sheet, panel 31,6, left-cropped `drawScalableW`) | **tested** - a frozen half-full transmitter drew 69 columns, read from the frame; `SELFTEST=transmittergauge` fails. Slice 55's `not ported - screen_draw work` row is superseded |
+| the card-present icon (6 x 6 at 176,0, panel 9,5, when slot 0 is non-empty) | **tested** - the no-card frame read 0 green pixels in its box, the card frame 24 (the differential) |
+| the two text lines (`stored/capacity FE` at 38,13 and `maxExtract FE/t` at 38,27) | **tested** - 250 non-background pixels over both rows; their contents are the unit-tested `500,000/1M FE` and `1k FE/t` |
+| the FE gauge's hover tooltip | `not ported` - `screen_tooltip` work, the furnator's and thermo's rows |
+| the other machines' drawn gauges (ender cell, reactor) | `not ported` - each screen's own drawing row, one per slice |
+
+### Deviations slice 70 adds
+
+1. The card-present condition is read from a published menu data flag (the seventh slot) instead of
+   the client's own container slot: `ScreenDrawEvent` carries only the block id, its data, the draw
+   context and the origin - never the slots - so a slot-dependent icon has to be published by the
+   tick. Upstream reads `te.getInventory().getStackInSlot(0)` client-side.
+2. The GUI texture is carried as `powah:gui/container/player_transmitter`, not upstream's
+   lollipop-namespace id: the `lollipop` namespace is Powah's embedded lib and has no owner in this
+   package. The bytes are the jar's.
+
+**Upstream defects fixed:** none found - the gauge extents, the icon position and the text columns
+are internally consistent with the jar's own screen.
+
+### Pin findings this slice measured
+
+1. A screen that draws from a slot's contents needs that contents published as menu data: the
+   `screen_draw` event has no item access at all (`block`, `data`, `draw`, `origin` only), so the
+   card icon is driven by the tick's seventh data slot.
+2. The `e2e-shots` artifact holds the **last** leg's capture of each PNG name (the inverted SELFTEST
+   leg runs after the default one and overwrites the same files): the two transmitter frames read
+   back from the artifact are sha256 `67c9336c…` (no card) and `ec636202…` (card) while the default
+   leg's own capture in its log is `53e40f00…` (134,830 B). Both show the same 69-column gauge; the
+   read-verdict records the artifact's hashes.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **885,973 B**, sha256
+**`1dbfcecf3a9d73635e22255c4865eb1dfb121807b6bb0ce9aaab9e40d41c77bc`** - and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50673497701). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0.
+
+Visual: screenshots read-open 29 frame(s), sha256 67c9336c6bb1c42801cc90a70eafb756433075f70f19f88acb48ce74277eab21, ec6362021858521f679ffb05be374dc6c5fea0f238734a9ffdcaff369796f828 (all 29 in ports/_shared/evidence/powah/shots-50673497701/read-verdict.txt), verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the delivery run 50673497701 was a manual gh workflow run with selftest_name=transmittergauge); single backend: no other backend tried
+
+The read-open verdicts (all 29 frames, each against its own phase's parsed assertions): the
+transmittergauge frame is the slice's - the Player Transmitter (Starter) panel with the red FE
+gauge filled from the left to half of its 139-column box, the green 6 x 6 card icon at the gauge's
+top-left corner, the binding card in the one slot, `500,000/1M FE` and `1k FE/t` in the chat
+readout and drawn on the panel; the no-card frame the same panel with an empty slot and no icon;
+the cell, furnator, discharger, hopper, solar, thermo and magmator frames their gauges, tanks and
+text at the values their phases parsed; the creative, ender cell, ender gate, reactor and button
+frames their panels with slot frames, the `Inventory` label and the chat readout, no drawn button
+icons (hit regions). No frame contradicts its parsed assertion.
+
+Version: **0.2.69 -> 0.2.70** (one patch). 0.2.69 is `main`'s head at this gate and no PR is open
+for powah; the orchestrator publishes 0.2.70 as an Update. Nothing was published or opened by this
+slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.70 (for the publish record)
+
+Version 0.2.70 carries, on top of 0.2.69: the player transmitter screen's drawing half.
+`PlayerTransmitterScreen` draws the jar's 139 x 37 FE gauge at panel (31, 6), cropped from the
+left to `stored/capacity` (`Texture.drawScalableW`), the 6 x 6 card-present icon at (9, 5) when
+the card slot is non-empty, and `stored/capacity FE` at (38, 13) plus `maxExtract FE/t` at
+(38, 27), all regions of the jar's player_transmitter GUI sheet carried as
+`powah:gui/container/player_transmitter`. The port publishes stored, capacity, max extract (as
+short low/high pairs) and the card-present flag through the transmitter menu's seven data slots,
+every tick whatever the redstone gate. Proven in game hosted (run 50673497701): a frozen
+half-full starter transmitter at exactly 500,000 of its 1,000,000 FE drew 69 of its 139 gauge
+columns with both text lines and its card icon (0 pixels without the card, 24 with it), the frames
+read-open, and `SELFTEST=transmittergauge` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Slice 71 - the ender cell screen's drawn FE gauge and text (0.2.71, pin `7ec3f5b`)
+
+The brief's family (its own `## Next slice` at dispatch): slice 70's `not ported` row
+(`the other machines' drawn gauges (ender cell, reactor) | not ported - each screen's own drawing
+row, one per slice`). Slice 56 had ported the ender cell screen, its three slots and its extender,
+slice 60 its channel buttons, and slices 63 and 70 proved the same 139 x 37 left-cropped
+`drawScalableW` gauge and the two `AbstractEnergyScreen` text lines; this slice applies them to
+`EnderCellScreen`, whose gauge is a region of the same sheet as its panel (v=164).
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only
+status=ported -> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS on
+main (status=ported): publish an Update, never an Add` (exit 0); `precheck-mod.py powah` exit 3 is
+its "already ported, continue it" verdict. Registry read 2026-12-20/21 at this gate: `main` entry
+head **0.2.69** (`gh api .../mods/powah.toml?ref=main`), open PR **#3455** (`Update powah 0.2.70`,
+branch `submit/powah-0.2.70`), so **0.2.71 is unused**. Delivered package at the gate: 0.2.70,
+**885,973 B** sha256 `1dbfcecf3a9d73635e22255c4865eb1dfb121807b6bb0ce9aaab9e40d41c77bc`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `EnderCellScreen extends AbstractEnergyScreen<AbstractEnderTile<?>, EnderCellContainer>` over `Textures.ENDER_CELL`, 176 x 164 | `client/screen/container/EnderCellScreen.java:21-25`; `client/screen/Textures.java:25` |
+| `drawBackground` draws `Textures.ENDER_CELL_GAUGE` (139 x 37 at u=0, v=164 of the ender_cell sheet) at `leftPos + 31, topPos + 6`, scaled by `te.getEnergy().subSized()` through `Texture.drawScalableW` | `EnderCellScreen.java:51-54`; `Textures.java:26`; `lib/client/screen/Texture.java:61-63` |
+| `drawForeground` draws `addCommas(stored)/numFormat(capacity) FE` at (38, 13) and `numFormat(maxExtract) FE/t` at (38, 27) in `(int)(255.0 * 0.45) << 24` (45 % alpha) over `0x4affde` | `EnderCellScreen.java:57-65` |
+| then, scaled 0.5, the channel numbers 1..12 at `19 + (i * 14) - 14 + (i > 9 ? -2 : 0)` on y=119, `0x3e8087` bright up to `getMaxChannels()` and alpha'd beyond | `EnderCellScreen.java:67-73` |
+| the screen's energy is the tile's, which is the owner's shared channel `Energy` object | `block/ender/AbstractEnderTile.java` (`getEnergy` from `EnderNetwork`) |
+| a starter ender cell offers one channel and 1,000 FE/t a side | `config/v2/values/TieredChannelValues.java`; `runtime.rs::ender_cell_tier`; in-game readout `channel 0/1, 1000 FE/t a side` |
+
+### Brief vs artefact: the assertion's numbers
+
+The brief's assertion ("a frozen starter ender cell whose channel holds exactly half its
+capacity (the readout's own figure)") is the shape this slice implements. The capacity is read
+from the readout, not assumed: the channel is shared per owner and earlier phases of the same run
+had already extended channel 0 (slice 11's basic energy cell item, 4,000,000 FE), so the phase
+inserts one more extender item and takes whatever the readout prints - **5,000,000 FE measured in
+both legs**, half = 2,500,000. The gauge is `(int)(0.5 * 139)` = **69** columns.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | the ender cell screen's constants (`ENDER_CELL_GAUGE_*`, `ENDER_CELL_TEXT_*`, `ENDER_CELL_TEXT_ARGB` = `0x724affde`, `ENDER_CELL_DATA_SLOTS`); `ender_cell_gauge_columns`; `ender_cell_lines`; `ender_cell_data`; `ender_cell_data_values`; **3 unit tests** (`the_ender_cells_gauge_is_the_jars_139_columns_scaled_by_the_channel_fraction`, `the_ender_cells_two_lines_are_the_jars_text`, `the_ender_cell_screens_data_slots_are_the_channel_and_its_transfer`) |
+| `src/powah.rs` | `ENDER_CELL_SCREEN_SPRITE`; `ender_cell_screen_draw` (the jar's 139 x 37 gauge cropped from the left, the two text lines in the jar's 45 %-alpha cyan); `publish_ender_cell_data`; `EnderPart`'s `screen_draw` and its tick publishing the channel's stored, capacity and the tier's transfer |
+| `data/powah/horizon/menu/ender_cell.json` | `data_slots` 0 -> 6 (stored, capacity and max extract as low/high pairs) |
+| `assets/powah/textures/gui/container/ender_cell.png` | new: the jar's 1,074 B sheet, sha256 `ab638246102b9c69d25bc4cfc5cc8cf4a8c76dbcb2b3cecd6bf56a9573c74e1c`, byte-for-byte the jar's entry |
+| `tools/read-ender-cell-gauge.py` | new: reads the gauge columns (teal `r<16, g>=110, b>=90` along panel y=40), the text rows and the panel backdrop from a frame scaled by `gui_size` |
+| `tools/e2e.sh` | the slice-71 phase (the earlier ender blocks cleared, a starter cell extended and set to exactly half its channel, frozen by redstone OFF, the frame's 69 columns and both text lines, frame capture with a bounded retry), its `SELFTEST=endercellgauge` inversion, the header note and the final PASS clause |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.70 -> 0.2.71; the slice-71 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=endercellgauge` line; the carried GUI texture and the menu's six data slots |
+
+### TDD: the red proof, hosted
+
+The three tests were written first against `todo!()` stubs (`ender_cell_gauge_columns`,
+`ender_cell_lines`, `ender_cell_data`, `ender_cell_data_values`), with the e2e phase and the reader
+in the same commit, prepared and pushed on `test/github-actions-powah` (`60e580f`), run
+**50686332382**, conclusion failure; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50686332382/`:
+
+| Red attempt | Result | Cause and fix |
+|---|---|---|
+| **50686332382** | fmt `EXIT:0`, **`249 passed; 3 failed`**, `EXIT:101` | **the valid red**: exactly the three new tests, each for its own reason (`not yet implemented: slice 71: the ender cell's FE gauge columns` / `the ender cell's two text lines` / `the ender cell screen's data slots`). The e2e job was skipped by the `needs: ladder` gate, as the brief expects. |
+
+### The green proof, hosted
+
+Delivery run **50687581333** - a `gh workflow run test-pipeline.yml --ref test/github-actions-powah
+-f selftest_name=endercellgauge` (the prepare was pushed with `GHSLICE_PREPARE_SKIP_CI=1`, so no
+duplicate push run; the automatic `dispatch` was refused by the queue-stalled circuit, and the
+manual dispatch is the same route slice 70 took) - `ROUTE_DECISION backend=github kind=full
+runner_label=ubuntu-24.04`, conclusion **success**, `JOBS ladder=success e2e=success`, logs
+mirrored at `ports/_shared/evidence/github-actions-probes/powah/run-50687581333/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **252 passed, 0 failed** (`test result: ok. 252 passed`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **888,513 B** sha256 `a2cd203a5cbc03de3ca82b9cba69d710a37cc718206da7b113e3fe670168495d` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| screenshot gate | `SHOT_GATE=PASS run=50687581333 mod=powah frames=30` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=endercellgauge` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the FE gauge drew 69 columns, the artefact's 69, as it should (selftest: must fail)` |
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements dropped):
+
+```text
+== slice 71: the ender cell screen's drawn FE gauge and text ==
+  block(20,100,60) = powah:ender_cell_starter
+  redstone(20,100,60) reply: Redstone mode set to off.
+  channel: Ender Cell at 20,100,60: 0/5000000 FE (comparator 0, channel 0/1, 1000 FE/t a side, charge empty, empty, redstone off (powered), t=38751)
+  set(20,100,60) = Ender Cell at 20,100,60: 2500000/5000000 FE (comparator 7, channel 0/1, 1000 FE/t a side, charge empty, empty, redstone off (powered), t=38757)
+  frozen: Ender Cell at 20,100,60: 2500000/5000000 FE (comparator 7, channel 0/1, 1000 FE/t a side, charge empty, empty, redstone off (powered), t=38764)
+  ui: gui 427x240, panel origin 125,38
+  screenshot: powah-endercellgauge.png 134111 B sha256 9126fa38fbe018a9b9092a8d2ab5932c7afab993c5b05439a86bd6ecc763a513
+  gauge frame: panel_gui=176x164 scale=3 gauge_gui=69 text_px=273 backdrop_px=118242
+  gauge columns: 69 (want 69 of 139 for 2500000/5000000 FE)
+  text pixels: 273 (both lines)
+```
+
+The assertion: a starter ender cell whose channel is exactly 2,500,000 of its 5,000,000 FE,
+frozen by redstone OFF with a redstone block beside it (the readout confirms `redstone off
+(powered)`), draws `(int)(0.5 * 139)` = **69** of its 139 gauge columns from the left and both
+text lines (273 non-background pixels; a bare panel reads a handful). `SELFTEST=endercellgauge`
+demands 70 columns and fails `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the ender cell screen's FE gauge (139 x 37 at v=164, panel 31,6, left-cropped `drawScalableW`) | **tested** - a frozen half-full cell drew 69 columns, read from the frame; `SELFTEST=endercellgauge` fails. Slice 56's `not ported - screen_draw work` row is superseded |
+| the two text lines (`stored/capacity FE` at 38,13 and `maxExtract FE/t` at 38,27, 45 %-alpha cyan) | **tested** - 273 non-background pixels over both rows; their contents are the unit-tested `2,500,000/5M FE` and `1k FE/t` |
+| the same screen on an ender gate (the gate opens the same `EnderCellContainer`) | **tested** - the `powah-endergategui.png` frame draws the gauge and text (`0/0 FE`, `500 FE/t`) on the gate's panel |
+| the channel-number row (1..12 at y=119, scaled 0.5) | `not ported` - its own drawing row (a half-scale text pose) |
+| the FE gauge's hover tooltip | `not ported` - `screen_tooltip` work, the furnator's row |
+| the slot highlight (`renderSlot` over the extender when shift is held) | `not ported` - `screen_draw` carries no slot contents; the extender's slot is published as menu slots, not item data |
+| the reactor's drawn gauges | `not ported` - one per slice |
+
+### Deviations slice 71 adds
+
+1. The gauge and the two text lines are the carried drawing; the channel-number row (a 0.5-scaled
+   text pose) and the tooltip stay `not ported` rows of their own.
+2. Capacity is the shared channel's, read from the readout in the harness rather than assumed
+   fresh: earlier phases extend channel 0, so the phase extends it once more and halves whatever it
+   reads (5,000,000 measured).
+3. The slot highlight cannot be drawn: `ScreenDrawEvent` carries only the block id, its data, the
+   draw context and the origin - never the slots - so a shift-dependent highlight would need the
+   extender item published as menu data (the transmitter's card-flag pattern).
+
+**Upstream defects fixed:** none found - the gauge extents, the text columns and the channel row
+are internally consistent with the jar's own screen.
+
+### Pin findings this slice measured
+
+1. `Texture.drawScalableW`'s truncation shows on this gauge: the sheet's gauge is a teal fill
+   (0,148,121 / 0,155,127) with a darker 1 px border (0,125,102), so the reader counts teal
+   (`r<16, g>=110, b>=90`) along a row inside the gauge and finds exactly the drawn columns.
+2. The `e2e-shots` artifact holds the **last** leg's capture of each PNG name (the inverted SELFTEST
+   leg runs after the default one and overwrites the same files): the artifact's
+   `powah-endercellgauge.png` is sha256 `d704b2ab…` (134,353 B) while the default leg's own capture
+   in its log is `9126fa38…` (134,111 B). Both read `gauge_gui=69 text_px=273`; the read-verdict
+   records the artifact's hashes.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **888,513 B**, sha256
+**`a2cd203a5cbc03de3ca82b9cba69d710a37cc718206da7b113e3fe670168495d`** - and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50687581333). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0.
+
+Visual: screenshots read-open 30 frame(s), sha256 d704b2ab0f06d1b6bcd2a1bc0e6fbb4105e1e5e906133cd129843e31330b019f, f808c6ddcefe4e120fbc9ca384e78949aa821622f3c4b005e26466d9d461bd3b (all 30 in ports/_shared/evidence/powah/shots-50687581333/read-verdict.txt), verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the delivery run 50687581333 was a manual gh workflow run with selftest_name=endercellgauge); single backend: no other backend tried
+
+The read-open verdicts (all 30 frames, each against its own phase's parsed assertions): the
+endercellgauge frame is the slice's - the Ender Cell (Starter) panel with the teal FE gauge filled
+from the left to half of its 139-column box, `2,500,000/5M FE` and `1k FE/t` drawn on the panel;
+the ender gate frame the same gauge and text on the gate's panel; the cell, discharger, hopper,
+solar, thermo, magmator and transmitter gauge frames their gauges, tanks, buffers and text at the
+values their phases parsed; the transmitter frames the card icon only with the card in the slot;
+the creative, ender cell, reactor and button frames their panels with slot frames, the
+`Inventory` label and the chat readout, no drawn button icons (hit regions). No frame contradicts
+its parsed assertion.
+
+Version: **0.2.70 -> 0.2.71** (one patch). 0.2.70 is carried by open PR #3455 and not on `main`;
+the orchestrator publishes 0.2.71 as an Update. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.71 (for the publish record)
+
+Version 0.2.71 carries, on top of 0.2.70: the ender cell screen's drawing half. `EnderCellScreen`
+draws the jar's 139 x 37 FE gauge at panel (31, 6), cropped from the left to the channel's
+`stored/capacity` (`Texture.drawScalableW`), and `stored/capacity FE` at (38, 13) plus
+`maxExtract FE/t` at (38, 27) in its 45 %-alpha cyan, the gauge being a region of the jar's
+ender_cell GUI sheet carried as `powah:gui/container/ender_cell`. The port publishes the channel's
+stored, capacity and the tier's transfer through the ender cell menu's six data slots, every tick.
+Proven in game hosted (run 50687581333): a frozen half-full starter ender cell at exactly
+2,500,000 of its 5,000,000 FE drew 69 of its 139 gauge columns with both text lines, the frame
+read-open, and `SELFTEST=endercellgauge` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Slice 72 - the reactor screen's drawn gauges (0.2.72, pin `7ec3f5b`)
+
+The brief's family (its own `## Next slice` at dispatch): slice 71's `not ported` row
+(`the other machines' drawn gauges (ender cell, reactor) | not ported - each screen's own drawing
+row, one per slice`; the ender cell half was tested by then). Slice 57 had ported the reactor
+screen, its five slots and its buttons, slice 59 its gen-mode widget, and slices 63-71 proved the
+drawing primitives this screen uses (the left-cropped `drawScalableW` gauge and the bottom-filled
+`drawScalableH` gauge); this slice draws all six gauges of `ReactorScreen.drawBackground` from
+reactor.png and publishes their values through the reactor menu's data slots.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> `powah: LGPL-3.0-only
+status=ported -> dispatchable`, exit 0); `dispatch-gate.py powah` -> `powah: registry -> OURS on
+main (status=ported): publish an Update, never an Add` (exit 0); `precheck-mod.py powah` exit 3 is
+its "already ported, continue it" verdict. Registry read 2026-12-21 at this gate: `main` entry head
+**0.2.69** (`gh api .../mods/powah.toml?ref=main`), open PR **#3455** (`Update powah 0.2.70`,
+branch `submit/powah-0.2.70`), so **0.2.72 is unused** (0.2.71 is delivered here and carried by no
+PR). Delivered package at the gate: 0.2.71, **888,513 B** sha256
+`a2cd203a5cbc03de3ca82b9cba69d710a37cc718206da7b113e3fe670168495d`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `ReactorScreen extends AbstractEnergyScreen<ReactorTile, ReactorContainer>` over `Textures.REACTOR`, 176 x 166 | `client/screen/container/ReactorScreen.java:21-25` |
+| `drawBackground` draws six gauges with `Texture.drawScalableH`, each from a region of `reactor.png`: `REACTOR_GAUGE` (14 x 39 at u=176, v=0) at `(5, 5)` from `te.getEnergy().subSized()`; `REACTOR_GAUGE_URN` (5 x 48 at 190, 16) at `(103, 13)` from `te.fuel.subSized()`; `REACTOR_GAUGE_CARBON` (5 x 16 at 190, 0) at `(51, 6)`; `REACTOR_GAUGE_REDSTONE` (5 x 16 at 195, 0) at `(51, 52)`; `REACTOR_GAUGE_COOLANT` (5 x 16 at 200, 0) at `(140, 52)`; `REACTOR_GAUGE_TEMP` (4 x 18 at 205, 0) at `(114, 28)` | `ReactorScreen.java:60-70`; `client/screen/Textures.java:45-52` |
+| `drawScalableH`: `i = (int) (size * height)`, then the texture's bottom `i` rows drawn at `(x, y + height - i)` (`scaleH(i).moveV(height - i)`) | `lib/client/screen/Texture.java:65-69` |
+| `Energy.subSized()` = stored / capacity; `Ticker.subSized()` = ticks / maxTicks (0 when max 0) | `lib/logistics/energy/Energy.java:231-233`; `util/Ticker.java:114-116` |
+| the gauges' hover tooltips (FE, temperature, uraninite, carbon, redstone, solid coolant) | `ReactorScreen.java:72-153` - `screen_tooltip` work, not carried |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | the six `ReactorGauge` consts (`REACTOR_GAUGE_FE`/`_FUEL`/`_CARBON`/`_REDSTONE`/`_COOLANT`/`_TEMP`, each region + panel position), `ReactorGauge::rows`, `ReactorGaugeValues`, `ReactorGaugeRows`, `REACTOR_DATA_SLOTS` = 24, `reactor_gauge_values`, `reactor_data`, `reactor_data_values`, `reactor_gauge_rows`; **3 unit tests** (`the_reactors_six_gauges_crop_their_regions_by_their_fractions`, `the_reactor_screens_data_slots_are_the_six_gauges_and_their_maxima`, `the_reactors_gauge_values_are_its_state_in_milli_ticks`) |
+| `src/powah.rs` | `REACTOR_SCREEN_SPRITE`; `reactor_screen_draw` (the six bottom-aligned crops); `publish_reactor_data`; `ReactorPart`'s `screen_draw`; the core's tick publishes the gauge values every tick; `reactor_line` prints the temperature as milli/max like the other tickers |
+| `data/powah/horizon/menu/reactor.json` | `data_slots` 0 -> 24 (six values and their maxima as low/high pairs) |
+| `assets/powah/textures/gui/container/reactor.png` | new: the jar's 16,836 B sheet, sha256 `2ba6e8cb206c1b8596d365d8dce43b1461d7b04c44f1832b376493feaa58b674`, byte-for-byte the jar's entry |
+| `tools/read-reactor-gauge.py` | new: reads each of the six gauges' filled rows from a frame scaled by `gui_size`, the panel backdrop, and with `--expect` the `want_*` rows computed in f32 exactly as `gauge_rows` |
+| `tools/e2e.sh` | the slice-72 phase (a starter reactor fed all four inputs, warmed past 200 mC, frozen by redstone ON unpowered - two readbacks that agree - and set to exactly half its FE capacity; the six gauges read from the frame with a bounded capture retry), its `SELFTEST=reactorgauge` inversion, the header note and the final PASS clause |
+| `tools/reactor_mirror.py` | the temperature field follows the readout's new milli/max shape |
+| `horizon-mod.toml`, `Cargo.toml` | version 0.2.71 -> 0.2.72; the slice-72 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=reactorgauge` line; the carried GUI texture and the menu's 24 data slots |
+
+### TDD: the red proof, hosted
+
+The three tests were written first against `todo!()` stubs (`reactor_gauge_values`,
+`reactor_data`, `reactor_data_values`, `reactor_gauge_rows`), with the e2e phase and the reader in
+the same commit, prepared and pushed on `test/github-actions-powah`:
+
+| Red attempt | Result | Cause and fix |
+|---|---|---|
+| **50714011700** (`2e95b07`) | fmt `EXIT:1` | six formatting hunks in `runtime.rs` (rustfmt's 60-column function-call width); rustfmt's own diff applied verbatim |
+| **50714854328** (`2534ecc`) | fmt `EXIT:0`, **`252 passed; 3 failed`**, `EXIT:101` | **the valid red**: exactly the three new tests, each for its own reason (`not yet implemented: slice 72: the reactor's gauge values` / `the reactor screen's data slots` / `the reactor's gauge rows`). The e2e job was skipped by the `needs: ladder` gate, as the brief expects. |
+
+### The green proof, hosted
+
+Run **50734419982** - `gh workflow run test-pipeline.yml --ref test/github-actions-powah -f
+selftest_name=reactorgauge` on branch head `c5ebaae`, the route `gh-slice.sh dispatch` named
+(`ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04`) but whose admission was
+refused on queue backlog, so the dispatch was manual (slice 70/71's route). Conclusion
+**success**, `JOBS ladder=success e2e=success`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50734419982/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **255 passed, 0 failed** (`test result: ok. 255 passed`) |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **908,100 B** sha256 `6afb2e54f735d19ca11dbd7731ce0814146c68c92daebc65030c68e200de2d7c` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| screenshot gate | `SHOT_GATE=PASS run=50734419982 mod=powah frames=31` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=reactorgauge` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the FE gauge drew 19 rows, the artefact's 19, as it should (selftest: must fail)` |
+
+The earlier push twin **50725521757** (same branch bytes) had `ladder=success` and the default e2e
+`PASS`+`EXIT:0` too, but its inverted leg ran the generic `SELFTEST=1` (a push run has no
+`selftest_name` input) whose first-phase failure message carries no workflow marker; that is a
+pre-existing gap of the generic inversion, not this slice's leg. The family leg is 50734419982.
+
+The phase's assertions, quoted from `e2e-human.log` (the `{"ok":true…}` acknowledgements
+dropped):
+
+```text
+== slice 72: the reactor screen's drawn gauges ==
+  block(8,100,10) = powah:reactor_starter
+  reactor built: Reactor at 8,100,10: 0/250000 FE (comparator 0, built true, ...)
+  warm: Reactor at 8,100,10: 38211/250000 FE (comparator 2, built true, fluid empty 0 mB, fuel 784514/1000000, temp 212000/1000000, carbon 1389000/1600000, redstone 13000/18000, solid 48000/48000/-5, btemp 700, ctemp 180, rtemp 120, running true, gen mode off, generate true, ...)
+  redstone(8,100,10) reply: Redstone mode set to on.
+  frozen: Reactor at 8,100,10: 39376/250000 FE (comparator 2, built true, fluid empty 0 mB, fuel 783476/1000000, temp 219000/1000000, carbon 1382000/1600000, redstone 13000/18000, solid 48000/48000/-5, btemp 700, ctemp 180, rtemp 120, running true, gen mode off, generate true, eticks 37610, fuelitem empty, carbonitem minecraft:coal x3, redstoneitem minecraft:redstone x3, soliditem minecraft:ice x3, charge empty, 1000 FE/t a side, redstone on, t=37610)
+  set(8,100,10) = Reactor at 8,100,10: 125000/250000 FE (comparator 7, built true, ...)
+  ui: gui 427x240, panel origin 125,37
+  screenshot: powah-reactorgauge.png 161042 B sha256 946b0eacf7f51e42d3cb86214028e410478265dc6a9373eefef41954c0fa99ea
+  gauge frame: panel_gui=176x166 scale=3 fe_rows=19 fuel_rows=37 carbon_rows=13 redstone_rows=11 solid_rows=16 temp_rows=3 backdrop_px=14339 want_fe=19 want_fuel=37 want_carbon=13 want_redstone=11 want_solid=16 want_temp=3
+  fe: 19 rows (want 19)
+  fuel: 37 rows (want 37)
+  carbon: 13 rows (want 13)
+  redstone: 11 rows (want 11)
+  solid: 16 rows (want 16)
+  temp: 3 rows (want 3)
+```
+
+The assertion: a formed starter reactor with fuel 783,476/1,000,000, carbon 1,382,000/1,600,000,
+redstone 13,000/18,000, solid coolant 48,000/48,000, temperature 219,000/1,000,000 and the buffer
+set to 125,000/250,000 FE, frozen by redstone mode ON with nothing powering it (the readout shows
+`redstone on`, and two readbacks 30 ticks apart agree), draws each gauge from the bottom to
+`(int)(value / max * extent)` - 19 of 39, 37 of 48, 13, 11, 16 and 3 - read from the frame's pixels.
+`SELFTEST=reactorgauge` demands 20 FE rows and fails `EXIT:1`.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the FE gauge (14 x 39 at u=176, v=0, panel 5,5, bottom-filled) | **tested** - 19 rows for 125,000/250,000 FE, read from the frame; `SELFTEST=reactorgauge` fails |
+| the fuel window (5 x 48 at u=190, v=16, panel 103,13) | **tested** - 37 rows for 783,476/1,000,000 milli-ticks |
+| the carbon gauge (5 x 16 at u=190, v=0, panel 51,6) | **tested** - 13 rows for 1,382,000/1,600,000 |
+| the redstone gauge (5 x 16 at u=195, v=0, panel 51,52) | **tested** - 11 rows for 13,000/18,000 |
+| the solid coolant gauge (5 x 16 at u=200, v=0, panel 140,52) | **tested** - 16 rows (full) for 48,000/48,000 |
+| the temperature gauge (4 x 18 at u=205, v=0, panel 114,28) | **tested** - 3 rows for 219,000/1,000,000 |
+| the gauges' hover tooltips (FE, temperature, uraninite, carbon, redstone, solid coolant) | `not ported` - `screen_tooltip` rows of their own |
+| the fluid tank area (`addTankArea(te::getTank, 157, 5, 14, 65, ...)`) | `not ported` - the tank's drawing row |
+| the gen-mode widget's icon and background (`REACTOR_GEN_MODE`, `REACTOR_GEN_MODE_BG`) | `not ported` - the press is ported (slice 59); the icon is a drawing row |
+| the slot highlight and the item icons | `not ported` - `screen_draw` carries no slot contents |
+
+### Deviations slice 72 adds
+
+1. The six gauges are the carried drawing; the tooltips, the tank area and the gen-mode icon stay
+   `not ported` rows of their own.
+2. `reactor_line` now prints the temperature as milli/max like the other tickers: the harness
+   needs the exact fraction the gauge uses, and a truncated integer temperature can differ by one
+   row at the boundary (`reactor_mirror.py` and `e2e-reactor.sh` follow the new field).
+3. Each gauge is asserted against the readout's own figures (the tier's capacity, the saved
+   tickers and their maxima), not assumed constants.
+
+**Upstream defects fixed:** none found - the six gauge regions, their panel positions and the crops
+are internally consistent with the jar's own screen.
+
+### Pin findings this slice measured
+
+1. `Texture.drawScalableH` draws the region's bottom rows: a gauge at fraction f shows exactly the
+   texture's bottom `(int)(f * height)` rows, which is what the frame reader counts.
+2. The `e2e-shots` artifact holds the **last** leg's capture of each PNG name (slice 71's finding
+   repeated): the artifact's `powah-reactorgauge.png` is from the inverted leg (161,019 B sha256
+   `d3eca8e3…`) while the default leg's log quotes 161,042 B sha256 `946b0eac…`; both frames read
+   the same six rows.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **908,100 B**, sha256
+**`6afb2e54f735d19ca11dbd7731ce0814146c68c92daebc65030c68e200de2d7c`** - and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50734419982). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0.
+
+Visual: screenshots read-open 3 frame(s), sha256 d3eca8e3c535cdd61bcfabe62f3ee63e557f447c1388aae33f711203dbf7feb7, a1740fb27dd4c1008c15444918a4b73135411dc03780577bc823e940ad3b9eaa, aeb6b427349756841c7f6e7ffb92f2fa3d3914838d1143a58cafdf5e02759c34, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; dispatch admission refused on queue backlog, so the legs ran as push run 50725521757 and manual gh workflow run 50734419982 on the same GitHub-hosted ubuntu-24.04 runner); single backend: no other backend tried
+
+The read-open verdicts (all 31 frames' hashes are in
+`ports/_shared/evidence/powah/shots-50734419982/read-verdict.txt`): the reactorgauge frame is the
+slice's - the Reactor (Starter) panel with its five slot frames and the player inventory, the FE
+gauge red from the bottom of its box to exactly half its height, the fuel window green over most
+of its 48 rows, the carbon gauge dark, the redstone gauge dark red, the solid coolant gauge light
+blue full and the tiny red temperature gauge; the reactorbuttons frame the panel with empty slots
+and no gauge (an empty reactor draws nothing); the reactorgenmode frame the panel with a small FE
+gauge, the fuel window and the temperature gauge (this slice's drawing in an older phase's frame,
+which reads the readout, not the frame). No frame contradicts its parsed assertion.
+
+Version: **0.2.71 -> 0.2.72** (one patch). 0.2.71 is not on `main` (head 0.2.69) and not in the open PR #3455 (0.2.70); the orchestrator publishes 0.2.71 and then 0.2.72 as Updates. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.72 (for the publish record)
+
+Version 0.2.72 carries, on top of 0.2.71: the reactor screen's drawn gauges. `ReactorScreen`
+draws six `drawScalableH` gauges from reactor.png - the 14 x 39 FE gauge at (5,5), the 5 x 48
+fuel window at (103,13), the 5 x 16 carbon gauge at (51,6), the 5 x 16 redstone gauge at (51,52),
+the 5 x 16 solid coolant gauge at (140,52) and the 4 x 18 temperature gauge at (114,28) - each
+cropped from the bottom to its own `stored/max` fraction, the sheet carried as
+`powah:gui/container/reactor` and the values published through the reactor menu's 24 data slots
+every tick by the core. Proven in game hosted (run 50734419982): a frozen half-full starter reactor
+drew 19 of its 39 FE rows, 37 of its 48 fuel rows, 13 carbon, 11 redstone, 16 solid coolant and 3
+temperature rows, the frame read-open, and `SELFTEST=reactorgauge` inverts to `EXIT:1`. Recut at
+pin `7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Slice 73 - the reactor coolant tank and the six gauge tooltips (0.2.73, pin `7ec3f5b`)
+
+The brief's family (slice 72's own coverage table): `the fluid tank area | not ported - the tank's
+drawing row` and `the gauges' hover tooltips | not ported - screen_tooltip rows of their own`.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> dispatchable, exit 0);
+`dispatch-gate.py powah` -> `OURS on main: publish an Update`, exit 0. Registry read at this gate:
+`main` entry head **0.2.69**, open PR **#3455** (`Update powah 0.2.71`, branch
+`submit/powah-0.2.70`), so **0.2.73 is unused** (0.2.72 was delivered by slice 72 and is carried by
+no PR). Delivered package at the gate: 0.2.72, 908,100 B sha256 `6afb2e54...`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `ReactorScreen` adds the tank area: `addTankArea(te::getTank, 157, 5, 14, 65, "info.lollipop.coolant", extra)` where `extra` adds the coolant temperature when `PowahAPI.getCoolant` knows the fluid | `ReactorScreen.java:27-36` |
+| a tank area draws its fluid in the fluid's still texture, tinted by the fluid's colour, with `Draw.gaugeV(sprite, x, y, w, h, capacity, amount)`: `(int) (((float) cur / cap) * h)` rows from the bottom | `AbstractTileScreen.java:129-147`; `Draw.java:12-46` |
+| a tank area's tooltip (checked before the gauges, and it returns): `Coolant: <fluid>`, `Stored: <amount>/<capacity> mB`, the extra lines; `Fluid: ---` when empty | `AbstractTileScreen.java:39-61` |
+| `renderTooltip` draws: the FE gauge's five lines (auto mode, stored FE, generation factor, generating, max extract); the temperature's one (`%.1f C`); the fuel window's three (uraninite, stored mB, using mB/t); carbon's five (carbon, stored mB, blank, efficiency, +180 C/+0 C); redstone's six (redstone, stored mB, blank, production, fuel consumption, +120 C/+0 C); solid coolant's three (solid coolant, stored mB, its temperature) | `ReactorScreen.java:73-153` |
+| `Texture.isMouseOver`: `x >= left && y >= top && x < left + width && y < top + height` | `Texture.java:152-154` |
+| `calcProduction` = `(1 - calc()) * (fuel.getTicks() / 1000) * getGeneration() / d / d1` (`d` 1.2 without carbon, `d1` 1.4 without redstone); `calc()` = `(temp.getTicks() / 1000 * 0.98 / 2) * (redstone empty ? 1 : 1.4)`; `calcConsumption` = `(1 + variant.ordinal() * 0.25) * calc()` while running | `ReactorTile.java:175-185` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | the tank consts (`REACTOR_TANK_X/Y/WIDTH/HEIGHT`, `REACTOR_COOLANT_ARGB`), `reactor_tank_rows`; `ReactorGaugeValues` renamed `ReactorScreenValues` and extended with the six screen scalars (tank, tank_max, gen_mode, running, solid_temp, tank_coolant); `reactor_data`/`reactor_data_values` 24 -> 36 slots; `ReactorGauge::contains`; `reactor_calc`, `reactor_production`, `reactor_consumption`, `reactor_tooltip`, `reactor_tank_tooltip`, `on_off`; `wide_value` sign-extends (a port defect the new test caught); 2 new tests and the reactor gauge tests updated |
+| `src/powah.rs` | `reactor_screen_draw` draws the tank: the sheet's own 14 x 65 tank backdrop, then the coolant fill from the bottom; `ReactorPart::screen_tooltip` -> `reactor_screen_tooltip`; the core tick reads the tank and publishes the six extra values with the gauges |
+| `data/powah/horizon/menu/reactor.json` | `data_slots` 24 -> 36 |
+| `tools/read-reactor-gauge.py` | `tank_rows` (water rows from the bottom of the 14 x 65 area), `tooltip_dark` and `text_px` (dark and white pixels in the fixed hover window), `--expect tank=<amount>/<capacity>` |
+| `tools/e2e.sh` | the reactor phase fills the tank with a water bucket, asserts the tank rows against the readout's mB, hovers the FE gauge and the tank against a plain point, and inverts one tank row under `SELFTEST=reactortank` |
+| `horizon-mod.toml`, `Cargo.toml` | 0.2.72 -> 0.2.73; the manifest's slice-73 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=reactortank` line; the data slots and the tank |
+
+### TDD: the red proof, hosted
+
+| Red attempt | Result | Cause and fix |
+|---|---|---|
+| **50752350367** (`47338bf`) | fmt `EXIT:1` | two formatting hunks (a one-line `fn publish_reactor_data` signature and one `assert_eq!` whose args exceed rustfmt's 60-column call width); rustfmt's own diff applied verbatim |
+| **50753314896** (`e297ced`) | fmt `EXIT:0`, **`254 passed; 3 failed`**, `EXIT:101` | **the valid red**: exactly the three reactor tests, two for `not yet implemented: slice 73: ...` and one for a real defect it caught - `solid_temp` -5 came back as 4294967291, because `wide_value` zero-extended the 32-bit pattern instead of sign-extending it. The e2e job was skipped by the `needs: ladder` gate. |
+
+The `wide_value` fix is the smallest one that makes a negative screen value read back as itself: the
+pattern is interpreted as `i32` before widening to `i64`. Every existing value is a non-negative
+`i32`, so no other data slot changes.
+
+### The green proof, hosted
+
+Two hosted attempts failed before it, each on this slice's own bytes:
+
+| Attempt | Result | Cause and fix |
+|---|---|---|
+| **50759204531** (`c4b714b`) | fmt `EXIT:1` | the redstone bonus `if values.redstone > 0 { "+120 C" } else { "+0 C" }` is 51 chars, one over rustfmt's 50-char single-line if-else limit; the condition moved into a `loaded` bool. The rest of the bytes were fmt-clean. |
+| **50764652059** (`6406191`) | ladder success, e2e **failure** | the tank tooltip drew (the read-open frame shows `Coolant / Stored: 1,000/1k mB / Temp: 0 C`), but the dark-pixel differential could not see it: over the dark world the tooltip's dark interior replaces dark pixels. The differential now counts the tooltip's **white text** pixels (`text_px`), which the plain frame has 740 of and the tank hover 1,119. |
+
+Run **50800170292** - dispatched manually (`gh workflow run test-pipeline.yml --ref
+test/github-actions-powah -f selftest_name=reactortank`) after `gh-slice.sh dispatch` printed
+`ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04` and refused admission on the
+shared queue backlog (`ROUTE_ADMISSION ... allowed=no reason=circuit-open: queue-stalled`). Head
+`823ac63`, conclusion **success**, `JOBS ladder=success e2e=success`; logs mirrored at
+`ports/_shared/evidence/github-actions-probes/powah/run-50800170292/`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **257 passed, 0 failed** |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `EXIT:0`, `BUILD_CMP=identical`, **911,678 B** sha256 `5fe31932f24db74b53228415648ca74fa5da4f254ba356831e2d795ec14b3738` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| screenshot gate | `SHOT_GATE=PASS run=50800170292 mod=powah frames=34` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=reactortank` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the tank drew 65 rows, the artefact's 65, as it should (selftest: must fail)` |
+
+The phase's tank and tooltip lines, quoted from `e2e-human.log` (the `{"ok":true...}`
+acknowledgements dropped):
+
+```text
+  tank: Reactor at 8,100,10: 43683/250000 FE (comparator 2, built true, fluid minecraft:water 1000 mB, fuel 779590/1000000, temp 207000/1000000, carbon 1356000/1600000, redstone 12000/18000, solid 48000/48000/-5, btemp 700, ctemp 180, rtemp 120, running true, gen mode off, generate true, eticks 39389, fuelitem empty, carbonitem minecraft:coal x3, redstoneitem minecraft:redstone x3, soliditem minecraft:ice x3, charge empty, 1000 FE/t a side, t=39389)
+  gauge frame: panel_gui=176x166 scale=3 fe_rows=19 fuel_rows=37 carbon_rows=13 redstone_rows=10 solid_rows=16 temp_rows=3 tank_rows=65 tooltip_dark=16711 text_px=740 backdrop_px=13434 want_fe=19 want_fuel=37 want_carbon=13 want_redstone=10 want_solid=16 want_temp=3 want_tank=65
+  fe: 19 rows (want 19)
+  fuel: 37 rows (want 37)
+  carbon: 13 rows (want 13)
+  redstone: 10 rows (want 10)
+  solid: 16 rows (want 16)
+  temp: 3 rows (want 3)
+  tank: 65 rows (want 65 of 65 for 1000 mB)
+  tooltip text pixels: FE gauge hover 1738, tank hover 1119, plain hover 740
+```
+
+The tank was filled by a water bucket on a reactor part (`interact(water bucket)` reply in the
+log, `fluid minecraft:water 1000 mB` in the readout): the readout's own figure is what the frame
+is checked against, `(int)(1000 / 1000 * 65) = 65` rows.
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the coolant tank area (14 x 65 at 157,5, `Draw.gaugeV` from the bottom) | **tested** - a full bucket drew all 65 rows for the readout's 1,000 mB, read from the frame; `SELFTEST=reactortank` fails |
+| the tank area's tooltip | **tested** - the lines as a unit test; a hover over the tank drew a tooltip the plain point did not (1,119 text px vs 740) |
+| the FE gauge's tooltip (auto mode, stored, generation factor, generating, max extract) | **tested** - the exact lines as a unit test; its hover drew a tooltip the plain point did not (1,738 vs 740) |
+| the temperature gauge's tooltip | **tested** - the exact line as a unit test |
+| the fuel window's tooltip (uraninite, stored, using) | **tested** - the exact lines as a unit test |
+| the carbon gauge's tooltip (carbon, stored, efficiency, +180 C/+0 C) | **tested** - the exact lines as a unit test |
+| the redstone gauge's tooltip (redstone, stored, production, fuel consumption, +120 C/+0 C) | **tested** - the exact lines as a unit test |
+| the solid coolant gauge's tooltip (solid coolant, stored, temperature) | **tested** - the exact lines as a unit test |
+| the gen-mode widget's icon and background | `not ported` - a drawing row of its own |
+| the slot highlight and the item icons | `not ported` - `screen_draw` carries no slot contents |
+
+### Deviations slice 73 adds
+
+1. The tank area's fluid is drawn as a flat coolant-coloured fill (water's tint), not the fluid's
+   own still texture tinted by its colour: `DrawContext` has no fluid sprite. The thermo generator's
+   tank has the same recorded deviation.
+2. The tank tooltip names the stored millibuckets and the coolant temperature, but **not the
+   fluid's display name**: menu data slots cross the wire as integers, so the client cannot know
+   the fluid id (`Coolant: Water` upstream). The header is `Coolant`.
+3. The reactor's tank interaction on a click in the tank area (`menu.interactWithTank`) stays
+   unported: the bucket path is the block's own use, and a click in the area is not a menu action
+   this port's screen model carries.
+
+**Upstream defects fixed:** none found - the tank area's geometry, the six gauge rectangles and
+their lines are internally consistent with the jar's own screen.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **911,678 B**, sha256
+**`5fe31932f24db74b53228415648ca74fa5da4f254ba356831e2d795ec14b3738`** - and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50800170292). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0.
+
+Visual: screenshots read-open 4 frame(s), sha256 448c773c1e1d71c1273096a3553b70065cb17326bc5dc2b92897d5c05fec5b33, d042a7441c70d14795fc530487c09a443ea0d17786a6c7df4971b091b1dd676c, fea5caaff1ca1e92a8cc37cd16d8d954d9307dc5c156cce372995d7c79dd6990, 25b83c15d607ffe796aebf8d93e54c85ff625765a14cb19a17d8e59b8332e65e, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; admission refused on the shared queue backlog, so the leg ran as manual workflow_dispatch run 50800170292 on the same GitHub-hosted ubuntu-24.04 runner); single backend: no other backend tried
+
+The read-open verdicts: the reactorgauge frame is the Reactor (Starter) panel with its five slot
+frames and the player inventory, the red FE gauge at half its 39 rows, the green fuel window, the
+carbon and redstone gauges, the light-blue solid coolant gauge, the tiny red temperature gauge and
+the full 65-row water tank at the panel's right edge; the reactortooltip frame shows the FE gauge's
+tooltip `Auto Mode: Off / Stored: 125,000/250k FE / Generation Factor: 250 FE/t / Generating: 167
+FE/t / Max Extract: 1k FE/t`; the reactortanktip frame the tank's `Coolant / Stored: 1,000/1k mB /
+Temp: 0 C`; the reactorplain frame the same panel with no tooltip. No frame contradicts its parsed
+assertion.
+
+Version: **0.2.72 -> 0.2.73** (one patch). 0.2.72 is not on `main` (head 0.2.69) and not in the open
+PR #3455 (0.2.71); the orchestrator publishes 0.2.72 and then 0.2.73 as Updates. Nothing was
+published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.73 (for the publish record)
+
+Version 0.2.73 carries, on top of 0.2.72: the reactor screen's coolant tank and its tooltips. The
+14 x 65 tank area at (157, 5) draws the panel's tank backdrop and the coolant from the bottom to
+`(int)(amount / 1000 * 65)`; a hover over the tank names its stored mB and the fluid's coolant
+temperature, and a hover over any of the six gauges draws the jar's tooltip (auto mode, stored FE,
+generation factor, generating, max extract; the temperature; uraninite stored and using; carbon and
+its efficiency bonus; redstone, production and fuel consumption; solid coolant and its
+temperature) from the same data slots the core publishes each tick. The menu's data slots grow
+from 24 to 36. Proven in game hosted (run 50800170292): a frozen half-full starter reactor with a
+bucket of water drew all 65 tank rows for its readout's 1,000 mB, the FE gauge's hover drew a
+tooltip a plain point did not, and `SELFTEST=reactortank` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Slice 74 - the reactor gen-mode widget's icon and background (0.2.74, pin `7ec3f5b`)
+
+The brief's family (slice 73's own coverage table): `the gen-mode widget's icon and background |
+not ported - the press is ported (slice 59); the icon is a drawing row`.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> dispatchable, exit 0);
+`dispatch-gate.py powah` -> `OURS on main: publish an Update`, exit 0. Registry read at this gate
+(GitHub `horizon-rust/horizon-mods`): `main` entry head **0.2.69**; open PR **#3455**
+(`Update powah 0.2.73`, branch `submit/powah-0.2.70`, head `f2e69a1`), so **0.2.74 is unused**.
+Manifest at the gate: 0.2.74; the delivered package at the gate was still 0.2.73's bytes,
+911,678 B sha256 `5fe31932...` (the same archive the PR carries). Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `ReactorScreen.init` adds an 8 x 8 `IconButton` at `(leftPos - 11, topPos + 10)` over `Textures.REACTOR_GEN_MODE.get(this.te.isGenModeOn())`; its press sends `SwitchGenModePacket` and locally calls `setGenModeOn(!isGenModeOn())` | `client/screen/container/ReactorScreen.java:43-50` |
+| `drawBackground` draws `Textures.REACTOR_GEN_MODE_BG` at `this.modeButton.getX() - 4, this.modeButton.getY() - 4` | `ReactorScreen.java:69` |
+| `REACTOR_GEN_MODE_BG` is 15 x 16 at u=209, v=0; `REACTOR_GEN_MODE_OFF` 8 x 8 at u=224, v=0; `REACTOR_GEN_MODE_ON` 8 x 8 at u=224, v=8; the map picks ON when the mode is on | `client/screen/Textures.java:52-55,72-73` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `ReactorSprite`, the `REACTOR_GEN_MODE_BG/OFF/ON` constants and `reactor_gen_mode_icon`; 2 new tests (the sprite geometry and the on/off row rule) |
+| `src/powah.rs` | `reactor_screen_draw` draws the background and then the icon after the tank fill |
+| `tools/read-reactor-gauge.py` | the `GEN_MODE_BG/OFF/ON` regions, `BG_TEXELS`, `is_icon_grey/black/red`, the `genmode_*` counts and `--expect-genmode off\|on` |
+| `tools/e2e.sh` | the reactor phase captures the widget with gen mode off, asserts its families, presses it at `(ox - 7, oy + 14)`, waits for `gen mode on`, waits 20 ticks, captures again and asserts the on families, inverting one under `SELFTEST=reactorgenmodeicon` |
+| `horizon-mod.toml`, `Cargo.toml` | 0.2.73 -> 0.2.74; the manifest's slice-74 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=reactorgenmodeicon` line; the widget record |
+
+### TDD: the red proof, hosted
+
+| Red attempt | Result | Cause |
+|---|---|---|
+| **50832184511** (`2c0e18c`) | fmt `EXIT:0`, **`257 passed; 2 failed`**, `EXIT:101` | **the valid red**: exactly the two new tests (`not yet implemented: slice 74: the gen-mode widget's icon`, and the placeholder sprite assertion `ReactorSprite { x: 0.0, ... }` against the jar's `(-15, 6, 15, 16, 209, 0)`). The e2e job was skipped by the `needs: ladder` gate (`SHOT_GATE=SKIP ... reason=e2e-skipped`). |
+
+### The green proof, hosted
+
+Run **50837497560**, head **33a3faf2**, dispatched as `test-pipeline reactorgenmodeicon
+ubuntu-24.04` (`workflow_dispatch`), conclusion **success**, `JOBS ladder=success e2e=success`.
+The branch head was verified byte-identical to the port tree before it was adopted (1,405 files,
+0 diffs against the hosted subset), so the run is this slice's own bytes.
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **259 passed, 0 failed** |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `BUILD_CMP=identical`, **912,785 B** sha256 `933533a826eb1d5559d1a652c47ef4dfffa4e6127815e604eb0920a79802cfa6` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| screenshot gate | `SHOT_GATE=PASS run=50837497560 mod=powah frames=35` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=reactorgenmodeicon` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the gen-mode icon drew 24 red texels, the artefact's 24, as it should (selftest: must fail)` |
+
+The phase's lines, quoted from `e2e-human.log`:
+
+```text
+  gen-mode frame (off): panel_gui=176x166 scale=3 ... genmode_bg=170 genmode_grey=40 genmode_black=24 genmode_red=0 backdrop_px=13444 want_genmode_bg=170 want_genmode_grey=40 want_genmode_black=24 want_genmode_red=0
+  gen mode after the widget press: on
+  gen-mode frame (on): panel_gui=176x166 scale=3 ... genmode_bg=170 genmode_grey=40 genmode_black=0 genmode_red=24 backdrop_px=13444 want_genmode_bg=170 want_genmode_grey=40 want_genmode_black=0 want_genmode_red=24
+```
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the gen-mode widget's background (15 x 16 at 209,0, drawn at panel -15,6) | **tested** - the frame drew 170 opaque background texels (the sheet's census; a floor because the world behind can add palette matches) |
+| the gen-mode icon, off row (8 x 8 at 224,0 over the button at -11,10) | **tested** - the frame read 24 black, 0 red, 40 grey, exactly the census |
+| the gen-mode icon, on row (8 x 8 at 224,8) after a press | **tested** - the press read `gen mode on` and, 20 ticks later, the frame read 0 black, 24 red, 40 grey; `SELFTEST=reactorgenmodeicon` expects 25 red and fails |
+| the slot highlight and the item icons | `not ported` - `screen_draw` carries no slot contents |
+
+### Deviations slice 74 adds
+
+1. The icon is asserted by its three texel families (black/grey/red) rather than a per-pixel sheet comparison; the artifact keeps the last leg's capture per PNG name, so the off frame exists as the parsed counts in the log and the on frame as the mirrored PNG.
+2. Upstream draws the background in `drawBackground` and the icon in the `IconButton`; this port draws both in `reactor_screen_draw`. The pixels are the same.
+
+**Upstream defects fixed:** none found - the widget geometry and the two icon rows are internally consistent with the jar's own screen.
+
+### Pin findings this slice measured
+
+1. The `e2e-shots` artifact holds the **last** leg's capture of each PNG name (slices 71/72's finding repeated): the artifact's `powah-reactorgenmodeicon.png` is the inverted leg's on capture (sha256 `709b4c99ede234717c3af2a61650f9e0563f8814f233563e2c04a199fc739d8c`), while the default leg's counts are quoted above from its own log.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **912,785 B**, sha256
+**`933533a826eb1d5559d1a652c47ef4dfffa4e6127815e604eb0920a79802cfa6`** - and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50837497560). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0.
+
+Visual: screenshots read-open 35 frame(s), sha256 709b4c99ede234717c3af2a61650f9e0563f8814f233563e2c04a199fc739d8c, 425e9f0dccaf8820a722e053f995a12a2e4eb97f127eff982340798c5c5ee927, 3103555f5e8ddb6a1942e87a2dc046b2f00fb97aa51875cf42c4f3b9d1fe0c2d, 863528d1d5e7d20d6f3014840a38724aed36bb3c899eb7f7b369d83ba3aba652, 8f0201aae1fa8d6140e0beb076692c687c11f12d85078b3fa0d158038558af87, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04 per the run's watch-status; the leg ran as manual workflow_dispatch run 50837497560 on the GitHub-hosted ubuntu-24.04 runner); single backend: no other backend tried
+
+The read-open verdicts (all 35 frames' hashes are in
+`ports/_shared/evidence/powah/shots-50837497560/read-verdict.txt`): the reactorgenmodeicon frame is
+the Reactor (Starter) panel with the gen-mode widget left of it - the grey 15 x 16 background ring
+and the 8 x 8 icon showing the red ON row (the artifact keeps the last leg's on capture under that
+name) - matching black=0, red=24, grey=40, bg=170; the reactorgauge frame is the same panel with the
+red FE gauge at half height, the green fuel window, the carbon and redstone gauges, the light-blue
+solid coolant gauge and the tiny red temperature gauge; the reactortooltip frame shows `Auto Mode:
+Off / Stored: 125,000/250k FE / Generation Factor: 250 FE/t / Generating: 166 FE/t / Max Extract: 1k
+FE/t`; the reactortanktip frame `Coolant / Stored: 1,000/1k mB / Temp: 0 C`; the reactorplain frame
+the same panel with no tooltip; the reactorbuttons frame the panel with empty slots and no gauge.
+No frame contradicts its parsed assertion.
+
+Version: **0.2.73 -> 0.2.74** (one patch). 0.2.73 is carried by the open PR #3455 and is not on
+`main` (head 0.2.69); the orchestrator publishes 0.2.74 as an Update. Nothing was published or
+opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.74 (for the publish record)
+
+Version 0.2.74 carries, on top of 0.2.73: the reactor screen's gen-mode widget drawing. The
+15 x 16 background at (209, 0) is drawn at the panel's (-15, 6), and the 8 x 8 icon at (224, 0)
+or (224, 8) at (-11, 10) follows the saved gen mode - the off row while it is off, the on row
+after a press. The icon's press was already ported (slice 59); this slice adds the pixels. Proven
+in game hosted (run 50837497560): the frame read the off icon's 24 black / 40 grey texels and the
+170-texel background, a press turned `gen mode on`, and 20 ticks later the frame read the on row's
+24 red / 0 black; `SELFTEST=reactorgenmodeicon` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Slice 75 - the reactor screen's slot item icons and the hovered-slot highlight (evidence-only, 0.2.74, pin `7ec3f5b`)
+
+The brief's family (slice 74's own coverage table): `the slot highlight and the item icons |
+not ported - screen_draw carries no slot contents`.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> dispatchable, exit 0);
+`dispatch-gate.py powah` -> `OURS on main: publish an Update`, exit 0. Registry read at this gate
+(GitHub `horizon-rust/horizon-mods`): `main` entry head **0.2.69**; open PR **#3455**
+(`Update powah 0.2.74`, branch `submit/powah-0.2.70`), so 0.2.74 is carried by the PR and
+nothing was bumped. Manifest at the gate 0.2.74; the delivered package 912,785 B sha256
+`933533a826eb1d5559d1a652c47ef4dfffa4e6127815e604eb0920a79802cfa6`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `ReactorScreen` draws no slot contents and no slot highlight; it is an `AbstractContainerScreen` and inherits vanilla's `renderSlot` (each stack's model, count, glint, damage bar) and the hovered-slot `slot_highlight_back`/`_front` overlay | `client/screen/container/ReactorScreen.java` (0 `renderSlot`/`hovered`/`highlight` hits), vanilla `AbstractContainerScreen` |
+| The pin's engine draws both for every container screen: the item over its slot box and `draw_hovered_slot_highlight` for the cursor's slot | `crates/horizon-client/src/game/blocks/stations/draw.rs:596`; `horizon-client-render/src/radial_overlay/vanilla.rs:34-35` (`gui/sprites/container/slot_highlight_back|_front`) |
+
+So the family is engine-provided once the port registers the five slots, which `reactor_screen`
+already does at the jar's `(4, 54)`, `(73, 29)`, `(31, 6)`, `(31, 52)` and `(120, 52)`. This slice
+proves it in game; it changes **no product bytes**.
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `tools/read-reactor-gauge.py` | `slot_<name>_px` (non-empty-fill pixels of each 16 x 16 slot box) and `--hover-vs <plain.png>` -> `hl_<name>` (positions that changed between the two frames); the hover geometry is the slot's exact 16 x 16 box |
+| `tools/e2e.sh` | the slice-75 phase: freeze the reactor, empty the carbon slot (`item replace ... container.2`), capture, refill `minecraft:coal 3`, capture, assert the icon family rose from the emptied frame; park the cursor on the charge slot vs a plain point and assert only that slot's box changed |
+| `horizon-mod.toml`, `Cargo.toml`, `src/`, `data/` | **unchanged** (no product change, no bump) |
+
+### TDD: the red proofs, hosted
+
+| Red attempt | Result | Cause |
+|---|---|---|
+| **50928389558** (`54f0565`, pre-respawn) | ladder success; e2e **failure** at `FAIL: the parked cursor changed only 0 ring pixels of the charge slot` | the first reader compared a 24 x 24 "ring" around the slot, outside the engine's 16 x 16 highlight, so it measured 0. The frame itself showed the overlay (`slot_charge_px=256`). The reader was corrected to the exact 16 x 16 box; re-run against that run's own mirrored frames: `hl_charge=256, hl_fuel=0, hl_carbon=0, hl_redstone=0, hl_solid=0`. |
+| **50939557734** (`12444af`) | ladder success; e2e **failure** at the marker check (`the SELFTEST=1 inversion never ran in 3 attempts`) | `gh-slice.sh dispatch` adopted the push-triggered twin `prepare` had just created, so `-f selftest_name=reactorslots` was never sent; the inverted leg ran the generic `SELFTEST=1` (fails at the furnator without the family marker). Its **main leg was green** on this slice's exact bytes, including both slice-75 assertions. |
+
+### The green proof, hosted
+
+Run **50951541484**, `test-pipeline reactorslots ubuntu-24.04` (`workflow_dispatch`, branch
+`test/github-actions-powah` @ `12444af`), conclusion **success**, `JOBS ladder=success e2e=success`.
+
+| Step | Result |
+|---|---|
+| fmt / clippy | `EXIT:0` / `EXIT:0`, 0 warnings |
+| cargo test | **259 passed, 0 failed** |
+| package build (in-workflow, x2) | byte-identical, **912,785 B** sha256 `933533a826eb1d5559d1a652c47ef4dfffa4e6127815e604eb0920a79802cfa6` (unchanged) |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| screenshot gate | `SHOT_GATE=PASS run=50951541484 mod=powah frames=39` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=reactorslots` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the carbon slot drew 149 icon pixels, above the empty backdrop's, as it should (selftest: must fail)` |
+
+The phase's lines, quoted from the main log:
+
+```text
+  emptied carbon slot: ... slot_charge_px=0 slot_fuel_px=0 slot_carbon_px=30 slot_redstone_px=101 slot_solid_px=176 ...
+  carbon slot with coal x3: ... slot_charge_px=0 slot_fuel_px=0 slot_carbon_px=149 slot_redstone_px=101 slot_solid_px=176 ...
+  carbon slot icon pixels: 149 (empty backdrop 30)
+  hover frame: ... slot_charge_px=256 slot_fuel_px=0 slot_carbon_px=149 slot_redstone_px=101 slot_solid_px=176 ... hl_charge=256 hl_fuel=0 hl_carbon=0 hl_redstone=0 hl_solid=0
+  charge-slot highlight box: 256 changed pixels (want > 200 of 256)
+```
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the slot item icons (engine `renderSlot` over the port's five registered slots) | **tested** - the carbon slot read 30 px emptied (the slot border only) and 149 px with `coal x3`, read from the frame |
+| the hovered-slot highlight (engine `slot_highlight_back`/`_front`) | **tested** - parking the cursor on the charge slot changed all 256 positions of its 16 x 16 box between the hover and plain frames while every other slot's box stayed identical; `SELFTEST=reactorslots` fails |
+
+### Deviations slice 75 adds
+
+1. The icon is asserted by its non-empty-fill pixel family, not a per-pixel sheet comparison; the artifact keeps the last leg's capture per PNG name, so `-hover`/`-plain` are the main leg's captures (the inverted leg fails before them) while `-empty`/`-slots` come from the inverted leg with the same measured values.
+2. The hover is read as a per-position diff of the exact 16 x 16 box (no palette assumption); the first reader's 24 x 24 ring was wrong and is recorded above, not hidden.
+
+**Upstream defects fixed:** none - upstream relies on vanilla's slot rendering and this port's engine draws the same.
+
+### Pin findings this slice measured
+
+1. `gh-slice.sh dispatch` prefers an existing push-triggered twin for the branch head, so `-f selftest_name`/`-f runner_label` are silently dropped when `prepare`'s push already created one; a named-SELFTEST slice must dispatch a fresh `workflow_dispatch` (`gh workflow run ... -f selftest_name=...`) and resolve THAT run id.
+2. The `e2e-shots` artifact again holds the **last** leg's capture per PNG name (slices 71/72/74's finding repeated).
+
+### Package
+
+Unchanged: **912,785 B** sha256 **`933533a826eb1d5559d1a652c47ef4dfffa4e6127815e604eb0920a79802cfa6`** (the hosted run rebuilt it twice byte-identical and `gh-slice.sh mirror` deployed it; no bump - evidence-only, per the brief's "bump only when the slice changes product bytes").
+
+Visual: screenshots read-open 39 frame(s), sha256 ec477890075986d9fb8429e21826e84881ea0b957523a661f8a9cc6fa53e833d, d49b8469f1b2a73a55b04b78fe9543c6fcb4a6ec9b9e964e8e2ce0b034106369, 8210cceee77522e1eaea5a6d18bd5eb7d056172adbd0969db2921fb47e809337, 356fd41dbf55767f8d9c111123bfd229fa19af17f69619d3ef9f7fdc90469289, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04); single backend: no other backend tried
+
+The read-open verdicts (all 39 hashes in `ports/_shared/evidence/powah/shots-50951541484/read-verdict.txt`): the four new frames are the reactor panel with the carbon slot emptied (flat fill + the 30-px border), the same slot holding coal x3 (icon + count), the charge slot covered by the white hover overlay, and the same panel with no overlay after the cursor moved to the plain point; every other frame is its already-recorded family (cell/furnator/hopper/solar/thermo/magmator/discharger/ender/transmitter/reactor panels and their tooltips) and no frame contradicts its parsed assertion.
+
+Version: **0.2.74 unchanged** (evidence-only: no product bytes changed; 0.2.74 is carried by open PR #3455 and `main` is at 0.2.69). Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+## Slice 76 - the reactor tank area's click (0.2.75, pin `7ec3f5b`)
+
+The brief's family (slice 73's own deviations row 3): `the reactor's tank interaction on a click in
+the tank area | not ported - a click in the area is not a menu action this port's screen model
+carries`.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> dispatchable, exit 0);
+`dispatch-gate.py powah` -> `OURS on main: publish an Update`, exit 0. Registry read at this gate
+(GitHub `horizon-rust/horizon-mods`): `main` entry head **0.2.74**, no open powah PR, so **0.2.75 is
+unused**. Manifest at the gate 0.2.74; the delivered package 912,785 B sha256
+`933533a826eb1d5559d1a652c47ef4dfffa4e6127815e604eb0920a79802cfa6`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `mouseClicked`: for button 0 or 1, a click inside a tank area calls `menu.interactWithTank(button == 1)` and returns true; `TankArea.contains` is `x >= x && y >= y && x < x + width && y < y + height` | `AbstractTileScreen.java:60-74, 78-82` |
+| `interactWithTank(drain)`: on the client it sends `InteractWithTankPacket(containerId, drain)`; then, for a non-empty carried stack and a capacity > 0: `drain` -> `FluidUtil.tryFillContainer` (tank into the container); else `tryEmptyContainer` (container into the tank) and, if that failed and the carried stack holds no fluid, `tryFillContainer`; a success sets the carried stack to the result | `AbstractTileContainer.java:84-113` |
+| the packet runs only on the server, and only for the player's open menu with the same `containerId` | `InteractWithTankPacket.java:29-33` |
+| `ReactorScreen` adds the tank area at `157, 5, 14, 65` | `ReactorScreen.java:27-36` |
+| the pin's `menu_button` hook "exposes the player identity, button, block entity and mutable carried stack, so a widget outside the slots can take or give what the player carries" | `horizon-mod-vocab/src/hooks/notes.rs:1599` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `BUTTON_TANK_SWIPE` (21) / `BUTTON_TANK_DRAIN` (22) after the twelve channel buttons, `reactor_tank_button` (the tank rectangle's hit test, right vs left), `TankMove` and `reactor_tank_move` (upstream's drain / empty-then-fill branch over the tank's capacity, clamped); 2 new tests |
+| `src/powah.rs` | `first_fluid` (the container's first held fluid, `getFirstStackContained`); `reactor_tank_menu_button`: the reactor's `menu_button` id runs the container's `ITEM_FLUIDS` capability over a scratch copy of the cursor stack (`host.scratch_slots`), moves fluid through `insert_any`/`extract`, writes the tank into the block entity's saved compound and the changed stack back to `event.carried`, and plays the bucket's sound and game event; `energy_screen_click` answers the tank area before the widgets |
+| `tools/e2e.sh` | the slice-76 phase: a fresh frozen reactor, a water bucket onto the cursor by slot click, a click at `(ox+164, oy+37)`, the readout's 1000 mB and an empty bucket, a second click, 0 mB and the water bucket back; `SELFTEST=reactortankclick` inverts the first tank expectation; the PASS clause |
+| `horizon-mod.toml`, `Cargo.toml` | 0.2.74 -> 0.2.75; the manifest's slice-76 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=reactortankclick` line; the no-new-content note |
+
+### TDD: the red proofs, hosted
+
+| Red attempt | Result | Cause and fix |
+|---|---|---|
+| **50972178513** (`ca23458`) | fmt `EXIT:1` | the `move_of` test closure had to stay on one line; rustfmt's own diff applied verbatim |
+| **50975635938** (`1ab44a7`) | fmt `EXIT:0`, **`259 passed; 2 failed`**, `EXIT:101` | **the valid red**: exactly the two new tests, each at its `todo!` (`not yet implemented: slice 76: ...`). The e2e job was skipped by the `needs: ladder` gate. |
+
+### The green proof, hosted
+
+Four attempts failed on this slice's own bytes before the green one:
+
+| Attempt | Result | Cause and fix |
+|---|---|---|
+| **50977989814** (`cf5b9fc`) | fmt `EXIT:1` | the two new `use` entries re-wrapped their import lists; rustfmt's diff applied verbatim |
+| **50979258934** (`0c9cee8`) | fmt `EXIT:0`; `E0599 no method named fluid_key_id` | `KeysHost::fluid_key_id` is not in the mod API surface; the public `FluidKey::id(&*host)` replaces it |
+| **50980770591** (`44b6798`) | fmt `EXIT:0`; `E0282` type annotations needed | the transaction closure's error type: `Ok::<_, ()>(...)`, as `dispense_container` writes it |
+| **50982676651** (`a7c0197`) | fmt `EXIT:0`, 261 passed; clippy `matching on Some with ok() is redundant` | `if let Ok(...) = moved` instead of `if let Some(...) = moved.ok()` |
+
+Run **50983905445**, `test-pipeline reactortankclick ubuntu-24.04` (`workflow_dispatch`, branch
+`test/github-actions-powah` @ `8a9f1df`), conclusion **success**, `JOBS ladder=success e2e=success`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **261 passed, 0 failed** |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `BUILD_CMP=identical`, **916,883 B** sha256 `7de2602b4baf06ff0306d6fd9431ece852eb7fc7207b52a6c0a0f92df2e4ae04` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| screenshot gate | `SHOT_GATE=PASS run=50983905445 mod=powah frames=39` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=reactortankclick` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the tank read 1000 mB, the artefact's 1000, as it should (selftest: must fail)` |
+
+The phase's lines, quoted from `e2e-human.log` (the `{"ok":true...}` acknowledgements dropped):
+
+```text
+  reactor built: Reactor at 8,100,10: 0/250000 FE (comparator 0, built true, fluid empty 0 mB, ... redstone on, t=43415)
+  cursor: minecraft:water_bucket
+  after the tank click: Reactor at 8,100,10: 0/250000 FE (comparator 0, built true, fluid minecraft:water 1000 mB, ... redstone on, t=43537)
+  cursor after the fill: minecraft:bucket
+  after the second click: Reactor at 8,100,10: 0/250000 FE (comparator 0, built true, fluid empty 0 mB, ... redstone on, t=43562)
+  cursor after the drain: minecraft:water_bucket
+```
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| `menu.interactWithTank` on the reactor's tank area, container -> tank (left button) | **tested** - a water bucket on the cursor became the tank's 1000 mB and an empty bucket on the cursor; `SELFTEST=reactortankclick` fails |
+| the same click, tank -> container (left button over an empty container: upstream's `tryFillContainer` fallback) | **tested** - the second click drained the tank to 0 mB and gave the water bucket back |
+| the right button's drain-only decision | unit-tested (`reactor_tank_move` with `drain`) and shares the in-game-proved out path; not clicked in game |
+| the tank area's rectangle | unit-tested at its four edges; in game the click at its centre acted |
+
+### Deviations slice 76 adds
+
+1. The click travels as a reserved `menu_button` id (21/22) instead of upstream's own `InteractWithTankPacket`, the route the gen-mode widget already takes; the server's menu, not the packet's `containerId` check, identifies the open menu.
+2. A carried stack of more than one container is refused: the scratch place splits one off and the rest would be lost (upstream's `setCarried(result.getResult())` loses it too); no move is safer.
+3. The fluid's id for NBT is written through `FluidKey::id` (the public surface) because `KeysHost::fluid_key_id` is not exported to mods.
+
+**Upstream defects fixed:** none found - the tank area's geometry, the branch order and the carried-stack write are internally consistent with the jar's own screen and container.
+
+### Pin findings this slice measured
+
+1. `KeysHost::fluid_key_id` is not part of the mod API surface (`E0599` at the pin); `FluidKey::id(host)` is the public route, and `mod_api::__private::fluid_id` the hidden one another port uses.
+2. A `host.transaction` closure whose `?`s all come from `ok_or(())` still needs its error type written (`Ok::<_, ()>`), or inference reports `E0282`.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **916,883 B**, sha256
+**`7de2602b4baf06ff0306d6fd9431ece852eb7fc7207b52a6c0a0f92df2e4ae04`** - and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 50983905445). `cargo horizon-mod check` exit 0; `fits --build
+7ec3f5b` exit 0.
+
+Visual: screenshots read-open 39 frame(s), sha256 f35f705df49dc928ade46139ba5fa566d507a4e0e2b4771e1df5b4b77d676fc5, cdbb3485014cc583fca7287a8d77a0dc6b92eb51b4de9e894da47ca6b7b06736, 5d49e4b2849516058a1f874d56bf6a4cca4896d87a577c29bb79e310ea8b2420, 9683487b107781c20185d1f01647fb876db6e7c13d50506fceabeb1be97a669d, 6c38ec02ec8e9f83e682f3b5d440ab78860cb29fa0c8fc8f6185b9c70e341bda, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; admission refused on the shared queue backlog, so the leg ran as manual workflow_dispatch run 50983905445 on the same GitHub-hosted ubuntu-24.04 runner); single backend: no other backend tried
+
+The read-open verdicts (all 39 hashes and one verdict per frame in
+`ports/_shared/evidence/powah/shots-50983905445/read-verdict.txt`): the reactor family is the
+Reactor (Starter) panel with its gauges at the readout's rows and the full water tank, the tank
+tooltip `Coolant / Stored: 1,000/1k mB / Temp: 0 C`, the FE tooltip, the plain differential frame,
+the gen-mode widget's off and on icons, the slots frame, the emptied carbon slot, the charge-slot
+hover overlay and its plain frame, and the buttons panel; the other machines' panels, tooltips and
+button frames each render their expected layout. No frame contradicts its parsed assertion.
+
+Version: **0.2.74 -> 0.2.75** (one patch). 0.2.74 is on `main`; the orchestrator publishes 0.2.75 as
+an Update. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.75 (for the publish record)
+
+Version 0.2.75 carries, on top of 0.2.74: the reactor screen's tank-area click. A left click in the
+14 x 65 tank area at (157, 5) moves the cursor's fluid container into the tank (or fills it from the
+tank when it holds none), a right click only fills it, as upstream's `menu.interactWithTank`; the
+container's own fluid capability runs over a scratch copy of the cursor stack and the changed stack
+goes back to the cursor. Proven in game hosted (run 50983905445): a water bucket on the cursor
+became 1,000 mB in the tank and an empty bucket, the next click drained it to 0 mB and gave the
+water bucket back, and `SELFTEST=reactortankclick` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Next slice
+
+**Family:** the tank-area click on the magmator's and the thermo generator's screens - the same
+`AbstractTileScreen.mouseClicked` -> `menu.interactWithTank` path over their own 14 x 65 tank areas
+at (157, 5), which slice 76's reactor-only hit test does not reach. **Gap line:** the magmator
+coverage row's `the heat animation and the tank's fluid-tint texture | not ported` is a different
+row; the tank click there is unlisted, so it is a gap by the parity rule. **Why it fits
+`machines`:** both tanks, their menu data slots and their drawn tank areas already exist, and the
+menu_button route is now proven.
+**In-game assertion:** on a frozen magmator with an empty tank, put a lava bucket on the cursor and
+click the tank area's centre (`ox+164, oy+37`): `/powah info` must read `fluid minecraft:lava 1000
+mB`, and a second click must read `0 mB` with the lava bucket back on the cursor; `SELFTEST=magmatortankclick`
+must fail on the first.
+
+## Slice 77 - the magmator's and the thermo generator's tank-area click (0.2.76, pin `7ec3f5b`)
+
+The brief's family (slice 76's own `## Next slice`): the tank-area click on the magmator's and the
+thermo generator's screens - the same `AbstractTileScreen.mouseClicked` ->
+`menu.interactWithTank` path over their own 14 x 65 tank areas at (157, 5), which slice 76's
+reactor-only hit test did not reach.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` -> dispatchable, exit 0);
+`dispatch-gate.py powah` -> `OURS on main: publish an Update`, exit 0. Registry read at this gate
+(GitHub `horizon-rust/horizon-mods`): `main` entry head **0.2.74**, no open powah PR, so **0.2.76 is
+unused** (0.2.75 was queued for publication by the orchestrator). Manifest at the gate 0.2.75; the
+delivered package 916,883 B sha256 `7de2602b4baf06ff0306d6fd9431ece852eb7fc7207b52a6c0a0f92df2e4ae04`.
+Author repo `AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `mouseClicked` loops over every tank area the screen added; a hit calls `menu.interactWithTank(button == 1)` | `AbstractTileScreen.java:60-74, 78-82` |
+| `MagmatorScreen` adds `addTankArea(te::getTank, 157, 5, 14, 65, "info.lollipop.fluid", ...)` | `MagmatorScreen.java:23-31` |
+| `ThermoScreen` adds the same `(157, 5)` 14 x 65 area | `ThermoScreen.java:22` |
+| both tanks are `Util.bucketAmount() * 4` = 4,000 mB | `MagmatorTile` / `ThermoTile` constructors |
+| `interactWithTank(drain)`: drain -> `tryFillContainer`; else `tryEmptyContainer`, then `tryFillContainer` for a container holding none | `AbstractTileContainer.java:84-113` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `tank_button` (the rectangle rule slice 76's reactor function carried, now shared); `magmator_tank_button` and `thermo_tank_button` over their own areas; 2 new tests |
+| `src/powah.rs` | `energy_screen_click` answers each tank machine's area before the widgets; `tank_capacity`; `machine_menu_button` (the shared body of the three tank machines' `menu_button`); `tile_tank_menu_button` (the former `reactor_tank_menu_button`, now over the machine's capacity) |
+| `tools/e2e.sh` | the slice-77 phase (magmator + thermo legs, an outside-the-area control, frame row reads, `SELFTEST=magmatortankclick`); `freeze_of` moved to the shared helpers |
+| `horizon-mod.toml`, `Cargo.toml` | 0.2.75 -> 0.2.76; the manifest's slice-77 description sentence |
+| `README.md`, `CONTENT.md` | the `SELFTEST=magmatortankclick` line; the no-new-content note |
+
+### TDD: the red proof, hosted
+
+| Red attempt | Result | Cause |
+|---|---|---|
+| **51002082667** (`fe6760e`) | fmt `EXIT:0`, **`259 passed; 4 failed`**, `EXIT:101` | **the valid red**: exactly the two new runtime tests (each at its `todo!`) and the two extended screen tests (the tank area answered nothing). The e2e job was skipped by the `needs: ladder` gate (`SHOT_GATE=SKIP ... reason=e2e-skipped`). |
+
+### The green proof, hosted
+
+Two attempts failed on this slice's own bytes before the green one:
+
+| Attempt | Result | Cause and fix |
+|---|---|---|
+| **51003554244** (`5b81aa3`) | ladder success; e2e `EXIT:127` | `freeze_of: command not found` - the helper was defined later in `e2e.sh` than the new phase; moved to the shared helpers |
+| **51005782447** (`daa2a3e`) | ladder success; e2e `FAIL: the magmator's drawn lava tank is 11 rows, not the 16 of 1000 mB` | the advancement toast ("Hot Stuff") overlays the tank's upper rows; the frame is now re-read until the toast clears (and the readout re-asserted) |
+
+Run **51009036599**, `test-pipeline magmatortankclick ubuntu-24.04` (`workflow_dispatch`, branch
+`test/github-actions-powah` @ `ed8d528`), conclusion **success**, `JOBS ladder=success e2e=success`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **263 passed, 0 failed** |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `BUILD_CMP=identical`, **917,876 B** sha256 `c73a767f000429e30e103c1761b4c55e6d28748105b2dfad4b62e8bdd8bc95d2` |
+| check / fits | `EXIT:0` / `EXIT:0` (`7ec3f5b  made for`) |
+| screenshot gate | `SHOT_GATE=PASS run=51009036599 mod=powah frames=41` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=magmatortankclick` | **`EXIT:1`** - `FAIL: SELFTEST flipped: the magmator tank read 1000 mB, the artefact's 1000, as it should (selftest: must fail)` |
+
+The phase's lines, quoted from `e2e-human.log`:
+
+```text
+  magmator cursor: minecraft:lava_bucket
+  magmator after the tank click: Magmator at 20,100,60: 0/20000 FE (comparator 0, fluid minecraft:lava 1000 mB, buffer 0, charge empty, 80 FE/t a side, redstone on, t=3475)
+  magmator cursor after the fill: minecraft:bucket
+  magmator tank frame rows: 16 (want 16 of 65 for 1000 mB)
+  magmator after the second click: Magmator at 20,100,60: 0/20000 FE (comparator 0, fluid empty 0 mB, buffer 0, charge empty, 80 FE/t a side, redstone on, t=3619)
+  magmator cursor after the drain: minecraft:lava_bucket
+  thermo cursor: minecraft:water_bucket
+  thermo after the tank click: Thermo Generator at 20,100,60: 0/20000 FE (comparator 0, fluid minecraft:water 1000 mB, generating 0, charge empty, 80 FE/t a side, redstone on, t=3757)
+  thermo cursor after the fill: minecraft:bucket
+  thermo tank frame rows: 16 (want 16 of 65 for 1000 mB)
+  thermo after the second click: Thermo Generator at 20,100,60: 0/20000 FE (comparator 0, fluid empty 0 mB, generating 0, charge empty, 80 FE/t a side, redstone on, t=3845)
+  thermo cursor after the drain: minecraft:water_bucket
+```
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| `menu.interactWithTank` on the magmator's tank area, container -> tank (left button) | **tested** - a lava bucket on the cursor became 1000 mB in the tank and an empty bucket, the frame read 16 of 65 rows; `SELFTEST=magmatortankclick` fails |
+| the same click, tank -> container (the `tryFillContainer` fallback) | **tested** - the second click drained to 0 mB and gave the lava bucket back |
+| the thermo generator's tank area, both directions | **tested** - a water bucket became 1000 mB and an empty bucket (the frame read 16 rows), the second click drained to 0 mB and gave the water bucket back |
+| a click outside the tank area | **tested** - the magmator's tank stayed 0 mB and the cursor kept the lava bucket |
+| the right button's drain-only decision | unit-tested (`reactor_tank_move` with `drain`) and shares the in-game-proved out path; not clicked in game |
+| the tank areas' rectangles | unit-tested at their four edges for all three machines; in game the centre clicks acted |
+
+### Deviations slice 77 adds
+
+1. The click travels as the reserved `menu_button` ids (21/22), the route slice 76 established; this slice only widens which machine's screen answers them.
+2. The frame row assertion is a bounded re-read (a HUD toast can overlay the tank for a few seconds), not a single capture.
+
+**Upstream defects fixed:** none - the tank areas' geometry, the capacity and the branch order are internally consistent with the jar's own screens.
+
+### Pin findings this slice measured
+
+1. `freeze_of` lived in the reactor phase's body, so a phase placed earlier could not call it - helpers shared across phases belong in the helper block. A missing command substitution silently leaves an empty string, so a comparison of two empty values passes: the freeze check must come from a defined helper.
+2. The advancement toast overlays the top-right HUD, which is exactly the tank column: a frame read of a freshly given item's screen must wait the toast out.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) - **917,876 B**, sha256
+**`c73a767f000429e30e103c1761b4c55e6d28748105b2dfad4b62e8bdd8bc95d2`** - and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 51009036599). `cargo horizon-mod check` exit 0; `fits --build 7ec3f5b`
+exit 0.
+
+Visual: screenshots read-open 41 frame(s), sha256 783a8e88a8512cbc4cd21d3d3e74b1f4313ed50094b3ccea58c4a10c07a8deee, 2dc16eba267bcaf156243f26492d56db976a1d64aca5f67b9751f7e255b0ff84, 0c41f576d730bc5b989d56c1677af0e8acfdde4a8e2cac3cb88ade614eb1fdd2, 31dde105d886c1f32ca2e9364abcd3943e69a8b3b37af068312b05c0a5390c1a, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the named-SELFTEST leg ran as manual workflow_dispatch run 51009036599 on the GitHub-hosted ubuntu-24.04 runner); single backend: no other backend tried
+
+The read-open verdicts (all 41 hashes and one verdict per frame in
+`ports/_shared/evidence/powah/shots-51009036599/read-verdict.txt`): the two new frames are the
+magmator panel with the lava fill 16 of 65 rows and an empty bucket on the cursor, and the thermo
+panel with the water fill 16 rows and an empty bucket; every other frame is its already-recorded
+family (the machines' panels, their gauges, tooltips, buttons and the reactor's slot/tank frames)
+and no frame contradicts its parsed assertion.
+
+Version: **0.2.75 -> 0.2.76** (one patch). 0.2.74 is on `main`; 0.2.75 was queued for publication
+and 0.2.76 is the next unused. Nothing was published or opened by this slice.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.76 (for the publish record)
+
+Version 0.2.76 carries, on top of 0.2.75: the magmator's and the thermo generator's tank-area click.
+A left click in their 14 x 65 tank area at (157, 5) moves the cursor's fluid container into the tank
+(or fills it from the tank when it holds none), a right click only fills it, as upstream's
+`menu.interactWithTank`; the container's own fluid capability runs over a scratch copy of the cursor
+stack and the changed stack goes back to the cursor. Proven in game hosted (run 51009036599): a lava
+bucket on the magmator's cursor became 1,000 mB and an empty bucket, the next click drained it to
+0 mB and gave the lava bucket back; a water bucket did the same on the thermo generator; a click
+outside the tank area moved nothing; `SELFTEST=magmatortankclick` inverts to `EXIT:1`. Recut at pin
+`7ec3f5b46c2cd06bff377e8080bffef3e7edff19`.
+
+## Next slice
+
+**Family:** the magmator's and the thermo generator's tank/gauge hover tooltips - the magmator
+coverage table's `the FE gauge and tank hover tooltips | not ported - screen_tooltip work, the
+furnator's and thermo's rows`, which the reactor's slice 73 proved the pin can express. **Why it
+fits `machines`:** both screens' gauges and tank areas are drawn and their data slots are
+published; a tooltip is a read of the same slots on hover. **In-game assertion:** on a frozen
+magmator holding 1,000 mB of lava, park the cursor on the tank area (`ctl click-at` moves it) and
+assert the captured frame carries the tank tooltip box with `Stored: 1,000/4k mB` while a plain-point
+hover carries none, then park on the FE gauge and assert its stored/generates/max-extract lines.
+
+---
+
+## Slice 78 — re-cut to `ee172b7` (0.2.77, game 26.4.1)
+
+**Pin:** Horizon `ee172b7b26ebc080a62d0914363e5e3c4de68c84` + mixins
+`4b21053b491513f3991272cca1898e39889de06c`, launcher `0.2.123`, game **26.4.1**.
+The brief's stale `0.2.21`/`0a875da` premise was superseded by the port's own state at the gate
+(`0.2.76` at `7ec3f5b`, hosted green run 51009036599: 263 unit tests, `SHOT_GATE=PASS frames=41`,
+main `PASS`+`EXIT:0`, `SELFTEST=magmatortankclick` `EXIT:1`). This slice re-cuts 0.2.76 → 0.2.77
+at the campaign pin and re-proves the shipped behaviour at 26.4.1; slices 1–77 are not redone.
+
+**Gate:** `licence-gate.py powah` → `LGPL-3.0-only status=ported -> dispatchable`, exit 0;
+`dispatch-gate.py powah` → `OURS on main (status=ported): publish an Update`, exit 0.
+Pin surface delta: none of `ee172b7`'s 15 changed ids is named in `src/` (grep count 0);
+`src/runtime.rs` carried over unchanged.
+
+**Repin:** `ports/tools/repin-port.sh powah --bump patch --apply` (log
+`/tmp/opencode/powah-repin-apply.log`, exit 0): `horizon-mod.toml` version `0.2.76` → `0.2.77`,
+`[native] game` `26.3` → `26.4.1`, `horizon` `7ec3f5b46c…` → `ee172b7b26…`, `mixins`
+`e59da909…` → `4b21053b…`; `.horizon/sdk/` staged from `ports/_shared/sdk/ee172b7/`;
+`Cargo.toml` version bumped to `0.2.77`; `tools/e2e.sh` defaults re-pointed to
+`horizon-ee172b7/horizon-ctl` and `.local/horizon-client/26.4.1`.
+
+**Blocked-family re-gate (brief task 4, measured at `ee172b7`; evidence
+`ports/_shared/evidence/powah/recut-ee172b7/blocked-regate.txt`):**
+`ports/_shared/sdk/ee172b7/api-source/crates/horizon-mod-vocab/src/block/fluid_util.rs:44`
+ships `pub fn interact_with_fluid_handler`, which `src/powah.rs:5406` already calls beside
+`block_fluids` declarations at `src/lib.rs:142,162,181` — `blocked(mod-fluid-tank)` is discharged
+(slices 22/53/54/77). Uraninite's configured and placed features are carried under
+`data/powah/worldgen/{feature,placed_feature}/` (slice 24) and `ee172b7` ships
+`LevelRef::place_feature`/`place_placed_feature` — `blocked(uraninite-worldgen)` is discharged.
+Both surfaces exist and both families are already ported; no new family added.
+
+### Hosted proof (Tier G primary)
+
+`gh-slice.sh prepare powah` pushed `e184a15fb0b758af7926a2d831420c61484abc81` to
+`AdLf0208/powah_rearchitected@test/github-actions-powah`.
+
+| Run | Conclusion | Notes |
+|---|---|---|
+| **51653045323** (push twin) | `ladder=success e2e=failure` | Main e2e **PASS + EXIT:0**, `SHOT_GATE=PASS frames=41`, package deployed; the inverted leg ran generic `SELFTEST=1`, whose first-phase failure lacks the workflow's `(selftest, must fail)` marker — the known generic-inversion gap (notes, slice 72/75), not a product failure. |
+| **51662607016** (`workflow_dispatch -f selftest_name=magmatortankclick`) | **`ladder=success e2e=success`** | Delivery run on head `e184a15`: fmt `EXIT:0`; **263 passed, 0 failed**; clippy `EXIT:0` 0 warnings; package ×2 `BUILD_CMP=identical` **919,206 B** sha256 `c62c2169c1c4a8e1f56ea27bfe35ae51d19adb6cc6e98aa44c4602b14c59f216`; `check`/`fits` `EXIT:0` (`powah 0.2.77 … for 26.4.1`, `ee172b7  made for`); `SHOT_GATE=PASS frames=41`; main `PASS`+`EXIT:0`; inverted `SELFTEST=magmatortankclick` `EXIT:1` (`FAIL: SELFTEST flipped: the magmator tank read 1000 mB, the artefact's 1000, as it should (selftest: must fail)`). |
+
+Parsed 26.4.1 readbacks (`e2e-human.log`): magmator `fluid minecraft:lava 1000 mB`, cursor
+`minecraft:bucket`, tank frame `16` of 65 rows, second click `0 mB` and `minecraft:lava_bucket`
+back; thermo `fluid minecraft:water 1000 mB`, `16` rows, `0 mB` and `minecraft:water_bucket`
+back. Every carried recipe and all machine/screen families pass in the main leg.
+
+**Coverage.** Every family proven in game at `ee172b7`; the remaining `not ported` rows are
+unchanged from 0.2.76 (magmator/thermo tank+gauge hover tooltips, the furnace gauge's
+fade/heat animation, fluid tint, the guide book).
+
+**Package / publish.** `powah.hmod` **919,206 B**, sha256
+`c62c2169c1c4a8e1f56ea27bfe35ae51d19adb6cc6e98aa44c4602b14c59f216`, deployed by
+`gh-slice.sh mirror` (`package-deployed.txt`, run 51662607016). Publishable under
+LGPL-3.0-only rank 1, but **not published by this slice** — the brief instructs the orchestrator
+to append 0.2.77 to its retained PR.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 41 frame(s), sha256 2149c09673c354b9bee480e454848d2920239b010fd8c750b5a08db5b7c7bdc8, 58495eb97873439682026352fa2fc7cb196d4d21e5b2700394b33c50a8f2dba4, 433bdec207ad768327216a287eceda37151c1e65999a6f9806df69f15bb80987, d5f19e833a0ef8aedbbe85ab23130a87fda616ffbb85de5e87e8aeb3f906a89a, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the named-SELFTEST delivery leg ran as manual workflow_dispatch run 51662607016 on the GitHub-hosted ubuntu-24.04 runner); single backend: no other backend tried
+
+All 41 read-open verdicts with hashes: `ports/_shared/evidence/powah/shots-51662607016/read-verdict.txt`;
+`shots-manifest.txt` retained alongside. No frame contradicts its parsed assertion.
+
+CF: not-applicable (the brief forbids publishing — the orchestrator appends 0.2.77 to the retained PR — so no release artefact was published by this slice)
+
+## Next slice
+
+**Family:** the magmator's and the thermo generator's tank/gauge hover tooltips - the coverage
+row `the FE gauge and tank hover tooltips | not ported - screen_tooltip work, the furnator's
+and thermo's rows` (magmator slice 69, thermo slice 68). **Why it fits `machines`:** both
+screens' gauges and tank areas are drawn and their values published through menu data slots,
+and `screen_tooltip` is already wired on the furnator (`src/powah.rs:5955`) and reactor
+(`src/powah.rs:6575`) parts; the magmator (`6018`) and thermo (`6173`) parts need the same
+method plus a `runtime` tooltip rule. **In-game assertion:** on a frozen magmator holding
+1,000 mB of lava, park the cursor on the tank area (`ctl click-at`) and assert the captured
+frame carries the tank tooltip box with `Stored: 1,000/4k mB` while a plain-point hover carries
+none; then park on the FE gauge and assert its `Stored: 5,000/20k FE / Generates: 20 FE/t /
+Max Extract: 80 FE/t` lines; `SELFTEST=magmatortanktooltip` must fail on the tank line.

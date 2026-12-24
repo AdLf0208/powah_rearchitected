@@ -82,7 +82,7 @@ channel per owner, and a block's `ENERGY` capability is that channel — so two 
 one channel hold, give and show the same FE from anywhere in the level, and the charge
 outlives breaking either block and relaunching the world (the item carries nothing:
 `keepEnergy()` is false). A **cell** answers all six faces and takes an **energy cell
-item** into its extender slot, which adds that cell's capacity and its own charge to the
+item or a battery** into its extender slot, which adds that item's capacity and its own charge to the
 channel; a **gate** answers and pushes only on the face its `facing` names, moves at the
 cable's rate (`cableTransfer`) and cannot extend the network. The starter tier offers one
 channel, the nitro twelve (`TieredChannelValues`), and `/powah channel` is the GUI
@@ -144,7 +144,9 @@ discharger drains one in a slot and a cell charges one; upstream's `ENERGY_STORE
 port's single `minecraft:block_entity_data` store are one value, and every tier fits the SDK's i32
 (nitro's 2,000,000,000 is below i32::MAX, so no clamp is needed). The seven jar recipes craft.
 `/powah item <pos>` is an opt-in readout of the item's charge, capacity and transfer with the level's
-own clock — no existing `/powah info` line changed.
+own clock — no existing `/powah info` line changed. Both it and `/powah item <amount> <pos>` act on
+the machine's **first charge slot**: slot 0 for every machine except an ender cell or gate, whose
+slot 0 is the extender and whose charge slots are 1 and 2 (`chargeItems(1, 3)`).
 
 Slice 19 adds the **wrench** (`powah:wrench`) as a plain item. A right click with it held on a
 machine's face advances that face's transfer type by the jar's own cycle — `all → extract →
@@ -235,7 +237,7 @@ moves FE from the fuller store to the emptier one (a network never takes back wh
 
 ```text
 powah.hmod            the delivered package (horizon-mod.toml + Cargo.toml + src/ + assets/ + data/)
-horizon-mod.toml      the only manifest and identity: id, version 0.2.28, api 0.2, [native] pins
+horizon-mod.toml      the only manifest and identity: id, version 0.2.60, api 0.2, [native] pins
 Cargo.toml            one crate; its only dependency is horizon-mod-api from .horizon/sdk/
 src/lib.rs            the one `#[mod_api::horizon_mod] impl Hooks`
 src/powah.rs          the glue: the block entity Parts, the queue, the tier tables, the buffers, the cable network, the command
@@ -268,8 +270,9 @@ cargo horizon-mod fits powah.hmod --build nightly     # does it still fit that b
 ## In-game observability
 
 Slice 1 has no GUI, so the port adds these commands (recorded as harness additions,
-not upstream gameplay). `/powah channel` is slice 11's replacement for the ender
-block's GUI channel buttons (`SetChannelPacket`):
+not upstream gameplay). `/powah channel` is the command form of the ender block's
+GUI channel buttons (`SetChannelPacket`), which the ender cell screen now also answers
+(slice 60):
 
 ```
 /powah info <x> <y> <z>            # FE, carbon, burn state, capacity, comparator, an ender block's channel
@@ -310,6 +313,44 @@ SELFTEST=redstone GAME=<that game> tools/e2e.sh                    # the shut ga
 SELFTEST=comparator GAME=<that game> tools/e2e.sh                  # the comparator's reading
 SELFTEST=orb-comparator GAME=<that game> tools/e2e.sh              # the orb's stack count
 SELFTEST=side GAME=<that game> tools/e2e.sh                        # the none face stayed at 0 FE
+SELFTEST=furnatorbuttons GAME=<that game> tools/e2e.sh             # the furnator's redstone press left ignore
+SELFTEST=buttons GAME=<that game> tools/e2e.sh                     # the cell's redstone press left ignore
+SELFTEST=dischargerbuttons GAME=<that game> tools/e2e.sh           # the discharger's redstone press left ignore
+SELFTEST=creativegui GAME=<that game> tools/e2e.sh                 # the creative cell's use opened nothing
+SELFTEST=creativebuttons GAME=<that game> tools/e2e.sh             # the creative cell's redstone press left ignore
+SELFTEST=hoppergui GAME=<that game> tools/e2e.sh                   # the hopper's use opened nothing
+SELFTEST=hopperbuttons GAME=<that game> tools/e2e.sh               # the hopper's redstone press left ignore
+SELFTEST=solargui GAME=<that game> tools/e2e.sh                    # the solar's use opened nothing
+SELFTEST=solarbuttons GAME=<that game> tools/e2e.sh                # the solar's redstone press left ignore
+SELFTEST=thermogui GAME=<that game> tools/e2e.sh                   # the thermo's use opened nothing
+SELFTEST=thermobuttons GAME=<that game> tools/e2e.sh               # the thermo's redstone press left ignore
+SELFTEST=magmatorgui GAME=<that game> tools/e2e.sh                 # the magmator's use opened nothing
+SELFTEST=magmatorbuttons GAME=<that game> tools/e2e.sh             # the magmator's redstone press left ignore
+SELFTEST=transmittergui GAME=<that game> tools/e2e.sh              # the transmitter's use opened nothing
+SELFTEST=transmitterbuttons GAME=<that game> tools/e2e.sh          # the transmitter's redstone press left ignore
+SELFTEST=endercellgui GAME=<that game> tools/e2e.sh                # the ender cell's use opened nothing
+SELFTEST=endercellbuttons GAME=<that game> tools/e2e.sh            # the ender cell's redstone press left ignore
+SELFTEST=endercellchannel GAME=<that game> tools/e2e.sh            # the ender cell's channel press left channel 0
+SELFTEST=batteryextender GAME=<that game> tools/e2e.sh             # the battery left the channel's capacity alone
+SELFTEST=batteryenergy GAME=<that game> tools/e2e.sh               # the extender's charge stayed out of the channel
+SELFTEST=cellgauge GAME=<that game> tools/e2e.sh                   # the gauge drew 70 columns, not the artefact's 69
+SELFTEST=furnatorgauge GAME=<that game> tools/e2e.sh              # the FE gauge drew 10 rows, not the artefact's 9
+SELFTEST=dischargergauge GAME=<that game> tools/e2e.sh             # the gauge drew 83 columns, not the artefact's 82
+SELFTEST=hoppergauge GAME=<that game> tools/e2e.sh                 # the hopper's gauge drew 83 columns, not the artefact's 82
+SELFTEST=solargauge GAME=<that game> tools/e2e.sh                  # the solar panel's gauge drew 83 columns, not the artefact's 82
+SELFTEST=thermogauge GAME=<that game> tools/e2e.sh                 # the thermo's FE gauge drew 20 rows, not the artefact's 19
+SELFTEST=magmatorgauge GAME=<that game> tools/e2e.sh               # the magmator's FE gauge drew 10 rows, not the artefact's 9
+SELFTEST=transmittergauge GAME=<that game> tools/e2e.sh           # the transmitter's FE gauge drew 70 columns, not the artefact's 69
+SELFTEST=endercellgauge GAME=<that game> tools/e2e.sh            # the ender cell's FE gauge drew 70 columns, not the artefact's 69
+SELFTEST=reactorgauge GAME=<that game> tools/e2e.sh              # the reactor's FE gauge drew 20 rows, not the artefact's 19
+SELFTEST=reactortank GAME=<that game> tools/e2e.sh               # the reactor's coolant tank drew 66 rows, not the artefact's 65
+SELFTEST=reactorgui GAME=<that game> tools/e2e.sh                  # the reactor's use opened nothing
+SELFTEST=reactorbuttons GAME=<that game> tools/e2e.sh              # the reactor's redstone press left ignore
+SELFTEST=reactorgenmode GAME=<that game> tools/e2e.sh              # the reactor's gen-mode press left it off
+SELFTEST=reactorgenmodeicon GAME=<that game> tools/e2e.sh          # the reactor's on icon drew 25 red texels, not the artefact's 24
+SELFTEST=reactortankclick GAME=<that game> tools/e2e.sh             # the reactor's tank click read 1001 mB, not the artefact's 1000
+SELFTEST=magmatortankclick GAME=<that game> tools/e2e.sh            # the magmator's tank click read 1001 mB, not the artefact's 1000
+SELFTEST=endergategui GAME=<that game> tools/e2e.sh                # the ender gate's use opened nothing
 GAME=<that game> E2E_TMP=<scratch> tools/e2e-wrench.sh              # slice 19's bounded wrench leg
 GAME=<that game> E2E_TMP=<scratch> tools/e2e-rotate.sh              # slice 20's bounded rotate leg
 SELFTEST=rotate GAME=<that game> E2E_TMP=<scratch> tools/e2e-rotate.sh  # facing did NOT advance

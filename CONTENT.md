@@ -368,3 +368,220 @@ The id joins `powah:horizon/creative_tab/machines`. The already-carried
 `c:tools/wrench` item tag is deliberately not carried: it is a mod-compatibility tag with no
 effect in this port (no carried recipe or hook reads it). No asset, model, number or recipe is
 invented; `craft_check.py` crafts the wrench in game.
+
+## Later slices (20-49) - content notes
+
+The machine-screen slices (42-45) added the three menu declarations under
+`data/powah/horizon/menu/` - `energy_cell.json`, `furnator.json` and `discharger.json`, one
+per opened screen. **Slices 46, 47 and 48 (the discharger's and the furnator's screen buttons
+and the creative cell's open route, 0.2.46/0.2.47/0.2.48) changed no file here**: they are
+Rust only - the buttons are hit regions on the existing screens, and the creative cell shares
+the cell's declared menu rather than declaring its own.
+
+**Slice 49 (the creative cell's buttons, 0.2.49) changed no file here too**: it is Rust only -
+the same `EnergyCellScreen`'s side/all/redstone widgets, answered by the creative cell's Part
+through the pin's screen-click/menu-button pair. **Slice 50 (the hopper's screen, 0.2.50)** adds
+`data/powah/horizon/menu/energy_hopper.json` (`{"slots": 1, "data_slots": 0, "results": []}`):
+the hopper's own menu declaration, shared by its seven tiers. Its file name is the menu id
+(`powah:energy_hopper`), and the one slot is the pin's menu-type minimum - no face reaches it
+and the screen hides it, because upstream's `EnergyHopperContainer` holds only the player's 36.
+**Slice 51 (the hopper screen's buttons, 0.2.51) changed no file here**: it is Rust only - the
+side/all/redstone widgets `EnergyHopperScreen` inherits from `AbstractEnergyScreen`, answered by
+the hopper's Part through the pin's screen-click/menu-button pair.
+
+**Slice 52 (the solar panel's screen and its buttons, 0.2.52)** adds
+`data/powah/horizon/menu/solar.json` (`{"slots": 1, "data_slots": 0, "results": []}`): the solar's
+own menu declaration, shared by its seven tiers. Its file name is the menu id (`powah:solar`,
+upstream's `Containers.SOLAR`), and the one slot is the pin's menu-type minimum - the screen hides
+it, because upstream's `SolarContainer` adds no slot of its own (the tile's one charge slot stays
+automation-reachable). The rest of the slice is Rust: the `use_without_item` -> open route, the
+`WIDE_ENERGY` 176 x 141 screen and the side/all/redstone widgets, answered by the solar's Part.
+
+**Slice 53 (the thermo generator's screen and its buttons, 0.2.53)** adds
+`data/powah/horizon/menu/thermo.json` (`{"slots": 1, "data_slots": 0, "results": []}`): the thermo's
+own menu declaration, shared by its seven tiers. Its file name is the menu id (`powah:thermo`,
+upstream's `Containers.THERMO`), and its one slot is the generator's charge slot, which the screen
+shows at the jar's `(4, 54)` (upstream's `ThermoContainer` adds exactly that one). The rest of the
+slice is Rust: the `use_without_item` -> open route, the 176 x 166 `THERMO` screen and the
+side/all/redstone widgets, answered by the thermo's Part.
+
+**Slice 54 (the magmator's screen and its buttons, 0.2.54)** adds
+`data/powah/horizon/menu/magmator.json` (`{"slots": 1, "data_slots": 0, "results": []}`): the
+magmator's own menu declaration, shared by its seven tiers. Its file name is the menu id
+(`powah:magmator`, upstream's `Containers.MAGMATOR`), and its one slot is the generator's charge
+slot, which the screen shows at the jar's `(4, 54)` (upstream's `MagmatorContainer` adds exactly
+that one). The rest of the slice is Rust: the `use_without_item` -> open route, the 176 x 166
+`MAGMATOR` screen and the side/all/redstone widgets, answered by the magmator's Part.
+
+**Slice 55 (the player transmitter's screen and its buttons, 0.2.55)** adds
+`data/powah/horizon/menu/player_transmitter.json` (`{"slots": 1, "data_slots": 0, "results": []}`):
+the transmitter's own menu declaration, shared by its seven tiers. Its file name is the menu id
+(`powah:player_transmitter`, upstream's `Containers.PLAYER_TRANSMITTER`), and its one slot is the
+card slot, which the screen shows at the jar's `(4, 29)` with the player inventory's first row at
+`(8, 59)` on the 176 x 141 `PLAYER_TRANSMITTER` panel (upstream's `PlayerTransmitterContainer` adds
+exactly that one slot). The rest of the slice is Rust: the `use_without_item` -> open route and
+the side/all/redstone widgets, answered by the transmitter's Part.
+
+**Slice 56 (the ender cell's screen and its buttons, 0.2.56)** adds
+`data/powah/horizon/menu/ender_cell.json` (`{"slots": 3, "data_slots": 0, "results": []}`):
+the ender cell's own menu declaration, shared by its seven tiers. Its file name is the menu id
+(`powah:ender_cell`, upstream's `Containers.ENDER_CELL`), and its three slots are the
+`AbstractEnderTile` inventory: the extender at the jar's off-panel `(0, 1000)`, and the two charge
+slots the screen shows at `(4, 4)` and `(4, 29)` with the player inventory's first row at `(8, 82)`
+on the 176 x 164 `ENDER_CELL` panel (upstream's `EnderCellContainer` adds exactly those three).
+The rest of the slice is Rust: the `use_without_item` -> open route and the side/all/redstone
+widgets, answered by the ender cell's part.
+
+**Slice 57 (the reactor's screen and its buttons, 0.2.57)** adds
+`data/powah/horizon/menu/reactor.json` (`{"slots": 5, "data_slots": 0, "results": []}`):
+the reactor's own menu declaration, shared by its seven tiers and by the core and every part of
+the multiblock. Its file name is the menu id (`powah:reactor`, upstream's `Containers.REACTOR`),
+and its five slots are `ReactorTile`'s inventory - charge, fuel, carbon, redstone and solid
+coolant - which the screen shows at the jar's `(4, 54)`, `(73, 29)`, `(31, 6)`, `(31, 52)` and
+`(120, 52)` with the player inventory's first row at `(8, 84)` on the 176 x 166 `REACTOR` panel
+(upstream's `ReactorContainer` adds exactly those five). The rest of the slice is Rust: the
+`use_without_item` -> open route (a part forwards to its built core), the screen layout and the
+side/all/redstone widgets, answered by the reactor's part.
+
+**Slice 58 (the ender gate's screen, 0.2.58)** adds no content file: the gate already declares the
+ender cell's menu (`data/powah/horizon/menu/ender_cell.json`, the same `EnderCellContainer` menu
+type), and the jar registers no `EnderGateScreen` for it. The slice is Rust: the gate joins the
+ender cell's screen family (its empty-handed use opens the 176 x 164 panel titled by the gate), and
+its side widget presses answer only the block state's `facing` face, as `EnderGateTile.isEnergyPresent`
+does.
+
+**Slice 59 (the reactor's gen-mode widget, 0.2.59)** adds no content file either: the widget is the
+8 x 8 `IconButton` `ReactorScreen` draws from the REACTOR texture sheet, and the port's buttons are
+hit regions with no carried texture. The slice is Rust: the ninth button at `(leftPos - 11,
+topPos + 10)` toggles the saved `gen_mode`, and gen mode arms `checkGenMode`'s hysteresis on the
+buffer (full stops, 70% resumes), which `/powah info` reads back.
+
+**Slice 60 (the ender cell's channel buttons, 0.2.60)** adds no content file either: the buttons are
+the 12 x 12 `IconButton`s `EnderCellScreen` draws from the ENDER_CELL texture sheet
+(`ENDER_CELL_BTN_0/1`), and the port's buttons are hit regions with no carried texture. The slice
+is Rust: one button per tier channel at `(5 + i * 14, 55)`, each setting the saved channel (the
+jar's `SetChannelPacket`), which `/powah info` reads back.
+
+**Slice 63 (the energy cell screen's drawn FE gauge and text, 0.2.63)** adds
+`assets/powah/textures/gui/container/energy_cell.png` (901 B, sha256
+`419fabcdff3f66c0a9f8f5dd7bd081fb3751aeb30bf6477ebb05160f53bdba93`, byte-for-byte the jar's own
+entry), the 256 x 256 sheet the gauge is a region of. Upstream names it `lollipop:gui/container/energy_cell` (Powah's embedded lib
+namespace); this package has no `lollipop` owner, so it is carried under Powah's own namespace as
+`powah:gui/container/energy_cell`. The menu `data/powah/horizon/menu/energy_cell.json` grows from
+`data_slots: 0` to `6` (stored, capacity and transfer as low/high pairs, because a menu data slot
+crosses the wire as a short). The rest of the slice is Rust: `runtime.rs`'s gauge/text rules and
+`powah.rs`'s `screen_draw` for the cell family and the creative cell.
+
+**Slice 64 (the furnator screen's drawn gauges and burning buffer, 0.2.64)** adds
+`assets/powah/textures/gui/container/furnator.png` (2,256 B, sha256
+`c23bb0aa5464f618b9eb70a49208fcf12332f0dbee1792702c4459b4af21b7d9`, byte-for-byte the jar's own
+entry), the 256 x 256 sheet the FE gauge (14 x 39 at u=176, v=0), the carbon gauge (4 x 16 at
+u=190, v=0) and the burning buffer (11 x 18 at u=176, v=39) are regions of, carried under Powah's
+own namespace as `powah:gui/container/furnator`. The menu
+`data/powah/horizon/menu/furnator.json` grows from `data_slots: 0` to `10` (stored, capacity,
+max extract, carbon and carbon max as low/high pairs). The rest of the slice is Rust:
+`runtime.rs`'s gauge-row, data-slot and tooltip rules and `powah.rs`'s `screen_draw` /
+`screen_tooltip` for the furnator family, fed by the data slots the block entity publishes each
+tick.
+
+**Slice 65 (the discharger screen's drawn FE gauge and text, 0.2.65)** adds
+`assets/powah/textures/gui/container/discharger.png` (901 B, sha256
+`4b7a145c54f32269586053bebaf7e221c73b5c5001bb901b2d580058927e8e3b`, byte-for-byte the jar's own
+entry), the 256 x 256 sheet the FE gauge (164 x 37 at u=0, v=166) is a region of, carried under
+Powah's own namespace as `powah:gui/container/discharger`. The menu
+`data/powah/horizon/menu/discharger.json` grows from `data_slots: 0` to `6` (stored, capacity and
+max extract as low/high pairs). The rest of the slice is Rust: `runtime.rs`'s gauge-column and
+text rules and `powah.rs`'s `screen_draw` for the discharger family, fed by the data slots the
+block entity publishes each tick.
+
+**Slice 66 (the hopper screen's drawn FE gauge and text, 0.2.66)** adds
+`assets/powah/textures/gui/container/wide_energy.png` (669 B, sha256
+`ac0e6d256f92467c7bff4b268fa3e31d973179862543557b46b52916e00986bb`, byte-for-byte the jar's own
+entry), the 256 x 256 sheet the FE gauge (164 x 37 at u=0, v=141) is a region of, carried under
+Powah's own namespace as `powah:gui/container/wide_energy`. The menu
+`data/powah/horizon/menu/energy_hopper.json` grows from `data_slots: 0` to `6` (stored, capacity
+and transfer as low/high pairs). The rest of the slice is Rust: `runtime.rs`'s gauge-column and
+text rules and `powah.rs`'s `screen_draw` for the hopper family, fed by the data slots the block
+entity publishes each tick.
+
+**Slice 67 (the solar panel screen's drawn FE gauge and text, 0.2.67)** adds no asset: the solar
+screen draws the same `wide_energy.png` sheet slice 66 carried. The menu
+`data/powah/horizon/menu/solar.json` grows from `data_slots: 0` to `6` (stored, capacity and
+transfer as low/high pairs). The rest of the slice is Rust: `runtime.rs`'s gauge-column and text
+rules and `powah.rs`'s `screen_draw` for the solar family, fed by the data slots the block entity
+publishes each tick.
+
+**Slice 68 (the thermo generator screen's drawn FE gauge, coolant tank and percent text, 0.2.68)**
+adds `assets/powah/textures/gui/container/thermo.png` (1,233 B, sha256
+`9c96442882d26842ac7ff3ed241b2eed05809039c15affdd53c64dff92087b2a`, byte-for-byte the jar's own
+entry), the 256 x 256 sheet the FE gauge (14 x 39 at u=176, v=0) and the coolant tank backdrop
+(14 x 65 at 157, 5) are regions of, carried under Powah's own namespace as
+`powah:gui/container/thermo`. The menu `data/powah/horizon/menu/thermo.json` grows from
+`data_slots: 0` to `8` (stored, capacity, generating and coolant as low/high pairs). The rest of the
+slice is Rust: `runtime.rs`'s gauge-row, percent and data-slot rules and `powah.rs`'s `screen_draw`
+for the thermo family, fed by the data slots the block entity publishes each tick.
+
+**Slice 69 (the magmator screen's drawn FE gauge, burning buffer and lava tank, 0.2.69)** adds
+`assets/powah/textures/gui/container/magmator.png` (1,839 B, sha256
+`dedc963f569c216ab439b70435d0fae61c1b69d06fccb7a6f07a45441962f39a`, byte-for-byte the jar's own
+entry), the 256 x 256 sheet the burning buffer (11 x 18 at u=176, v=39) and the lava tank backdrop
+(14 x 65 at 157, 5) are regions of, carried under Powah's own namespace as
+`powah:gui/container/magmator` (the FE gauge is the furnator sheet's region, already carried). The
+menu `data/powah/horizon/menu/magmator.json` grows from `data_slots: 0` to `8` (stored, capacity,
+tank and lava buffer as low/high pairs). The rest of the slice is Rust: `runtime.rs`'s gauge-row,
+tank-row and data-slot rules and `powah.rs`'s `screen_draw` for the magmator family, fed by the
+data slots the block entity publishes each tick.
+
+**Slice 70 (the player transmitter screen's drawn FE gauge, card icon and text, 0.2.70)** adds
+`assets/powah/textures/gui/container/player_transmitter.png` (1,195 B, sha256
+`d7af44549cf1b1a40328ad127bb16588b8902432d55971c8ae9033f56cfb0be2`, byte-for-byte the jar's own
+entry), the 256 x 256 sheet the FE gauge (139 x 37 at u=0, v=141) and the card-present icon (6 x 6
+at u=176, v=0) are regions of, carried under Powah's own namespace as
+`powah:gui/container/player_transmitter`. The menu
+`data/powah/horizon/menu/player_transmitter.json` grows from `data_slots: 0` to `7` (stored,
+capacity and max extract as low/high pairs, then the card-present flag). The rest of the slice is
+Rust: `runtime.rs`'s gauge-column, text and data-slot rules and `powah.rs`'s `screen_draw` for the
+transmitter family, fed by the data slots the block entity publishes each tick.
+
+**Slice 71 (the ender cell screen's drawn FE gauge and text, 0.2.71)** adds
+`assets/powah/textures/gui/container/ender_cell.png` (1,074 B, sha256
+`ab638246102b9c69d25bc4cfc5cc8cf4a8c76dbcb2b3cecd6bf56a9573c74e1c`, byte-for-byte the jar's own
+entry), the 256 x 256 sheet the FE gauge (139 x 37 at u=0, v=164) is a region of, carried under
+Powah's own namespace as `powah:gui/container/ender_cell`. The menu
+`data/powah/horizon/menu/ender_cell.json` grows from `data_slots: 0` to `6` (the channel's stored,
+capacity and max extract as low/high pairs). The rest of the slice is Rust: `runtime.rs`'s
+gauge-column, text and data-slot rules and `powah.rs`'s `screen_draw` for the ender cell family,
+fed by the data slots the block entity publishes each tick.
+
+**Slice 72 (the reactor screen's drawn gauges, 0.2.72)** adds
+`assets/powah/textures/gui/container/reactor.png` (16,836 B, sha256
+`2ba6e8cb206c1b8596d365d8dce43b1461d7b04c44f1832b376493feaa58b674`, byte-for-byte the jar's own
+entry), the 256 x 256 sheet the six gauges are regions of (the 14 x 39 FE gauge at u=176, v=0; the
+5 x 48 fuel window at u=190, v=16; and the 5 x 16 carbon, 5 x 16 redstone, 5 x 16 solid coolant and
+4 x 18 temperature gauges at u=190/195/200/205, v=0), carried under Powah's own namespace as
+`powah:gui/container/reactor`. The menu `data/powah/horizon/menu/reactor.json` grows from
+`data_slots: 0` to `24` (the six gauge values and their maxima as low/high pairs). The rest of the
+slice is Rust: `runtime.rs`'s gauge-row and data-slot rules and `powah.rs`'s `screen_draw` for the
+reactor family, fed by the data slots the core publishes each tick.
+
+**Slice 73 (the reactor's coolant tank and tooltips, 0.2.73)** grows the reactor menu
+`data/powah/horizon/menu/reactor.json` from `data_slots: 24` to `36`: the tank's millibuckets and
+capacity, the auto-mode and running flags, the solid coolant's temperature and the tank fluid's
+coolant temperature ride as plain wide values after the six gauge pairs. No new content file: the
+tank area and the tooltips are Rust (`runtime.rs`'s tank-row and tooltip rules, `powah.rs`'s
+`screen_draw` tank fill and `screen_tooltip`), fed by the data slots the core publishes each tick.
+
+**Slice 74 (the reactor's gen-mode widget icon and background, 0.2.74)** adds no content file
+either: the 15 x 16 background at u=209, v=0 and the 8 x 8 off/on icon at u=224, v=0/8 are regions
+of the already-carried `reactor.png`, drawn by `powah.rs`'s `screen_draw` from the menu data slots
+the core publishes.
+
+**Slice 76 (the reactor's tank-area click, 0.2.75)** adds no content file either: the 14 x 65 tank
+area, its menu data slots and the carried `reactor.png` are already there. The click is Rust -
+`runtime.rs`'s tank-area hit test and container-move rule, `powah.rs`'s `screen_click` mapping and
+`menu_button` moving one fluid container between the cursor and the core's saved tank.
+
+**Slice 77 (the magmator's and the thermo generator's tank-area click, 0.2.76)** adds no content
+file either: both 14 x 65 tank areas, their menu data slots and the carried `magmator.png`/
+`thermo.png` are already there. The same Rust tank-area hit test and container-move rule now answer
+those two screens, with the machine's own 4,000 mB capacity.

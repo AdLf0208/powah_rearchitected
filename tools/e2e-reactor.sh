@@ -70,7 +70,7 @@ trap cleanup EXIT
 time_of() { sed -nE 's/.* t=([0-9]+)\)$/\1/p' <<<"$1"; }
 energy_of() { sed -nE 's/.* at [-0-9]+,[-0-9]+,[-0-9]+: ([0-9]+)\/[0-9]+ FE.*/\1/p' <<<"$1"; }
 field_num() { sed -nE "s/.*$1 (-?[0-9]+).*/\1/p" <<<"$2"; }
-temp_of() { sed -nE 's/.* temp ([0-9]+),.*/\1/p' <<<"$1"; }
+temp_of() { sed -nE 's/.* temp ([0-9]+)\/[0-9]+,.*/\1/p' <<<"$1"; }
 
 info() { # info X Y Z — a fresh reply, never a stale chat line
     local out line before before_t line_t tries
@@ -267,11 +267,11 @@ case "$line" in *"fluid minecraft:water 1000 mB"*) ;; *) fail "the core tank doe
 for _ in $(seq 1 40); do
     line=$(info 0 100 60)
     temp_now=$(temp_of "$line")
-    [ "$temp_now" -ge 77 ] && [ "$temp_now" -le 80 ] && break
+    [ "$temp_now" -ge 77000 ] && [ "$temp_now" -le 80000 ] && break
     ctl wait 25
 done
 echo "  cooled: $line"
-[ "$temp_now" -ge 77 ] && [ "$temp_now" -le 80 ] ||
+[ "$temp_now" -ge 77000 ] && [ "$temp_now" -le 80000 ] ||
     fail "the cooled reactor temperature did not settle at 700/9: $line"
 ctl wait 60
 csnap1=$(info 0 100 60)

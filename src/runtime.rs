@@ -498,6 +498,13 @@ pub struct Reactor {
     pub carbon_temp: i32,
     pub redstone_temp: i32,
     pub running: bool,
+    /// Gen mode (`ReactorTile.genModeOn`, saved as `gen_mode`): when on, the
+    /// hysteresis in [`Reactor::check_gen_mode`] stops generation at a full
+    /// buffer and resumes it at or below 70%.
+    pub gen_mode: bool,
+    /// Whether the tick's processes run (`ReactorTile.generate`, saved as
+    /// `generate`): true unless gen mode stopped the reactor at a full buffer.
+    pub generate: bool,
 }
 
 impl Default for Reactor {
@@ -519,6 +526,8 @@ impl Default for Reactor {
             carbon_temp: 0,
             redstone_temp: 0,
             running: false,
+            gen_mode: false,
+            generate: true,
         }
     }
 }
@@ -535,11 +544,46 @@ impl Reactor {
     }
 
     /// One server tick of `ReactorTile.postTick`'s in-build half (the caller
-    /// has already applied the redstone gate and the builder): process fuel,
-    /// carbon, redstone and temperature in upstream's order, then — while
-    /// `generating` (buffer not full, fuel aboard) — spend fuel at
-    /// `calcConsumption` and store `calcProduction` truncated.
+    /// has already applied the redstone gate and the builder): the `generate`
+    /// gate around the processes, then the gen-mode hysteresis.
+    ///
+    /// Upstream gates the four processes and production on
+    /// `checkRedstone() && generate`: with `generate` false nothing runs (the
+    /// fuel slot is not even loaded), and the reactor is not running.
+    /// `checkGenMode` runs after that block, gate or no gate, and can reopen
+    /// it for the next tick.
     pub fn tick(&mut self, tier: ReactorTier, inputs: ReactorInputs) -> ReactorTick {
+        let took = if self.generate {
+            self.process(tier, inputs)
+        } else {
+            self.running = false;
+            ReactorTick::default()
+        };
+        self.check_gen_mode(tier);
+        took
+    }
+
+    /// `ReactorTile.checkGenMode`: gen mode arms a hysteresis on the buffer.
+    /// At a full buffer generation stops; it resumes only once the buffer
+    /// reads at or below 70% (`Energy.getPercent`, `(long) (subSized() * 100)`
+    /// over a truncated `stored / capacity`). Upstream runs this check after
+    /// the gated process block, every built tick.
+    pub fn check_gen_mode(&mut self, tier: ReactorTier) {
+        if !self.gen_mode {
+            return;
+        }
+        if self.energy >= tier.capacity {
+            self.generate = false;
+        } else if (self.energy as f32 / tier.capacity as f32 * 100.0) as i64 <= 70 {
+            self.generate = true;
+        }
+    }
+
+    /// The process half of [`Reactor::tick`], run only while `generate` is on:
+    /// process fuel, carbon, redstone and temperature in upstream's order,
+    /// then — while `generating` (buffer not full, fuel aboard) — spend fuel
+    /// at `calcConsumption` and store `calcProduction` truncated.
+    fn process(&mut self, tier: ReactorTier, inputs: ReactorInputs) -> ReactorTick {
         // A `Ticker`'s three moves, upstream's exact arithmetic.
         fn empty(ticks: f64) -> bool {
             ticks <= 0.0
@@ -1375,11 +1419,14 @@ pub fn restored_energy(asked: i32, capacity: i32) -> i32 {
     clamp_energy(asked, capacity)
 }
 
-/// The Furnator's saved state: the buffer and the carbon left to burn.
+/// The Furnator's saved state: the buffer and the carbon left to burn, with
+/// the carbon's own maximum (`Ticker`'s `maxTicks`: the loaded fuel's
+/// `burnTime * energy_per_fuel_tick`), which the carbon gauge divides by.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Furnator {
     pub energy: i32,
     pub carbon: i32,
+    pub carbon_max: i32,
 }
 
 impl Furnator {
@@ -1414,6 +1461,8 @@ impl Furnator {
         self.carbon = i32::try_from(burn_time)
             .unwrap_or(i32::MAX)
             .saturating_mul(ENERGY_PER_FUEL_TICK);
+        // `Ticker.setAll`: the ticks and the maximum together.
+        self.carbon_max = self.carbon;
         true
     }
 
@@ -1426,6 +1475,10 @@ impl Furnator {
         if produced > 0 {
             self.energy += produced;
             self.carbon -= produced;
+            if self.carbon == 0 {
+                // The jar's `setAll(0)` when the ticker empties.
+                self.carbon_max = 0;
+            }
         }
         produced
     }
@@ -2119,10 +2172,17 @@ impl TransferType {
 }
 
 /// The six faces a fresh machine starts with: upstream's `SideConfig.init` fills every
-/// face with the storage's own `getTransferType()` (before NBT is read).
+/// face it can present with the storage's own `getTransferType()` (before NBT is read),
+/// and `setType` refuses a face `isEnergyPresent` denies, so those stay `NONE`.
 #[must_use]
-pub fn default_sides(default: TransferType) -> [TransferType; 6] {
-    [default; 6]
+pub fn default_sides(default: TransferType, faces: [bool; 6]) -> [TransferType; 6] {
+    std::array::from_fn(|face| {
+        if faces[face] {
+            default
+        } else {
+            TransferType::None
+        }
+    })
 }
 
 /// The face type the wrench's CONFIG-mode click leaves on a machine. Upstream's
@@ -2135,6 +2195,177 @@ pub fn default_sides(default: TransferType) -> [TransferType; 6] {
 #[must_use]
 pub fn wrench_next_face(current: TransferType, default: TransferType) -> TransferType {
     current.next(default)
+}
+
+// ---------------------------------------------------------------------------
+// The machine screens' buttons: `AbstractEnergyScreen` / `AbstractTileScreen`
+// ---------------------------------------------------------------------------
+
+/// The id of the all-sides button: upstream's `NextEnergyConfigPacket` sends
+/// `6` for `SideConfig.nextTypeAll`.
+pub const BUTTON_ALL_SIDES: i32 = 6;
+/// The id of the redstone button. Upstream sends it as its own packet
+/// (`NextRedstoneModePacket`); this port's one `menu_button` id space carries
+/// both, so the redstone widget takes the id after the seven side ones.
+pub const BUTTON_REDSTONE: i32 = 7;
+/// The id of the reactor's gen-mode widget. Upstream sends it as its own
+/// packet (`SwitchGenModePacket`); this port's one `menu_button` id space
+/// carries it too, after the redstone widget.
+pub const BUTTON_GEN_MODE: i32 = 8;
+/// The id of the first ender cell channel button. `EnderCellScreen.init` adds
+/// one `IconButton` per channel, and this port's one `menu_button` id space
+/// carries them after the gen-mode widget (upstream sends `SetChannelPacket`).
+pub const BUTTON_CHANNEL_FIRST: i32 = 9;
+/// The id of a left click in the reactor's tank area: `menu.interactWithTank(false)`
+/// (`tryEmptyContainer`, then `tryFillContainer` for an empty container). Upstream
+/// sends it as its own packet (`InteractWithTankPacket`); this port's one
+/// `menu_button` id space carries it after the twelve channel buttons.
+pub const BUTTON_TANK_SWIPE: i32 = BUTTON_CHANNEL_FIRST + 12;
+/// The id of a right click in the tank area: `menu.interactWithTank(true)`,
+/// the container filled from the tank only.
+pub const BUTTON_TANK_DRAIN: i32 = BUTTON_TANK_SWIPE + 1;
+
+/// What one button press changes on a machine.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonPress {
+    /// The redstone mode the machine saves now.
+    Redstone(RedstoneMode),
+    /// The six face types the machine saves now.
+    Sides([TransferType; 6]),
+}
+
+/// The button under a press at `at`, in GUI pixels from the screen's top left,
+/// or `None` over no button.
+#[must_use]
+pub fn screen_button(at: [f32; 2]) -> Option<i32> {
+    /// The jar's widgets as `(x, y, width, height, id)`, relative to the screen's
+    /// top left: the six side buttons in `Direction` ordinal order (DOWN..EAST),
+    /// the all-sides button, then the redstone button.
+    const BUTTONS: [(f32, f32, f32, f32, i32); 8] = [
+        (184.0, 20.0, 5.0, 5.0, 0),
+        (184.0, 8.0, 5.0, 5.0, 1),
+        (184.0, 14.0, 5.0, 5.0, 2),
+        (190.0, 20.0, 5.0, 5.0, 3),
+        (178.0, 14.0, 5.0, 5.0, 4),
+        (190.0, 14.0, 5.0, 5.0, 5),
+        (190.0, 8.0, 5.0, 5.0, BUTTON_ALL_SIDES),
+        (178.0, 34.0, 9.0, 8.0, BUTTON_REDSTONE),
+    ];
+    let [x, y] = at;
+    BUTTONS
+        .iter()
+        .find(|(bx, by, w, h, _)| x >= *bx && x < bx + w && y >= *by && y < by + h)
+        .map(|(.., id)| *id)
+}
+
+/// The reactor's gen-mode widget under a press at `at`, in GUI pixels from the
+/// screen's top left, or `None` over nothing. `ReactorScreen.init` adds an
+/// 8 x 8 `IconButton` at `(leftPos - 11, topPos + 10)` - outside the panel - so
+/// only the reactor's screen owns it; the caller decides the family.
+#[must_use]
+pub fn gen_mode_button(at: [f32; 2]) -> Option<i32> {
+    let [x, y] = at;
+    let inside = (-11.0..-3.0).contains(&x) && (10.0..18.0).contains(&y);
+    inside.then_some(BUTTON_GEN_MODE)
+}
+
+/// The channel button under a press at `at`, in GUI pixels from the screen's
+/// top left, or `None` over no button. `EnderCellScreen.init` adds a 12 x 12
+/// `IconButton` at `(leftPos + 5 + i * 14, topPos + 55)` for each of the tile's
+/// `getMaxChannels()` channels (`Textures.ENDER_CELL_BTN_0/1` are 12 x 12), so
+/// the caller passes the tier's channel count.
+#[must_use]
+pub fn channel_button(at: [f32; 2], channels: i32) -> Option<i32> {
+    let [x, y] = at;
+    if !(55.0..67.0).contains(&y) {
+        return None;
+    }
+    let mut left = 5.0;
+    for index in 0..channels.max(0) {
+        if (left..left + 12.0).contains(&x) {
+            return Some(BUTTON_CHANNEL_FIRST + index);
+        }
+        left += 14.0;
+    }
+    None
+}
+
+/// The channel a channel-button id selects, clamped to the tier's own count -
+/// the values upstream's GUI offers - or `None` for an id no channel button
+/// owns. Upstream's `SetChannelPacket` sets a `RangedInt(12)` that the screen
+/// gates with `getMaxChannels()`; this port clamps exactly like `/powah
+/// channel`.
+#[must_use]
+pub fn channel_press(id: i32, channels: i32) -> Option<i32> {
+    let index = id - BUTTON_CHANNEL_FIRST;
+    if !(0..MAX_CHANNELS).contains(&index) {
+        return None;
+    }
+    Some(channel_clamped(index, channels))
+}
+
+/// Upstream's `SideConfig.nextTypeAll`: when every face the machine can present
+/// agrees, advance each with `Transfer.next(default)`; otherwise put every present
+/// face back to `ALL`. A face `isEnergyPresent` denies keeps its saved type
+/// (`setType` refuses it).
+#[must_use]
+pub fn next_all_sides(
+    sides: [TransferType; 6],
+    default: TransferType,
+    faces: [bool; 6],
+) -> [TransferType; 6] {
+    let mut seen: Option<TransferType> = None;
+    let mut agree = true;
+    for face in 0..6 {
+        if !faces[face] {
+            continue;
+        }
+        match seen {
+            None => seen = Some(sides[face]),
+            Some(kind) if kind == sides[face] => {}
+            Some(_) => {
+                agree = false;
+                break;
+            }
+        }
+    }
+    std::array::from_fn(|face| {
+        if !faces[face] {
+            sides[face]
+        } else if agree {
+            sides[face].next(default)
+        } else {
+            TransferType::All
+        }
+    })
+}
+
+/// What button `id` changes, given the machine's saved redstone mode and face
+/// types, its own transfer type and which faces it can present
+/// (`isEnergyPresent`): the jar's `NextRedstoneModePacket` / `NextEnergyConfigPacket`
+/// effects without the network. `None` for an id no widget owns, and for a side
+/// widget whose face the machine does not present (`SideConfig.setType` refuses it).
+#[must_use]
+pub fn button_press(
+    id: i32,
+    mode: RedstoneMode,
+    sides: [TransferType; 6],
+    default: TransferType,
+    faces: [bool; 6],
+) -> Option<ButtonPress> {
+    if id == BUTTON_REDSTONE {
+        return Some(ButtonPress::Redstone(mode.next()));
+    }
+    if id == BUTTON_ALL_SIDES {
+        return Some(ButtonPress::Sides(next_all_sides(sides, default, faces)));
+    }
+    let face = usize::try_from(id).ok().filter(|face| *face < 6)?;
+    if !faces[face] {
+        return None;
+    }
+    let mut sides = sides;
+    sides[face] = sides[face].next(default);
+    Some(ButtonPress::Sides(sides))
 }
 
 /// The mode a held wrench is in. Upstream stores this on the stack as the `WRENCH_MODE`
@@ -2368,6 +2599,1463 @@ pub fn link_in_range(from: [i32; 3], to: [i32; 3], range: i32) -> bool {
     ((dx * dx + dy * dy + dz * dz).sqrt() as i32) <= range
 }
 
+// --- the energy cell screen's FE gauge and machine text ----------------------
+//
+// `EnergyCellScreen` draws its own gauge and two text lines over the panel the
+// port's `Screen` already lays out; this is the drawing half's pure rules. The
+// numbers are the jar's (tag v6.2.10, commit a5a8f25):
+// `Textures.ENERGY_CELL_GAUGE` is the 139 x 37 region at (0, 141) of
+// `assets/powah/textures/gui/container/energy_cell.png`, drawn at the panel's
+// (31, 6) scaled by `Energy.subSized()`; the text sits at (38, 13) and (38, 27)
+// in a 40 %-alpha black.
+
+/// The energy cell screen's FE gauge width in GUI pixels
+/// (`Textures.ENERGY_CELL_GAUGE`, `client/screen/Textures.java:23`).
+pub const CELL_GAUGE_WIDTH: i32 = 139;
+/// The gauge's height in GUI pixels (the same 139 x 37 region).
+pub const CELL_GAUGE_HEIGHT: i32 = 37;
+/// The gauge region's top edge in the screen texture (`Textures.ENERGY_CELL_GAUGE`'s v).
+pub const CELL_GAUGE_V: f32 = 141.0;
+/// The gauge's left edge on the panel (`EnergyCellScreen.drawBackground`).
+pub const CELL_GAUGE_X: f32 = 31.0;
+/// The gauge's top edge on the panel.
+pub const CELL_GAUGE_Y: f32 = 6.0;
+/// The two text lines' left column (`EnergyCellScreen.drawForeground`).
+pub const CELL_TEXT_X: f32 = 38.0;
+/// The stored line's top.
+pub const CELL_STORED_Y: f32 = 13.0;
+/// The transfer line's top.
+pub const CELL_TRANSFER_Y: f32 = 27.0;
+/// `(int) (255.0D * 1.0D * 0.4D) << 24`: the jar's 40 %-alpha black text.
+pub const CELL_TEXT_ARGB: u32 = 0x6600_0000;
+/// The menu data slots the cell screen reads: stored, capacity and max extract,
+/// each as a low/high pair (a menu data slot crosses the wire as a short).
+pub const CELL_DATA_SLOTS: usize = 6;
+/// `info.powah.unlimited`: what the creative cell prints instead of a number.
+pub const UNLIMITED_TEXT: &str = "Unlimited Powah!!!";
+
+/// The gauge's filled width in GUI pixels for a buffer of `stored` of `capacity` FE:
+/// `Energy.subSized()` (stored / capacity) scaled by the gauge's width and truncated,
+/// exactly as `Texture.drawScalableW` crops the gauge texture. Clamped to
+/// `0..=CELL_GAUGE_WIDTH`; a non-positive capacity or buffer is an empty gauge.
+#[must_use]
+pub fn gauge_columns(stored: i64, capacity: i64) -> i32 {
+    if capacity <= 0 || stored <= 0 {
+        return 0;
+    }
+    if stored >= capacity {
+        return CELL_GAUGE_WIDTH;
+    }
+    let fraction = stored as f32 / capacity as f32;
+    ((fraction * CELL_GAUGE_WIDTH as f32) as i32).clamp(0, CELL_GAUGE_WIDTH)
+}
+
+/// `Util.numFormat`: a whole number under 1,000 as-is, otherwise the largest
+/// suffix (k, M, B, T, P, E) with one decimal when the scaled value is under 100
+/// and has a fractional part (`1.5k`, but `1k` for 1,050 because 10.5 truncates).
+#[must_use]
+pub fn num_format(value: i64) -> String {
+    /// `Util.SUFFIXES`: the divisor and its suffix, ascending.
+    const SUFFIXES: [(i64, &str); 6] = [
+        (1_000, "k"),
+        (1_000_000, "M"),
+        (1_000_000_000, "B"),
+        (1_000_000_000_000, "T"),
+        (1_000_000_000_000_000, "P"),
+        (1_000_000_000_000_000_000, "E"),
+    ];
+    if value == i64::MIN {
+        // The artefact's own guard: negating MIN overflows.
+        return num_format(i64::MIN + 1);
+    }
+    if value < 0 {
+        return format!("-{}", num_format(-value));
+    }
+    if value < 1_000 {
+        return value.to_string();
+    }
+    let (divide_by, suffix) = SUFFIXES
+        .iter()
+        .rev()
+        .find(|(divisor, _)| *divisor <= value)
+        .copied()
+        .expect("a value of 1,000 or more has a suffix");
+    let truncated = value / (divide_by / 10);
+    // Java's `(truncated / 10d) != (truncated / 10)`: a non-zero last digit.
+    let has_decimal = truncated < 100 && truncated % 10 != 0;
+    if has_decimal {
+        format!("{}{suffix}", truncated as f64 / 10.0)
+    } else {
+        format!("{}{suffix}", truncated / 10)
+    }
+}
+
+/// `Util.addCommas` (`NumberFormat.getInstance(Locale.ROOT)`): the decimal
+/// digits grouped by three with commas, a leading `-` kept.
+#[must_use]
+pub fn add_commas(value: i64) -> String {
+    let digits = value.unsigned_abs().to_string();
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3 + 1);
+    if value < 0 {
+        out.push('-');
+    }
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+    out
+}
+
+/// The cell screen's first text line: `addCommas(stored) + "/" + numFormat(capacity)
+/// + " FE"`, or [`UNLIMITED_TEXT`] for the creative cell (`EnergyCellScreen.drawForeground`).
+#[must_use]
+pub fn cell_stored_line(stored: i64, capacity: i64, creative: bool) -> String {
+    if creative {
+        return UNLIMITED_TEXT.to_owned();
+    }
+    format!("{}/{} FE", add_commas(stored), num_format(capacity))
+}
+
+/// The cell screen's second text line: `numFormat(maxExtract) + " FE/t"`
+/// (`EnergyCellScreen.drawForeground`).
+#[must_use]
+pub fn cell_transfer_line(max_extract: i64) -> String {
+    format!("{} FE/t", num_format(max_extract))
+}
+
+/// The low and high short-carrying halves of a value, as the wire would carry them:
+/// the low half is a signed 16-bit read, the high half the next 16 bits.
+fn wide_slots(value: i64) -> [i32; 2] {
+    [
+        (value as u16) as i16 as i32,
+        ((value >> 16) as u16) as i16 as i32,
+    ]
+}
+
+/// One wide value back from its two slots: the 32-bit pattern, **sign-extended**
+/// so a negative value (the solid coolant's temperature) reads back as itself.
+fn wide_value(low: i32, high: i32) -> i64 {
+    i64::from((((high as u32) & 0xFFFF) << 16 | ((low as u32) & 0xFFFF)) as i32)
+}
+
+/// The cell screen's data slots: stored, capacity and max extract as low/high pairs.
+#[must_use]
+pub fn cell_data(stored: i64, capacity: i64, max_extract: i64) -> [i32; CELL_DATA_SLOTS] {
+    let [stored_low, stored_high] = wide_slots(stored);
+    let [capacity_low, capacity_high] = wide_slots(capacity);
+    let [extract_low, extract_high] = wide_slots(max_extract);
+    [
+        stored_low,
+        stored_high,
+        capacity_low,
+        capacity_high,
+        extract_low,
+        extract_high,
+    ]
+}
+
+/// The three values back from [`cell_data`]'s slots; a missing slot reads 0.
+#[must_use]
+pub fn cell_data_values(data: &[i32]) -> (i64, i64, i64) {
+    let slot = |index: usize| data.get(index).copied().unwrap_or(0);
+    let stored = wide_value(slot(0), slot(1));
+    let capacity = wide_value(slot(2), slot(3));
+    let max_extract = wide_value(slot(4), slot(5));
+    (stored, capacity, max_extract)
+}
+
+// The furnator screen's own drawing (`FurnatorScreen.drawBackground`), from the
+// same jar sheet as the panel: `assets/powah/textures/gui/container/furnator.png`.
+
+/// The FE gauge's left edge on the panel (`Textures.FURNATOR_GAUGE` at
+/// `leftPos + 5`).
+pub const FURNATOR_GAUGE_X: f32 = 5.0;
+/// The FE gauge's top edge on the panel.
+pub const FURNATOR_GAUGE_Y: f32 = 5.0;
+/// The FE gauge's size: 14 x 39, filled from the bottom.
+pub const FURNATOR_GAUGE_WIDTH: i32 = 14;
+pub const FURNATOR_GAUGE_HEIGHT: i32 = 39;
+/// The FE gauge's region in the sheet (`u=176, v=0`).
+pub const FURNATOR_GAUGE_U: f32 = 176.0;
+pub const FURNATOR_GAUGE_V: f32 = 0.0;
+/// The carbon gauge's left edge on the panel (`Textures.FURNATOR_CARBON_GAUGE` at
+/// `leftPos + 110`).
+pub const FURNATOR_CARBON_X: f32 = 110.0;
+/// The carbon gauge's top edge on the panel.
+pub const FURNATOR_CARBON_Y: f32 = 18.0;
+/// The carbon gauge's size: 4 x 16, filled from the bottom.
+pub const FURNATOR_CARBON_WIDTH: i32 = 4;
+pub const FURNATOR_CARBON_HEIGHT: i32 = 16;
+/// The carbon gauge's region in the sheet (`u=190, v=0`).
+pub const FURNATOR_CARBON_U: f32 = 190.0;
+pub const FURNATOR_CARBON_V: f32 = 0.0;
+/// The burning buffer's top-left on the panel and its size
+/// (`Textures.FURNATOR_BUFFER` at `leftPos + 94, topPos + 43`).
+pub const FURNATOR_BUFFER_X: f32 = 94.0;
+pub const FURNATOR_BUFFER_Y: f32 = 43.0;
+pub const FURNATOR_BUFFER_WIDTH: i32 = 11;
+pub const FURNATOR_BUFFER_HEIGHT: i32 = 18;
+/// The burning buffer's region in the sheet (`u=176, v=39`).
+pub const FURNATOR_BUFFER_U: f32 = 176.0;
+pub const FURNATOR_BUFFER_V: f32 = 39.0;
+/// The menu data slots the furnator screen reads: stored, capacity, max extract,
+/// carbon and carbon max, each as a low/high pair.
+pub const FURNATOR_DATA_SLOTS: usize = 10;
+
+/// A gauge's filled extent along one axis for a buffer of `stored` of
+/// `capacity`: `(int) ((stored / capacity) * extent)`, exactly as
+/// `Texture.drawScalableH`/`W` crop the jar's gauge (`Energy.subSized()` x the
+/// texture's height or width, truncated). Clamped to `0..=extent`; a
+/// non-positive capacity or buffer is an empty gauge.
+#[must_use]
+pub fn gauge_rows(stored: i64, capacity: i64, extent: i32) -> i32 {
+    if capacity <= 0 || stored <= 0 || extent <= 0 {
+        return 0;
+    }
+    if stored >= capacity {
+        return extent;
+    }
+    let fraction = stored as f32 / capacity as f32;
+    ((fraction * extent as f32) as i32).clamp(0, extent)
+}
+
+/// The furnator screen's data slots: stored, capacity, max extract, carbon and
+/// carbon max as low/high pairs.
+#[must_use]
+pub fn furnator_data(
+    stored: i64,
+    capacity: i64,
+    max_extract: i64,
+    carbon: i64,
+    carbon_max: i64,
+) -> [i32; FURNATOR_DATA_SLOTS] {
+    let [stored_low, stored_high] = wide_slots(stored);
+    let [capacity_low, capacity_high] = wide_slots(capacity);
+    let [extract_low, extract_high] = wide_slots(max_extract);
+    let [carbon_low, carbon_high] = wide_slots(carbon);
+    let [max_low, max_high] = wide_slots(carbon_max);
+    [
+        stored_low,
+        stored_high,
+        capacity_low,
+        capacity_high,
+        extract_low,
+        extract_high,
+        carbon_low,
+        carbon_high,
+        max_low,
+        max_high,
+    ]
+}
+
+/// The five values back from [`furnator_data`]'s slots; a missing slot reads 0.
+#[must_use]
+pub fn furnator_data_values(data: &[i32]) -> (i64, i64, i64, i64, i64) {
+    let slot = |index: usize| data.get(index).copied().unwrap_or(0);
+    (
+        wide_value(slot(0), slot(1)),
+        wide_value(slot(2), slot(3)),
+        wide_value(slot(4), slot(5)),
+        wide_value(slot(6), slot(7)),
+        wide_value(slot(8), slot(9)),
+    )
+}
+
+/// The tooltip lines at `at` on the furnator screen: over the FE gauge the
+/// jar's stored / generates / max extract lines, over the carbon gauge its
+/// `Carbon` line, and none over anything else (`FurnatorScreen.renderTooltip`,
+/// each texture's `isMouseOver` rectangle).
+#[must_use]
+pub fn furnator_tooltip(
+    at: [f32; 2],
+    stored: i64,
+    capacity: i64,
+    generation: i64,
+    max_extract: i64,
+) -> Vec<String> {
+    let [x, y] = at;
+    let over = |left: f32, top: f32, width: i32, height: i32| {
+        x >= left && y >= top && x < left + width as f32 && y < top + height as f32
+    };
+    if over(
+        FURNATOR_GAUGE_X,
+        FURNATOR_GAUGE_Y,
+        FURNATOR_GAUGE_WIDTH,
+        FURNATOR_GAUGE_HEIGHT,
+    ) {
+        return vec![
+            format!("Stored: {}/{} FE", add_commas(stored), num_format(capacity)),
+            format!("Generates: {} FE/t", num_format(generation)),
+            format!("Max Extract: {} FE/t", num_format(max_extract)),
+        ];
+    }
+    if over(
+        FURNATOR_CARBON_X,
+        FURNATOR_CARBON_Y,
+        FURNATOR_CARBON_WIDTH,
+        FURNATOR_CARBON_HEIGHT,
+    ) {
+        return vec!["Carbon".to_owned()];
+    }
+    Vec::new()
+}
+
+// The discharger screen's own drawing (`DischargerScreen.drawBackground`), from
+// the same jar sheet as its panel: `assets/powah/textures/gui/container/discharger.png`.
+
+/// The FE gauge's left edge on the panel (`Textures.DISCHARGER_GAUGE` at
+/// `leftPos + 6`).
+pub const DISCHARGER_GAUGE_X: f32 = 6.0;
+/// The FE gauge's top edge on the panel.
+pub const DISCHARGER_GAUGE_Y: f32 = 6.0;
+/// The FE gauge's width in GUI pixels (`Textures.DISCHARGER_GAUGE`, 164 x 37,
+/// filled from the left by `drawScalableW`).
+pub const DISCHARGER_GAUGE_WIDTH: i32 = 164;
+/// The gauge's height in GUI pixels (the same 164 x 37 region).
+pub const DISCHARGER_GAUGE_HEIGHT: i32 = 37;
+/// The gauge region's top edge in the screen texture (`Textures.DISCHARGER_GAUGE`'s v).
+pub const DISCHARGER_GAUGE_V: f32 = 166.0;
+/// The two text lines' left column (`DischargerScreen.drawForeground`).
+pub const DISCHARGER_TEXT_X: f32 = 12.0;
+/// The stored line's top.
+pub const DISCHARGER_STORED_Y: f32 = 13.0;
+/// The transfer line's top.
+pub const DISCHARGER_TRANSFER_Y: f32 = 27.0;
+/// The menu data slots the discharger screen reads: stored, capacity and max
+/// extract, each as a low/high pair (a menu data slot crosses the wire as a short).
+pub const DISCHARGER_DATA_SLOTS: usize = 6;
+
+/// The gauge's filled width in GUI pixels for a buffer of `stored` of `capacity`
+/// FE: `Energy.subSized()` (stored / capacity) scaled by the discharger gauge's
+/// 164 columns and truncated, exactly as `Texture.drawScalableW` crops it.
+#[must_use]
+pub fn discharger_gauge_columns(stored: i64, capacity: i64) -> i32 {
+    gauge_rows(stored, capacity, DISCHARGER_GAUGE_WIDTH)
+}
+
+/// The two text lines every `AbstractEnergyScreen` draws (`drawForeground`):
+/// `addCommas(stored)/numFormat(capacity) FE` and `numFormat(maxExtract) FE/t`.
+fn energy_lines(stored: i64, capacity: i64, max_extract: i64) -> (String, String) {
+    (
+        format!("{}/{} FE", add_commas(stored), num_format(capacity)),
+        format!("{} FE/t", num_format(max_extract)),
+    )
+}
+
+/// The discharger screen's two text lines (`DischargerScreen.drawForeground`):
+/// `addCommas(stored)/numFormat(capacity) FE` and `numFormat(maxExtract) FE/t`.
+#[must_use]
+pub fn discharger_lines(stored: i64, capacity: i64, max_extract: i64) -> (String, String) {
+    energy_lines(stored, capacity, max_extract)
+}
+
+// The hopper screen's own drawing (`EnergyHopperScreen.drawBackground`), from
+// `Textures.WIDE_ENERGY`: `assets/powah/textures/gui/container/wide_energy.png`,
+// the 176 x 141 panel whose 164 x 37 gauge sits at v=141.
+
+/// The FE gauge's left edge on the panel (`Textures.WIDE_ENERGY_GAUGE` at
+/// `leftPos + 6`).
+pub const HOPPER_GAUGE_X: f32 = 6.0;
+/// The FE gauge's top edge on the panel.
+pub const HOPPER_GAUGE_Y: f32 = 6.0;
+/// The FE gauge's width in GUI pixels (`Textures.WIDE_ENERGY_GAUGE`, 164 x 37,
+/// filled from the left by `drawScalableW`).
+pub const HOPPER_GAUGE_WIDTH: i32 = 164;
+/// The gauge's height in GUI pixels (the same 164 x 37 region).
+pub const HOPPER_GAUGE_HEIGHT: i32 = 37;
+/// The gauge region's top edge in the screen texture (`Textures.WIDE_ENERGY_GAUGE`'s v).
+pub const HOPPER_GAUGE_V: f32 = 141.0;
+/// The two text lines' left column (`EnergyHopperScreen.drawForeground`).
+pub const HOPPER_TEXT_X: f32 = 12.0;
+/// The stored line's top.
+pub const HOPPER_STORED_Y: f32 = 13.0;
+/// The transfer line's top.
+pub const HOPPER_TRANSFER_Y: f32 = 27.0;
+/// The menu data slots the hopper screen reads: stored, capacity and max
+/// extract, each as a low/high pair (a menu data slot crosses the wire as a short).
+pub const HOPPER_DATA_SLOTS: usize = 6;
+
+/// The gauge's filled width in GUI pixels for a buffer of `stored` of `capacity`
+/// FE: `Energy.subSized()` (stored / capacity) scaled by the hopper gauge's
+/// 164 columns and truncated, exactly as `Texture.drawScalableW` crops it.
+#[must_use]
+pub fn hopper_gauge_columns(stored: i64, capacity: i64) -> i32 {
+    gauge_rows(stored, capacity, HOPPER_GAUGE_WIDTH)
+}
+
+/// The hopper screen's two text lines (`EnergyHopperScreen.drawForeground`):
+/// `addCommas(stored)/numFormat(capacity) FE` and `numFormat(maxExtract) FE/t`.
+#[must_use]
+pub fn hopper_lines(stored: i64, capacity: i64, max_extract: i64) -> (String, String) {
+    energy_lines(stored, capacity, max_extract)
+}
+
+// The solar panel screen's own drawing (`SolarScreen.drawBackground`), from
+// `Textures.WIDE_ENERGY` - the same `wide_energy.png` sheet and geometry the
+// hopper screen draws: the 176 x 141 panel whose 164 x 37 gauge sits at v=141.
+
+/// The FE gauge's left edge on the panel (`Textures.WIDE_ENERGY_GAUGE` at
+/// `leftPos + 6`).
+pub const SOLAR_GAUGE_X: f32 = 6.0;
+/// The FE gauge's top edge on the panel.
+pub const SOLAR_GAUGE_Y: f32 = 6.0;
+/// The FE gauge's width in GUI pixels (`Textures.WIDE_ENERGY_GAUGE`, 164 x 37,
+/// filled from the left by `drawScalableW`).
+pub const SOLAR_GAUGE_WIDTH: i32 = 164;
+/// The gauge's height in GUI pixels (the same 164 x 37 region).
+pub const SOLAR_GAUGE_HEIGHT: i32 = 37;
+/// The gauge region's top edge in the screen texture (`Textures.WIDE_ENERGY_GAUGE`'s v).
+pub const SOLAR_GAUGE_V: f32 = 141.0;
+/// The two text lines' left column (`SolarScreen.drawForeground`).
+pub const SOLAR_TEXT_X: f32 = 12.0;
+/// The stored line's top.
+pub const SOLAR_STORED_Y: f32 = 13.0;
+/// The transfer line's top.
+pub const SOLAR_TRANSFER_Y: f32 = 27.0;
+/// The menu data slots the solar screen reads: stored, capacity and max
+/// extract, each as a low/high pair (a menu data slot crosses the wire as a short).
+pub const SOLAR_DATA_SLOTS: usize = 6;
+
+/// The gauge's filled width in GUI pixels for a buffer of `stored` of `capacity`
+/// FE: `Energy.subSized()` (stored / capacity) scaled by the solar gauge's
+/// 164 columns and truncated, exactly as `Texture.drawScalableW` crops it.
+#[must_use]
+pub fn solar_gauge_columns(stored: i64, capacity: i64) -> i32 {
+    gauge_rows(stored, capacity, SOLAR_GAUGE_WIDTH)
+}
+
+/// The solar screen's two text lines (`SolarScreen.drawForeground`):
+/// `addCommas(stored)/numFormat(capacity) FE` and `numFormat(maxExtract) FE/t`.
+#[must_use]
+pub fn solar_lines(stored: i64, capacity: i64, max_extract: i64) -> (String, String) {
+    energy_lines(stored, capacity, max_extract)
+}
+
+// The thermo generator screen's own drawing (`ThermoScreen.drawBackground`),
+// from the same jar sheet as its panel:
+// `assets/powah/textures/gui/container/thermo.png`.
+
+/// The FE gauge's left edge on the panel (`Textures.THERMO_GAUGE` at
+/// `leftPos + 5`).
+pub const THERMO_GAUGE_X: f32 = 5.0;
+/// The FE gauge's top edge on the panel.
+pub const THERMO_GAUGE_Y: f32 = 5.0;
+/// The FE gauge's width in GUI pixels (`Textures.THERMO_GAUGE`, 14 x 39,
+/// filled from the bottom by `drawScalableH`).
+pub const THERMO_GAUGE_WIDTH: i32 = 14;
+/// The FE gauge's height in GUI pixels (the same 14 x 39 region).
+pub const THERMO_GAUGE_HEIGHT: i32 = 39;
+/// The FE gauge's region in the sheet (`u=176, v=0`).
+pub const THERMO_GAUGE_U: f32 = 176.0;
+/// The gauge region's top edge in the screen texture.
+pub const THERMO_GAUGE_V: f32 = 0.0;
+/// The coolant tank area's left edge on the panel (`addTankArea(te::getTank,
+/// 157, 5, 14, 65, "info.lollipop.coolant", …)`).
+pub const THERMO_TANK_X: f32 = 157.0;
+/// The coolant tank area's top edge on the panel.
+pub const THERMO_TANK_Y: f32 = 5.0;
+/// The coolant tank area's width in GUI pixels.
+pub const THERMO_TANK_WIDTH: i32 = 14;
+/// The coolant tank area's height in GUI pixels.
+pub const THERMO_TANK_HEIGHT: i32 = 65;
+/// The percent line's left column (`ThermoScreen.drawBackground`).
+pub const THERMO_PERCENT_X: f32 = 34.0;
+/// The percent line's top.
+pub const THERMO_PERCENT_Y: f32 = 10.0;
+/// The percent line's colour: the jar's `5592405` (`0x555555`, dark gray).
+pub const THERMO_PERCENT_ARGB: u32 = 0xFF55_5555;
+/// The coolant fill's colour in the tank area: vanilla water's tint, opaque.
+/// Upstream draws the fluid's still texture tinted with its own colour; the
+/// pin's only coolant is water and the SDK exposes no fluid tint, so the port
+/// fills the measured fraction in that one colour.
+pub const THERMO_COOLANT_ARGB: u32 = 0xFF3F_76E4;
+/// The menu data slots the thermo screen reads: stored, capacity, generating
+/// and coolant, each as a low/high pair (a menu data slot crosses the wire as
+/// a short).
+pub const THERMO_DATA_SLOTS: usize = 8;
+
+/// The thermo screen's data slots: stored, capacity, generating and coolant
+/// as low/high pairs.
+#[must_use]
+pub fn thermo_data(
+    stored: i64,
+    capacity: i64,
+    generating: i64,
+    coolant: i64,
+) -> [i32; THERMO_DATA_SLOTS] {
+    let [stored_low, stored_high] = wide_slots(stored);
+    let [capacity_low, capacity_high] = wide_slots(capacity);
+    let [generating_low, generating_high] = wide_slots(generating);
+    let [coolant_low, coolant_high] = wide_slots(coolant);
+    [
+        stored_low,
+        stored_high,
+        capacity_low,
+        capacity_high,
+        generating_low,
+        generating_high,
+        coolant_low,
+        coolant_high,
+    ]
+}
+
+/// The FE gauge's filled rows for a buffer of `stored` of `capacity` FE:
+/// `Energy.subSized()` scaled by the gauge's 39 rows and truncated, exactly as
+/// `Texture.drawScalableH` crops it.
+#[must_use]
+pub fn thermo_gauge_rows(stored: i64, capacity: i64) -> i32 {
+    gauge_rows(stored, capacity, THERMO_GAUGE_HEIGHT)
+}
+
+/// The coolant area's filled rows for `coolant` of the tank's 4,000 mB:
+/// `Draw.gaugeV`'s fraction scaled by the area's 65 rows and truncated.
+#[must_use]
+pub fn thermo_tank_rows(coolant: i64) -> i32 {
+    gauge_rows(
+        coolant,
+        i64::from(THERMO_TANK_CAPACITY_MB),
+        THERMO_TANK_HEIGHT,
+    )
+}
+
+/// The four values back from [`thermo_data`]'s slots; a missing slot reads 0.
+#[must_use]
+pub fn thermo_data_values(data: &[i32]) -> (i64, i64, i64, i64) {
+    let slot = |index: usize| data.get(index).copied().unwrap_or(0);
+    (
+        wide_value(slot(0), slot(1)),
+        wide_value(slot(2), slot(3)),
+        wide_value(slot(4), slot(5)),
+        wide_value(slot(6), slot(7)),
+    )
+}
+
+/// The percent of a thermo's generation: `(100 * generating) / generation`,
+/// upstream's `ThermoScreen.drawBackground` (integer division, 0 with no
+/// generation).
+#[must_use]
+pub fn thermo_percent(generating: i64, generation: i64) -> i64 {
+    if generation <= 0 {
+        return 0;
+    }
+    (100 * generating) / generation
+}
+
+/// The percent line: `percent + "% (" + generating + " FE/t)"`.
+#[must_use]
+pub fn thermo_percent_line(generating: i64, generation: i64) -> String {
+    format!(
+        "{}% ({} FE/t)",
+        thermo_percent(generating, generation),
+        generating
+    )
+}
+
+// The magmator screen's own drawing (`MagmatorScreen.drawBackground`): its FE
+// gauge is a region of the furnator sheet (`Textures.FURNATOR_GAUGE`), its
+// burning buffer and its tank backdrop regions of
+// `assets/powah/textures/gui/container/magmator.png`.
+
+/// The FE gauge's left edge on the panel (`Textures.FURNATOR_GAUGE` at
+/// `leftPos + 5`).
+pub const MAGMATOR_GAUGE_X: f32 = 5.0;
+/// The FE gauge's top edge on the panel.
+pub const MAGMATOR_GAUGE_Y: f32 = 5.0;
+/// The FE gauge's width in GUI pixels (`Textures.FURNATOR_GAUGE`, 14 x 39,
+/// filled from the bottom by `drawScalableH`).
+pub const MAGMATOR_GAUGE_WIDTH: i32 = 14;
+/// The FE gauge's height in GUI pixels (the same 14 x 39 region).
+pub const MAGMATOR_GAUGE_HEIGHT: i32 = 39;
+/// The FE gauge's region in the furnator sheet (`u=176, v=0`).
+pub const MAGMATOR_GAUGE_U: f32 = 176.0;
+/// The gauge region's top edge in the furnator sheet.
+pub const MAGMATOR_GAUGE_V: f32 = 0.0;
+/// The lava tank area's left edge on the panel (`addTankArea(te::getTank, 157,
+/// 5, 14, 65, …)`).
+pub const MAGMATOR_TANK_X: f32 = 157.0;
+/// The lava tank area's top edge on the panel.
+pub const MAGMATOR_TANK_Y: f32 = 5.0;
+/// The lava tank area's width in GUI pixels.
+pub const MAGMATOR_TANK_WIDTH: i32 = 14;
+/// The lava tank area's height in GUI pixels.
+pub const MAGMATOR_TANK_HEIGHT: i32 = 65;
+/// The burning buffer's left edge on the panel (`Textures.MAGMATOR_BUFFER` at
+/// `leftPos + 83`).
+pub const MAGMATOR_BUFFER_X: f32 = 83.0;
+/// The burning buffer's top edge on the panel.
+pub const MAGMATOR_BUFFER_Y: f32 = 29.0;
+/// The burning buffer's width in GUI pixels.
+pub const MAGMATOR_BUFFER_WIDTH: i32 = 11;
+/// The burning buffer's height in GUI pixels (the same 11 x 18 region).
+pub const MAGMATOR_BUFFER_HEIGHT: i32 = 18;
+/// The burning buffer's region in the magmator sheet (`u=176, v=39`).
+pub const MAGMATOR_BUFFER_U: f32 = 176.0;
+/// The burning buffer's top edge in the magmator sheet.
+pub const MAGMATOR_BUFFER_V: f32 = 39.0;
+/// The lava fill's colour in the tank area: lava's still texture averaged
+/// (212, 90, 18), opaque. Upstream tints the fluid's still texture with its own
+/// colour; the SDK exposes no fluid tint, so the port fills the measured
+/// fraction in that one colour.
+pub const MAGMATOR_LAVA_ARGB: u32 = 0xFFD4_5A12;
+/// The menu data slots the magmator screen reads: stored, capacity, tank and
+/// lava buffer, each as a low/high pair (a menu data slot crosses the wire as a
+/// short).
+pub const MAGMATOR_DATA_SLOTS: usize = 8;
+
+/// The magmator screen's data slots: stored, capacity, tank and lava buffer as
+/// low/high pairs.
+#[must_use]
+pub fn magmator_data(
+    stored: i64,
+    capacity: i64,
+    tank: i64,
+    buffer: i64,
+) -> [i32; MAGMATOR_DATA_SLOTS] {
+    let [stored_low, stored_high] = wide_slots(stored);
+    let [capacity_low, capacity_high] = wide_slots(capacity);
+    let [tank_low, tank_high] = wide_slots(tank);
+    let [buffer_low, buffer_high] = wide_slots(buffer);
+    [
+        stored_low,
+        stored_high,
+        capacity_low,
+        capacity_high,
+        tank_low,
+        tank_high,
+        buffer_low,
+        buffer_high,
+    ]
+}
+
+/// The FE gauge's filled rows for a buffer of `stored` of `capacity` FE:
+/// `Energy.subSized()` scaled by the gauge's 39 rows and truncated, exactly as
+/// `Texture.drawScalableH` crops it.
+#[must_use]
+pub fn magmator_gauge_rows(stored: i64, capacity: i64) -> i32 {
+    gauge_rows(stored, capacity, MAGMATOR_GAUGE_HEIGHT)
+}
+
+/// The lava tank area's filled rows for `tank` of the tank's 4,000 mB:
+/// `Draw.gaugeV`'s fraction scaled by the area's 65 rows and truncated.
+#[must_use]
+pub fn magmator_tank_rows(tank: i64) -> i32 {
+    gauge_rows(
+        tank,
+        i64::from(MAGMATOR_TANK_CAPACITY_MB),
+        MAGMATOR_TANK_HEIGHT,
+    )
+}
+
+/// The four values back from [`magmator_data`]'s slots; a missing slot reads 0.
+#[must_use]
+pub fn magmator_data_values(data: &[i32]) -> (i64, i64, i64, i64) {
+    let slot = |index: usize| data.get(index).copied().unwrap_or(0);
+    (
+        wide_value(slot(0), slot(1)),
+        wide_value(slot(2), slot(3)),
+        wide_value(slot(4), slot(5)),
+        wide_value(slot(6), slot(7)),
+    )
+}
+
+// The player transmitter screen's own drawing (`PlayerTransmitterScreen.drawBackground`):
+// its FE gauge and its card-present icon are regions of
+// `assets/powah/textures/gui/container/player_transmitter.png`, the 176 x 141 panel.
+
+/// The FE gauge's left edge on the panel (`Textures.PLAYER_TRANSMITTER_GAUGE` at
+/// `leftPos + 31`).
+pub const TRANSMITTER_GAUGE_X: f32 = 31.0;
+/// The FE gauge's top edge on the panel.
+pub const TRANSMITTER_GAUGE_Y: f32 = 6.0;
+/// The FE gauge's width in GUI pixels (`Textures.PLAYER_TRANSMITTER_GAUGE`, 139 x 37,
+/// filled from the left by `drawScalableW`).
+pub const TRANSMITTER_GAUGE_WIDTH: i32 = 139;
+/// The FE gauge's height in GUI pixels (the same 139 x 37 region).
+pub const TRANSMITTER_GAUGE_HEIGHT: i32 = 37;
+/// The gauge region's top edge in the screen texture
+/// (`Textures.PLAYER_TRANSMITTER_GAUGE`'s v).
+pub const TRANSMITTER_GAUGE_V: f32 = 141.0;
+/// The card-present icon's left edge on the panel (`Textures.PLAYER_TRANSMITTER_ON` at
+/// `leftPos + 9`).
+pub const TRANSMITTER_ON_X: f32 = 9.0;
+/// The card-present icon's top edge on the panel.
+pub const TRANSMITTER_ON_Y: f32 = 5.0;
+/// The card-present icon's width in GUI pixels (6 x 6).
+pub const TRANSMITTER_ON_WIDTH: i32 = 6;
+/// The card-present icon's height in GUI pixels.
+pub const TRANSMITTER_ON_HEIGHT: i32 = 6;
+/// The card-present icon's left edge in the screen texture (`u=176`).
+pub const TRANSMITTER_ON_U: f32 = 176.0;
+/// The card-present icon's top edge in the screen texture (`v=0`).
+pub const TRANSMITTER_ON_V: f32 = 0.0;
+/// The two text lines' left column (`PlayerTransmitterScreen.drawForeground`).
+pub const TRANSMITTER_TEXT_X: f32 = 38.0;
+/// The stored line's top.
+pub const TRANSMITTER_STORED_Y: f32 = 13.0;
+/// The transfer line's top.
+pub const TRANSMITTER_TRANSFER_Y: f32 = 27.0;
+/// The menu data slots the transmitter screen reads: stored, capacity and max
+/// extract as low/high pairs, then whether the card slot holds a card (the jar
+/// draws its icon when slot 0 is non-empty).
+pub const TRANSMITTER_DATA_SLOTS: usize = 7;
+
+/// The FE gauge's filled width in GUI pixels for a buffer of `stored` of
+/// `capacity` FE: `Energy.subSized()` scaled by the gauge's 139 columns and
+/// truncated, exactly as `Texture.drawScalableW` crops it.
+#[must_use]
+pub fn transmitter_gauge_columns(stored: i64, capacity: i64) -> i32 {
+    gauge_rows(stored, capacity, TRANSMITTER_GAUGE_WIDTH)
+}
+
+/// The transmitter screen's two text lines (`PlayerTransmitterScreen.drawForeground`):
+/// `addCommas(stored)/numFormat(capacity) FE` and `numFormat(maxExtract) FE/t`.
+#[must_use]
+pub fn transmitter_lines(stored: i64, capacity: i64, max_extract: i64) -> (String, String) {
+    energy_lines(stored, capacity, max_extract)
+}
+
+/// The transmitter screen's data slots: stored, capacity and max extract as
+/// low/high pairs, then the card-present flag.
+#[must_use]
+pub fn transmitter_data(
+    stored: i64,
+    capacity: i64,
+    max_extract: i64,
+    card: bool,
+) -> [i32; TRANSMITTER_DATA_SLOTS] {
+    let [stored_low, stored_high] = wide_slots(stored);
+    let [capacity_low, capacity_high] = wide_slots(capacity);
+    let [extract_low, extract_high] = wide_slots(max_extract);
+    [
+        stored_low,
+        stored_high,
+        capacity_low,
+        capacity_high,
+        extract_low,
+        extract_high,
+        i32::from(card),
+    ]
+}
+
+/// The four values back from [`transmitter_data`]'s slots; a missing slot reads
+/// 0 (no card).
+#[must_use]
+pub fn transmitter_data_values(data: &[i32]) -> (i64, i64, i64, bool) {
+    let slot = |index: usize| data.get(index).copied().unwrap_or(0);
+    (
+        wide_value(slot(0), slot(1)),
+        wide_value(slot(2), slot(3)),
+        wide_value(slot(4), slot(5)),
+        slot(6) != 0,
+    )
+}
+
+// The ender cell screen's own drawing (`EnderCellScreen.drawBackground`/`drawForeground`):
+// its FE gauge is a region of the same `assets/powah/textures/gui/container/ender_cell.png`
+// sheet as its panel.
+
+/// The FE gauge's left edge on the panel (`Textures.ENDER_CELL_GAUGE` at `leftPos + 31`).
+pub const ENDER_CELL_GAUGE_X: f32 = 31.0;
+/// The FE gauge's top edge on the panel.
+pub const ENDER_CELL_GAUGE_Y: f32 = 6.0;
+/// The FE gauge's width in GUI pixels (`Textures.ENDER_CELL_GAUGE`, 139 x 37,
+/// filled from the left by `drawScalableW`).
+pub const ENDER_CELL_GAUGE_WIDTH: i32 = 139;
+/// The FE gauge's height in GUI pixels (the same 139 x 37 region).
+pub const ENDER_CELL_GAUGE_HEIGHT: i32 = 37;
+/// The gauge region's top edge in the screen texture (`Textures.ENDER_CELL_GAUGE`'s v).
+pub const ENDER_CELL_GAUGE_V: f32 = 164.0;
+/// The two text lines' left column (`EnderCellScreen.drawForeground`).
+pub const ENDER_CELL_TEXT_X: f32 = 38.0;
+/// The stored line's top.
+pub const ENDER_CELL_STORED_Y: f32 = 13.0;
+/// The transfer line's top.
+pub const ENDER_CELL_TRANSFER_Y: f32 = 27.0;
+/// `((int) (255.0D * 0.45D) << 24) + 0x4affde`: the jar's 45 %-alpha cyan text.
+pub const ENDER_CELL_TEXT_ARGB: u32 = 0x724a_ffde;
+/// The menu data slots the ender cell screen reads: the channel's stored,
+/// capacity and max extract, each as a low/high pair (a menu data slot crosses
+/// the wire as a short).
+pub const ENDER_CELL_DATA_SLOTS: usize = 6;
+
+/// The FE gauge's filled width in GUI pixels for a channel of `stored` of
+/// `capacity` FE: `Energy.subSized()` scaled by the gauge's 139 columns and
+/// truncated, exactly as `Texture.drawScalableW` crops it.
+#[must_use]
+pub fn ender_cell_gauge_columns(stored: i64, capacity: i64) -> i32 {
+    gauge_rows(stored, capacity, ENDER_CELL_GAUGE_WIDTH)
+}
+
+/// The ender cell screen's two text lines (`EnderCellScreen.drawForeground`):
+/// `addCommas(stored)/numFormat(capacity) FE` and `numFormat(maxExtract) FE/t`.
+#[must_use]
+pub fn ender_cell_lines(stored: i64, capacity: i64, max_extract: i64) -> (String, String) {
+    energy_lines(stored, capacity, max_extract)
+}
+
+/// The ender cell screen's data slots: the channel's stored, capacity and max
+/// extract as low/high pairs.
+#[must_use]
+pub fn ender_cell_data(
+    stored: i64,
+    capacity: i64,
+    max_extract: i64,
+) -> [i32; ENDER_CELL_DATA_SLOTS] {
+    cell_data(stored, capacity, max_extract)
+}
+
+/// The three values back from [`ender_cell_data`]'s slots; a missing slot reads 0.
+#[must_use]
+pub fn ender_cell_data_values(data: &[i32]) -> (i64, i64, i64) {
+    cell_data_values(data)
+}
+
+// The reactor screen's own drawing (`ReactorScreen.drawBackground`): six
+// `drawScalableH` gauges, each a region of
+// `assets/powah/textures/gui/container/reactor.png`.
+
+/// One gauge the reactor screen draws: its region in the sheet and where it
+/// sits on the panel.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ReactorGauge {
+    /// The gauge's left edge on the panel.
+    pub x: f32,
+    /// The gauge's top edge on the panel.
+    pub y: f32,
+    /// The gauge's width in GUI pixels.
+    pub width: i32,
+    /// The gauge's height in GUI pixels.
+    pub height: i32,
+    /// The region's left edge in the sheet.
+    pub u: f32,
+    /// The region's top edge in the sheet.
+    pub v: f32,
+}
+
+/// The FE gauge (`Textures.REACTOR_GAUGE`, 14 x 39 at u=176, v=0) at (5, 5).
+pub const REACTOR_GAUGE_FE: ReactorGauge = ReactorGauge {
+    x: 5.0,
+    y: 5.0,
+    width: 14,
+    height: 39,
+    u: 176.0,
+    v: 0.0,
+};
+
+/// The fuel window (`Textures.REACTOR_GAUGE_URN`, 5 x 48 at u=190, v=16) at
+/// (103, 13).
+pub const REACTOR_GAUGE_FUEL: ReactorGauge = ReactorGauge {
+    x: 103.0,
+    y: 13.0,
+    width: 5,
+    height: 48,
+    u: 190.0,
+    v: 16.0,
+};
+
+/// The carbon gauge (`Textures.REACTOR_GAUGE_CARBON`, 5 x 16 at u=190, v=0) at
+/// (51, 6).
+pub const REACTOR_GAUGE_CARBON: ReactorGauge = ReactorGauge {
+    x: 51.0,
+    y: 6.0,
+    width: 5,
+    height: 16,
+    u: 190.0,
+    v: 0.0,
+};
+
+/// The redstone gauge (`Textures.REACTOR_GAUGE_REDSTONE`, 5 x 16 at u=195,
+/// v=0) at (51, 52).
+pub const REACTOR_GAUGE_REDSTONE: ReactorGauge = ReactorGauge {
+    x: 51.0,
+    y: 52.0,
+    width: 5,
+    height: 16,
+    u: 195.0,
+    v: 0.0,
+};
+
+/// The solid coolant gauge (`Textures.REACTOR_GAUGE_COOLANT`, 5 x 16 at u=200,
+/// v=0) at (140, 52).
+pub const REACTOR_GAUGE_COOLANT: ReactorGauge = ReactorGauge {
+    x: 140.0,
+    y: 52.0,
+    width: 5,
+    height: 16,
+    u: 200.0,
+    v: 0.0,
+};
+
+/// The temperature gauge (`Textures.REACTOR_GAUGE_TEMP`, 4 x 18 at u=205,
+/// v=0) at (114, 28).
+pub const REACTOR_GAUGE_TEMP: ReactorGauge = ReactorGauge {
+    x: 114.0,
+    y: 28.0,
+    width: 4,
+    height: 18,
+    u: 205.0,
+    v: 0.0,
+};
+
+impl ReactorGauge {
+    /// This gauge's filled rows for `value` of `max`: `drawScalableH`'s
+    /// `(int) (subSized * height)` crop.
+    #[must_use]
+    pub fn rows(self, value: i64, max: i64) -> i32 {
+        gauge_rows(value, max, self.height)
+    }
+
+    /// Whether `at` (panel-relative GUI pixels) is inside this gauge's
+    /// rectangle (`Texture.isMouseOver`: the right and bottom edges exclusive).
+    #[must_use]
+    pub fn contains(self, at: [f32; 2]) -> bool {
+        let [x, y] = at;
+        x >= self.x
+            && y >= self.y
+            && x < self.x + self.width as f32
+            && y < self.y + self.height as f32
+    }
+}
+
+/// The coolant tank area's left edge on the reactor panel
+/// (`addTankArea(te::getTank, 157, 5, 14, 65, ...)`).
+pub const REACTOR_TANK_X: f32 = 157.0;
+/// The tank area's top edge on the panel.
+pub const REACTOR_TANK_Y: f32 = 5.0;
+/// The tank area's width in GUI pixels (14).
+pub const REACTOR_TANK_WIDTH: i32 = 14;
+/// The tank area's height in GUI pixels (65).
+pub const REACTOR_TANK_HEIGHT: i32 = 65;
+/// The coolant fill colour: water's still-texture tint, the thermo generator
+/// tank's own colour (`Draw.gaugeV` over the fluid sprite).
+pub const REACTOR_COOLANT_ARGB: u32 = 0xFF3F_76E4;
+
+/// The tank area's filled rows for `amount` of `capacity` millibuckets,
+/// `Draw.gaugeV`'s `(int) (((float) cur / cap) * h)` from the bottom.
+#[must_use]
+pub fn reactor_tank_rows(amount: i64, capacity: i64) -> i32 {
+    gauge_rows(amount, capacity, REACTOR_TANK_HEIGHT)
+}
+
+/// The button a click at `at` (panel-relative GUI pixels) inside the tank area
+/// `area = [x, y, width, height]` asks for, or `None` outside it.
+/// `AbstractTileScreen.mouseClicked` takes the left and right buttons over a
+/// tank area and calls `menu.interactWithTank(button == 1)`; this port carries it
+/// as a `menu_button` id (the screen click's own return). `TankArea.contains` is
+/// `Texture.isMouseOver`: the right and bottom edges are exclusive.
+fn tank_button(at: [f32; 2], area: [f32; 4], right: bool) -> Option<i32> {
+    let [x, y] = at;
+    let [ax, ay, width, height] = area;
+    let inside = x >= ax && y >= ay && x < ax + width && y < ay + height;
+    if !inside {
+        return None;
+    }
+    Some(if right {
+        BUTTON_TANK_DRAIN
+    } else {
+        BUTTON_TANK_SWIPE
+    })
+}
+
+/// The button a click at `at` (panel-relative GUI pixels) on the reactor's tank
+/// area asks for, or `None` outside it.
+#[must_use]
+pub fn reactor_tank_button(at: [f32; 2], right: bool) -> Option<i32> {
+    tank_button(
+        at,
+        [
+            REACTOR_TANK_X,
+            REACTOR_TANK_Y,
+            REACTOR_TANK_WIDTH as f32,
+            REACTOR_TANK_HEIGHT as f32,
+        ],
+        right,
+    )
+}
+
+/// The button a click at `at` (panel-relative GUI pixels) on the magmator's tank
+/// area asks for, or `None` outside it. `MagmatorScreen` adds its tank area at
+/// the same `(157, 5)` 14 x 65 rectangle as the reactor's, and
+/// `AbstractTileScreen.mouseClicked` takes the left and right buttons over every
+/// tank area of the screen.
+#[must_use]
+pub fn magmator_tank_button(at: [f32; 2], right: bool) -> Option<i32> {
+    tank_button(
+        at,
+        [
+            MAGMATOR_TANK_X,
+            MAGMATOR_TANK_Y,
+            MAGMATOR_TANK_WIDTH as f32,
+            MAGMATOR_TANK_HEIGHT as f32,
+        ],
+        right,
+    )
+}
+
+/// The button a click at `at` (panel-relative GUI pixels) on the thermo
+/// generator's tank area asks for, or `None` outside it. `ThermoScreen` adds its
+/// tank area at the same `(157, 5)` 14 x 65 rectangle as the reactor's, and
+/// `AbstractTileScreen.mouseClicked` takes the left and right buttons over every
+/// tank area of the screen.
+#[must_use]
+pub fn thermo_tank_button(at: [f32; 2], right: bool) -> Option<i32> {
+    tank_button(
+        at,
+        [
+            THERMO_TANK_X,
+            THERMO_TANK_Y,
+            THERMO_TANK_WIDTH as f32,
+            THERMO_TANK_HEIGHT as f32,
+        ],
+        right,
+    )
+}
+
+/// One tank click's move between the reactor's tank and the fluid container on
+/// the cursor: the fluid that moves, how many millibuckets, and which way.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TankMove {
+    /// The fluid's registry id.
+    pub fluid: String,
+    /// How many millibuckets the click asks to move.
+    pub amount: i32,
+    /// True when the fluid goes from the tank into the container, false when
+    /// the container empties into the tank.
+    pub out: bool,
+}
+
+/// What one click at the tank moves, after `AbstractTileContainer.interactWithTank`:
+/// the tank and the container as they stand (fluid id and millibuckets), the
+/// tank's `capacity`, and whether the click is the right button's drain.
+///
+/// A drain (`tryFillContainer`) only fills the container from the tank. A swipe
+/// first empties the container into the tank (`tryEmptyContainer`) and, when the
+/// container holds no fluid, fills it from the tank instead. The container is
+/// never mixed with another fluid and the tank never takes one over its
+/// capacity; `None` when nothing can move.
+#[must_use]
+pub fn reactor_tank_move(
+    tank: (Option<&str>, i32),
+    capacity: i32,
+    container: (Option<&str>, i32),
+    drain: bool,
+) -> Option<TankMove> {
+    let (tank_fluid, tank_amount) = tank;
+    let tank_amount = tank_amount.clamp(0, capacity.max(0));
+    let (container_fluid, container_amount) = container;
+    let out = |fluid: &str, amount: i32| {
+        (amount > 0).then(|| TankMove {
+            fluid: fluid.to_owned(),
+            amount,
+            out: true,
+        })
+    };
+    if drain {
+        // `tryFillContainer`: the container takes from the tank, never gives.
+        let fluid = tank_fluid?;
+        if container_fluid.is_some_and(|held| held != fluid) {
+            return None;
+        }
+        return out(fluid, tank_amount);
+    }
+    // `tryEmptyContainer` first: the container gives its fluid to the tank.
+    if let Some(held) = container_fluid {
+        if tank_fluid.is_some_and(|in_tank| in_tank != held) {
+            return None;
+        }
+        let amount = container_amount.min(capacity.max(0) - tank_amount);
+        return (amount > 0).then(|| TankMove {
+            fluid: held.to_owned(),
+            amount,
+            out: false,
+        });
+    }
+    // ...then, for a container holding none, `tryFillContainer` as upstream does.
+    out(tank_fluid?, tank_amount)
+}
+
+/// One fixed sprite of the reactor screen: a region of the sheet and the panel
+/// position it is drawn at - the gauges' [`ReactorGauge`] without a fill.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ReactorSprite {
+    /// The sprite's left edge on the panel.
+    pub x: f32,
+    /// The sprite's top edge on the panel.
+    pub y: f32,
+    /// The sprite's width in GUI pixels.
+    pub width: i32,
+    /// The sprite's height in GUI pixels.
+    pub height: i32,
+    /// The region's left edge in the sheet.
+    pub u: f32,
+    /// The region's top edge in the sheet.
+    pub v: f32,
+}
+
+/// The gen-mode widget's background (`Textures.REACTOR_GEN_MODE_BG`, 15 x 16 at
+/// u=209, v=0), drawn at the button's `(-4, -4)`: the panel's `(-15, 6)`.
+pub const REACTOR_GEN_MODE_BG: ReactorSprite = ReactorSprite {
+    x: -15.0,
+    y: 6.0,
+    width: 15,
+    height: 16,
+    u: 209.0,
+    v: 0.0,
+};
+
+/// The widget's "off" icon (`Textures.REACTOR_GEN_MODE_OFF`, 8 x 8 at u=224,
+/// v=0) over the button at `(-11, 10)`.
+pub const REACTOR_GEN_MODE_OFF: ReactorSprite = ReactorSprite {
+    x: -11.0,
+    y: 10.0,
+    width: 8,
+    height: 8,
+    u: 224.0,
+    v: 0.0,
+};
+
+/// The widget's "on" icon (`Textures.REACTOR_GEN_MODE_ON`, 8 x 8 at u=224,
+/// v=8): the same button, the row below the off icon.
+pub const REACTOR_GEN_MODE_ON: ReactorSprite = ReactorSprite {
+    x: -11.0,
+    y: 10.0,
+    width: 8,
+    height: 8,
+    u: 224.0,
+    v: 8.0,
+};
+
+/// The icon for a saved gen mode: the jar's `REACTOR_GEN_MODE.get(genModeOn)`,
+/// so any non-zero mode is the on row.
+#[must_use]
+pub fn reactor_gen_mode_icon(gen_mode: i64) -> ReactorSprite {
+    if gen_mode != 0 {
+        REACTOR_GEN_MODE_ON
+    } else {
+        REACTOR_GEN_MODE_OFF
+    }
+}
+
+/// The menu data slots the reactor screen reads: the FE buffer, the fuel
+/// window, carbon, redstone, solid coolant and the temperature, each with its
+/// maximum as a low/high pair (a menu data slot crosses the wire as a short),
+/// then the screen's six scalars as plain wide values.
+pub const REACTOR_DATA_SLOTS: usize = 24 + 12;
+
+/// The reactor screen's values, in the jar's draw order: the six gauges each
+/// with the maximum its fraction is taken over, then the scalars the tooltips
+/// read. The tickers are milli-ticks and the temperature milli-degrees, the
+/// units the readout prints.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReactorScreenValues {
+    /// The FE buffer and the tier's capacity.
+    pub stored: i64,
+    pub capacity: i64,
+    /// The fuel window and its maximum.
+    pub fuel: i64,
+    pub fuel_max: i64,
+    /// The carbon ticker and its maximum.
+    pub carbon: i64,
+    pub carbon_max: i64,
+    /// The redstone ticker and its maximum.
+    pub redstone: i64,
+    pub redstone_max: i64,
+    /// The solid coolant ticker and its maximum.
+    pub solid: i64,
+    pub solid_max: i64,
+    /// The temperature and its maximum.
+    pub temp: i64,
+    pub temp_max: i64,
+    /// The coolant tank and its capacity, in millibuckets.
+    pub tank: i64,
+    pub tank_max: i64,
+    /// Auto mode (`ReactorTile.genModeOn`), the running flag and the solid
+    /// coolant's temperature, as `1`/`0` and degrees.
+    pub gen_mode: i64,
+    pub running: i64,
+    pub solid_temp: i64,
+    /// The tank fluid's coolant temperature, when the coolant map names it.
+    pub tank_coolant: Option<i32>,
+}
+
+/// The six gauges' filled extents in GUI pixels, in the jar's draw order.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReactorGaugeRows {
+    pub fe: i32,
+    pub fuel: i32,
+    pub carbon: i32,
+    pub redstone: i32,
+    pub solid: i32,
+    pub temp: i32,
+}
+
+/// The sentinel a data slot carries when the tank's fluid is not in the
+/// coolant map: no temperature line is drawn.
+const REACTOR_NO_COOLANT: i64 = i32::MIN as i64;
+
+/// A reactor's screen values from its saved state and tier: the FE buffer over
+/// the tier's capacity, every ticker in milli-ticks (the readout's own unit)
+/// with its maximum, and the tank (millibuckets) with its fluid's coolant
+/// temperature.
+#[must_use]
+pub fn reactor_screen_values(
+    state: &Reactor,
+    tier: ReactorTier,
+    tank_mb: i64,
+    tank_max_mb: i64,
+    tank_coolant: Option<i32>,
+) -> ReactorScreenValues {
+    // `Energy.subSized()`/`Ticker.subSized()` are ratios; the millis are the
+    // readout's own unit, so the in-game check can compare the two.
+    let milli = |ticks: f64| (ticks * 1_000.0).round() as i64;
+    ReactorScreenValues {
+        stored: i64::from(state.energy),
+        capacity: i64::from(tier.capacity),
+        fuel: milli(state.fuel),
+        fuel_max: milli(state.fuel_max),
+        carbon: milli(state.carbon),
+        carbon_max: milli(state.carbon_max),
+        redstone: milli(state.redstone),
+        redstone_max: milli(state.redstone_max),
+        solid: milli(state.solid),
+        solid_max: milli(state.solid_max),
+        temp: milli(state.temp),
+        temp_max: milli(state.temp_max),
+        tank: tank_mb,
+        tank_max: tank_max_mb,
+        gen_mode: if state.gen_mode { 1 } else { 0 },
+        running: if state.running { 1 } else { 0 },
+        solid_temp: i64::from(state.solid_temp),
+        tank_coolant,
+    }
+}
+
+/// The reactor screen's data slots: the twelve gauge values as low/high pairs,
+/// then the six scalars as plain wide values.
+#[must_use]
+pub fn reactor_data(values: ReactorScreenValues) -> [i32; REACTOR_DATA_SLOTS] {
+    let pairs = [
+        (values.stored, values.capacity),
+        (values.fuel, values.fuel_max),
+        (values.carbon, values.carbon_max),
+        (values.redstone, values.redstone_max),
+        (values.solid, values.solid_max),
+        (values.temp, values.temp_max),
+    ];
+    let scalars = [
+        values.tank,
+        values.tank_max,
+        values.gen_mode,
+        values.running,
+        values.solid_temp,
+        values.tank_coolant.map_or(REACTOR_NO_COOLANT, i64::from),
+    ];
+    let mut data = [0; REACTOR_DATA_SLOTS];
+    for (slots, (value, max)) in data[..24].as_chunks_mut::<4>().0.iter_mut().zip(pairs) {
+        let [value_low, value_high] = wide_slots(value);
+        let [max_low, max_high] = wide_slots(max);
+        *slots = [value_low, value_high, max_low, max_high];
+    }
+    for (slots, value) in data[24..].as_chunks_mut::<2>().0.iter_mut().zip(scalars) {
+        *slots = wide_slots(value);
+    }
+    data
+}
+
+/// The eighteen values back from [`reactor_data`]'s slots; a missing slot
+/// reads 0, and a tank with no coolant fluid reads none.
+#[must_use]
+pub fn reactor_data_values(data: &[i32]) -> ReactorScreenValues {
+    let pair = |index: usize| match (data.get(index * 2), data.get(index * 2 + 1)) {
+        (Some(low), Some(high)) => wide_value(*low, *high),
+        _ => 0,
+    };
+    let scalar = |index: usize| match (data.get(24 + index * 2), data.get(25 + index * 2)) {
+        (Some(low), Some(high)) => wide_value(*low, *high),
+        _ => 0,
+    };
+    let tank_coolant = match (data.get(34), data.get(35)) {
+        (Some(low), Some(high)) => {
+            let value = wide_value(*low, *high);
+            (value != REACTOR_NO_COOLANT).then_some(value as i32)
+        }
+        _ => None,
+    };
+    ReactorScreenValues {
+        stored: pair(0),
+        capacity: pair(1),
+        fuel: pair(2),
+        fuel_max: pair(3),
+        carbon: pair(4),
+        carbon_max: pair(5),
+        redstone: pair(6),
+        redstone_max: pair(7),
+        solid: pair(8),
+        solid_max: pair(9),
+        temp: pair(10),
+        temp_max: pair(11),
+        tank: scalar(0),
+        tank_max: scalar(1),
+        gen_mode: scalar(2),
+        running: scalar(3),
+        solid_temp: scalar(4),
+        tank_coolant,
+    }
+}
+
+/// The six gauges' filled extents for `values`: each `drawScalableH` crop,
+/// `(int) (subSized * height)`.
+#[must_use]
+pub fn reactor_gauge_rows(values: &ReactorScreenValues) -> ReactorGaugeRows {
+    ReactorGaugeRows {
+        fe: REACTOR_GAUGE_FE.rows(values.stored, values.capacity),
+        fuel: REACTOR_GAUGE_FUEL.rows(values.fuel, values.fuel_max),
+        carbon: REACTOR_GAUGE_CARBON.rows(values.carbon, values.carbon_max),
+        redstone: REACTOR_GAUGE_REDSTONE.rows(values.redstone, values.redstone_max),
+        solid: REACTOR_GAUGE_COOLANT.rows(values.solid, values.solid_max),
+        temp: REACTOR_GAUGE_TEMP.rows(values.temp, values.temp_max),
+    }
+}
+
+/// `ReactorTile.calc()`: the temperature fraction, in the ticker's own unit.
+#[must_use]
+pub fn reactor_calc(values: &ReactorScreenValues) -> f64 {
+    let temp = values.temp as f64 / 1_000.0;
+    let redstone_factor = if values.redstone <= 0 { 1.0 } else { 1.4 };
+    temp / 1_000.0 * 0.98 / 2.0 * redstone_factor
+}
+
+/// `ReactorTile.calcProduction()`, truncated as the tooltip prints it.
+#[must_use]
+pub fn reactor_production(values: &ReactorScreenValues, tier: ReactorTier) -> i64 {
+    let calc = reactor_calc(values);
+    let carbon_divisor = if values.carbon <= 0 { 1.2 } else { 1.0 };
+    let redstone_divisor = if values.redstone <= 0 { 1.4 } else { 1.0 };
+    let fuel = values.fuel as f64 / 1_000.0;
+    let produced = (1.0 - calc) * (fuel / 1_000.0) * f64::from(tier.generation);
+    (produced / carbon_divisor / redstone_divisor) as i64
+}
+
+/// `ReactorTile.calcConsumption()`: the fuel drain a tick, zero while the
+/// reactor is not running.
+#[must_use]
+pub fn reactor_consumption(values: &ReactorScreenValues, tier: ReactorTier) -> f64 {
+    if values.running == 0 {
+        return 0.0;
+    }
+    (1.0 + tier.index as f64 * 0.25) * reactor_calc(values)
+}
+
+/// The jar's on/off word for a flag (`info.lollipop.on`/`off`).
+fn on_off(flag: bool) -> &'static str {
+    if flag { "On" } else { "Off" }
+}
+
+/// The tooltip lines at `at` on the reactor screen, in the jar's order:
+/// `AbstractTileScreen`'s tank area first (one tooltip, and the gauge checks
+/// are skipped), then `ReactorScreen.renderTooltip`'s six gauge rectangles.
+#[must_use]
+pub fn reactor_tooltip(
+    at: [f32; 2],
+    values: &ReactorScreenValues,
+    tier: ReactorTier,
+) -> Vec<String> {
+    let [x, y] = at;
+    let in_tank = x >= REACTOR_TANK_X
+        && y >= REACTOR_TANK_Y
+        && x < REACTOR_TANK_X + REACTOR_TANK_WIDTH as f32
+        && y < REACTOR_TANK_Y + REACTOR_TANK_HEIGHT as f32;
+    if in_tank {
+        return reactor_tank_tooltip(values);
+    }
+    if REACTOR_GAUGE_FE.contains(at) {
+        let stored = add_commas(values.stored);
+        let capacity = num_format(values.capacity);
+        let generation = i64::from(tier.generation);
+        let production = reactor_production(values, tier);
+        let max_extract = i64::from(tier.transfer);
+        return vec![
+            format!("Auto Mode: {}", on_off(values.gen_mode != 0)),
+            format!("Stored: {stored}/{capacity} FE"),
+            format!("Generation Factor: {} FE/t", num_format(generation)),
+            format!("Generating: {} FE/t", num_format(production)),
+            format!("Max Extract: {} FE/t", num_format(max_extract)),
+        ];
+    }
+    if REACTOR_GAUGE_TEMP.contains(at) {
+        return vec![format!("{:.1} C", values.temp as f64 / 1_000.0)];
+    }
+    if REACTOR_GAUGE_FUEL.contains(at) {
+        let ticks = values.fuel as f64 / 1_000.0;
+        let max = values.fuel_max as f64 / 1_000.0;
+        let consumption = reactor_consumption(values, tier);
+        return vec![
+            "Uraninite".to_owned(),
+            format!("Stored: {ticks:.0}/{max:.0} mB"),
+            format!("Using: {consumption:.4} mb/t"),
+        ];
+    }
+    if REACTOR_GAUGE_CARBON.contains(at) {
+        let ticks = values.carbon as f64 / 1_000.0;
+        let max = values.carbon_max as f64 / 1_000.0;
+        let loaded = values.carbon > 0;
+        let temperature = if loaded { "+180 C" } else { "+0 C" };
+        return vec![
+            "Carbon".to_owned(),
+            format!("Stored: {ticks:.1}/{max:.1} mB"),
+            String::new(),
+            "Efficiency".to_owned(),
+            temperature.to_owned(),
+        ];
+    }
+    if REACTOR_GAUGE_REDSTONE.contains(at) {
+        let ticks = values.redstone as f64 / 1_000.0;
+        let max = values.redstone_max as f64 / 1_000.0;
+        let loaded = values.redstone > 0;
+        let temperature = if loaded { "+120 C" } else { "+0 C" };
+        return vec![
+            "Redstone".to_owned(),
+            format!("Stored: {ticks:.1}/{max:.1} mB"),
+            String::new(),
+            "Production".to_owned(),
+            "Fuel Consumption".to_owned(),
+            temperature.to_owned(),
+        ];
+    }
+    if REACTOR_GAUGE_COOLANT.contains(at) {
+        let ticks = values.solid as f64 / 1_000.0;
+        let max = values.solid_max as f64 / 1_000.0;
+        return vec![
+            "Solid Coolant".to_owned(),
+            format!("Stored: {ticks:.1}/{max:.1} mB"),
+            format!("{} C", values.solid_temp),
+        ];
+    }
+    Vec::new()
+}
+
+/// The tank area's tooltip: `Fluid: ---` when empty, else the coolant header,
+/// the stored millibuckets and - when the coolant map names the fluid - its
+/// temperature.
+#[must_use]
+pub fn reactor_tank_tooltip(values: &ReactorScreenValues) -> Vec<String> {
+    if values.tank <= 0 {
+        return vec!["Fluid: ---".to_owned()];
+    }
+    let stored = add_commas(values.tank);
+    let capacity = num_format(values.tank_max);
+    let mut lines = vec![
+        "Coolant".to_owned(),
+        format!("Stored: {stored}/{capacity} mB"),
+    ];
+    if let Some(temp) = values.tank_coolant {
+        lines.push(format!("Temp: {temp} C"));
+    }
+    lines
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2509,11 +4197,31 @@ mod tests {
 
     #[test]
     fn a_fresh_machines_six_faces_all_start_at_its_own_default_type() {
-        assert_eq!(default_sides(TransferType::All), [TransferType::All; 6]);
         assert_eq!(
-            default_sides(TransferType::Extract),
+            default_sides(TransferType::All, [true; 6]),
+            [TransferType::All; 6]
+        );
+        assert_eq!(
+            default_sides(TransferType::Extract, [true; 6]),
             [TransferType::Extract; 6],
-            "a furnator, a solar panel and a discharger default to give only"
+            "a furnator and a discharger default to give only on every face"
+        );
+        // A solar panel presents only its bottom face (`SolarTile.isEnergyPresent`):
+        // `SideConfig.init` sets that one and leaves the rest NONE.
+        assert_eq!(
+            default_sides(
+                TransferType::Extract,
+                [true, false, false, false, false, false]
+            ),
+            [
+                TransferType::Extract,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+            ],
+            "a solar panel is an energy side on its bottom face only"
         );
     }
 
@@ -2836,6 +4544,7 @@ mod tests {
         let mut furnator = Furnator {
             energy: FURNATOR_CAPACITY,
             carbon: 100,
+            carbon_max: 48_000,
         };
         assert_eq!(furnator.tick(starter_furnator()), 0);
         assert_eq!(furnator.carbon, 100);
@@ -2844,6 +4553,7 @@ mod tests {
         let mut nearly = Furnator {
             energy: FURNATOR_CAPACITY - 5,
             carbon: 100,
+            carbon_max: 48_000,
         };
         assert_eq!(nearly.tick(starter_furnator()), 5);
         assert_eq!(nearly.energy, FURNATOR_CAPACITY);
@@ -2867,6 +4577,7 @@ mod tests {
         let mut full = Furnator {
             energy: FURNATOR_CAPACITY,
             carbon: 0,
+            carbon_max: 0,
         };
         assert!(full.wants_fuel(), "a full buffer still takes the next fuel");
         assert!(full.load_fuel(1_600));
@@ -5310,11 +7021,1525 @@ mod tests {
     }
 
     #[test]
+    fn gen_mode_stops_the_tick_at_a_full_buffer_and_resumes_at_seventy_percent() {
+        let starter = reactor_tier(0).expect("the starter tier");
+        let fuel = ReactorInputs {
+            fuel: Some((100, 700)),
+            ..ReactorInputs::default()
+        };
+        let mut state = Reactor::new();
+        state.energy = starter.capacity;
+        state.gen_mode = true;
+        let first = state.tick(starter, fuel);
+        let second = state.tick(starter, fuel);
+        assert!(
+            first.fuel_taken,
+            "the tick that first reads the full buffer still runs: the check lands after it"
+        );
+        assert!(!second.fuel_taken, "then the process block stops");
+        assert!(!state.generate, "and the saved flag is off");
+        // 176,000 / 250,000 = 70.4% truncates to 70: the check re-arms generation.
+        state.energy = 176_000;
+        let third = state.tick(starter, fuel);
+        let fourth = state.tick(starter, fuel);
+        assert!(!third.fuel_taken, "the tick that reads 70% is still gated");
+        assert!(fourth.fuel_taken, "the one after it resumes");
+        assert!(state.generate);
+    }
+
+    #[test]
+    fn the_gen_mode_percentage_is_truncated_like_the_jars() {
+        let starter = reactor_tier(0).expect("the starter tier");
+        // `Energy.getPercent` is `(long) (subSized() * 100)`: 70.4% reads 70
+        // and resumes; 72% reads 72 and stays stopped.
+        for (energy, resumes) in [(176_000, true), (180_000, false)] {
+            let mut state = Reactor::new();
+            state.energy = energy;
+            state.gen_mode = true;
+            state.generate = false;
+            state.check_gen_mode(starter);
+            assert_eq!(state.generate, resumes, "at {energy} FE");
+        }
+    }
+
+    #[test]
     fn an_empty_reactor_is_inert() {
         let starter = reactor_tier(0).expect("the starter tier");
         let mut state = Reactor::new();
         let step = state.tick(starter, ReactorInputs::default());
         assert_eq!(step, ReactorTick::default(), "nothing happens");
         assert_eq!(state, Reactor::new(), "and nothing is left behind");
+    }
+
+    #[test]
+    fn the_button_rectangles_are_the_jars_widgets() {
+        // `AbstractEnergyScreen.init` -> `addSideConfigButtons(0, 4)`: 5x5 buttons at
+        // (176 + xOffset + 8, 4 + yOffset + 10) over the offsets
+        // [(0,6),(0,-6),(0,0),(6,6),(-6,0),(6,0)] for `Direction.from3DDataValue`
+        // DOWN, UP, NORTH, SOUTH, WEST, EAST; the all button at (176 + 14, 4 + 4).
+        // `AbstractTileScreen.addRedstoneButton(0, 31)`: 9x8 at (176 + 2, 31 + 3).
+        let centres = [
+            ([186.5, 22.5], 0),
+            ([186.5, 10.5], 1),
+            ([186.5, 16.5], 2),
+            ([192.5, 22.5], 3),
+            ([180.5, 16.5], 4),
+            ([192.5, 16.5], 5),
+            ([192.5, 10.5], BUTTON_ALL_SIDES),
+            ([182.5, 38.0], BUTTON_REDSTONE),
+        ];
+        for (at, id) in centres {
+            assert_eq!(screen_button(at), Some(id), "the button at {at:?}");
+        }
+        // A hit box includes its top-left corner and excludes its far edge.
+        assert_eq!(screen_button([184.0, 20.0]), Some(0));
+        assert_eq!(screen_button([189.0, 20.0]), None, "5 px wide: 184..189");
+        assert_eq!(screen_button([184.0, 25.0]), None, "5 px tall: 20..25");
+        assert_eq!(screen_button([178.0, 34.0]), Some(BUTTON_REDSTONE));
+        assert_eq!(screen_button([186.9, 34.0]), Some(BUTTON_REDSTONE));
+        assert_eq!(screen_button([187.0, 34.0]), None, "9 px wide: 178..187");
+        assert_eq!(screen_button([187.0, 42.0]), None, "8 px tall: 34..42");
+        assert_eq!(
+            screen_button([4.0, 4.0]),
+            None,
+            "the charge slot is not a button"
+        );
+        assert_eq!(screen_button([0.0, 0.0]), None);
+    }
+
+    #[test]
+    fn the_gen_mode_widget_is_an_8_by_8_rectangle_outside_the_panel() {
+        // `ReactorScreen.init`: `new IconButton(leftPos - 11, topPos + 10, ...)`
+        // over an 8 x 8 texture (`Textures.REACTOR_GEN_MODE_OFF/ON`).
+        assert_eq!(gen_mode_button([-11.0, 10.0]), Some(BUTTON_GEN_MODE));
+        assert_eq!(
+            gen_mode_button([-7.0, 14.0]),
+            Some(BUTTON_GEN_MODE),
+            "centre"
+        );
+        assert_eq!(gen_mode_button([-3.1, 17.9]), Some(BUTTON_GEN_MODE));
+        assert_eq!(gen_mode_button([-3.0, 14.0]), None, "8 px wide: -11..-3");
+        assert_eq!(gen_mode_button([-7.0, 18.0]), None, "8 px tall: 10..18");
+        assert_eq!(
+            gen_mode_button([178.0, 34.0]),
+            None,
+            "not the redstone button"
+        );
+        assert_eq!(
+            screen_button([-7.0, 14.0]),
+            None,
+            "the standard table has no widget there"
+        );
+    }
+
+    #[test]
+    fn the_channel_buttons_are_the_jars_row_of_icon_buttons() {
+        // `EnderCellScreen.init`: `new IconButton(leftPos + 5 + i * 14,
+        // topPos + 55, ...)` for `i in 0..getMaxChannels()`; the
+        // `Textures.ENDER_CELL_BTN_0/1` textures are 12 x 12.
+        assert_eq!(
+            channel_button([5.0, 55.0], 2),
+            Some(BUTTON_CHANNEL_FIRST),
+            "the top-left corner is inside"
+        );
+        assert_eq!(channel_button([16.9, 66.9], 2), Some(BUTTON_CHANNEL_FIRST));
+        assert_eq!(channel_button([17.0, 61.0], 2), None, "12 px wide: 5..17");
+        assert_eq!(
+            channel_button([19.0, 61.0], 2),
+            Some(BUTTON_CHANNEL_FIRST + 1),
+            "the next starts 14 px later"
+        );
+        assert_eq!(channel_button([31.0, 61.0], 2), None);
+        assert_eq!(channel_button([11.0, 54.9], 2), None);
+        assert_eq!(channel_button([11.0, 67.0], 2), None, "12 px tall: 55..67");
+        assert_eq!(
+            channel_button([11.0, 61.0], 1),
+            Some(BUTTON_CHANNEL_FIRST),
+            "a starter cell draws one button"
+        );
+        assert_eq!(channel_button([25.0, 61.0], 1), None, "no second");
+        assert_eq!(
+            channel_button([160.0, 61.0], MAX_CHANNELS),
+            Some(BUTTON_CHANNEL_FIRST + 11),
+            "the nitro cell's twelfth button: 5 + 11 * 14 = 159"
+        );
+        assert_eq!(
+            channel_button([11.0, 61.0], 0),
+            None,
+            "a tier with no channel answers none"
+        );
+    }
+
+    #[test]
+    fn a_channel_button_is_clamped_to_the_tiers_own_offering() {
+        // `SetChannelPacket` sets `RangedInt(12)`; the screen only draws
+        // `getMaxChannels()` buttons, and this port clamps like `/powah channel`.
+        assert_eq!(channel_press(BUTTON_CHANNEL_FIRST, 1), Some(0));
+        assert_eq!(channel_press(BUTTON_CHANNEL_FIRST + 1, 2), Some(1));
+        assert_eq!(
+            channel_press(BUTTON_CHANNEL_FIRST + 11, MAX_CHANNELS),
+            Some(11)
+        );
+        assert_eq!(
+            channel_press(BUTTON_CHANNEL_FIRST + 5, 2),
+            Some(1),
+            "a basic cell offers 0 and 1"
+        );
+        assert_eq!(
+            channel_press(BUTTON_CHANNEL_FIRST - 1, 2),
+            None,
+            "the redstone widget is not a channel"
+        );
+        assert_eq!(
+            channel_press(BUTTON_CHANNEL_FIRST + MAX_CHANNELS, MAX_CHANNELS),
+            None
+        );
+    }
+
+    #[test]
+    fn the_all_button_cycles_every_face_only_when_they_agree() {
+        assert_eq!(
+            next_all_sides([TransferType::All; 6], TransferType::All, [true; 6]),
+            [TransferType::Extract; 6],
+            "all equal: every face advances"
+        );
+        assert_eq!(
+            next_all_sides([TransferType::Extract; 6], TransferType::All, [true; 6]),
+            [TransferType::Receive; 6]
+        );
+        // A mixed set goes back to ALL, upstream's `nextTypeAll` else branch.
+        let mixed = [
+            TransferType::All,
+            TransferType::Extract,
+            TransferType::All,
+            TransferType::All,
+            TransferType::All,
+            TransferType::All,
+        ];
+        assert_eq!(
+            next_all_sides(mixed, TransferType::All, [true; 6]),
+            [TransferType::All; 6]
+        );
+        // A give-only machine toggles its own type and NONE.
+        assert_eq!(
+            next_all_sides([TransferType::Extract; 6], TransferType::Extract, [true; 6]),
+            [TransferType::None; 6]
+        );
+        // A solar panel presents only its bottom face: one face always agrees
+        // with itself, and the five it cannot present keep what they hold.
+        let solar = [true, false, false, false, false, false];
+        let fresh = default_sides(TransferType::Extract, solar);
+        assert_eq!(
+            next_all_sides(fresh, TransferType::Extract, solar),
+            [
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+                TransferType::None,
+            ],
+            "the one present face advances, the absent ones keep NONE"
+        );
+        assert_eq!(
+            next_all_sides([TransferType::Extract; 6], TransferType::Extract, solar),
+            [
+                TransferType::None,
+                TransferType::Extract,
+                TransferType::Extract,
+                TransferType::Extract,
+                TransferType::Extract,
+                TransferType::Extract,
+            ],
+            "only the present face is written, though the others hold EXTRACT"
+        );
+    }
+
+    #[test]
+    fn a_button_press_names_what_it_changes() {
+        let default = TransferType::All;
+        let sides = [TransferType::All; 6];
+        let all_faces = [true; 6];
+        assert_eq!(
+            button_press(
+                BUTTON_REDSTONE,
+                RedstoneMode::Ignore,
+                sides,
+                default,
+                all_faces
+            ),
+            Some(ButtonPress::Redstone(RedstoneMode::On))
+        );
+        assert_eq!(
+            button_press(
+                BUTTON_REDSTONE,
+                RedstoneMode::Off,
+                sides,
+                default,
+                all_faces
+            ),
+            Some(ButtonPress::Redstone(RedstoneMode::Ignore))
+        );
+        assert_eq!(
+            button_press(0, RedstoneMode::Ignore, sides, default, all_faces),
+            Some(ButtonPress::Sides([
+                TransferType::Extract,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+            ])),
+            "the down face advances alone"
+        );
+        assert_eq!(
+            button_press(
+                BUTTON_ALL_SIDES,
+                RedstoneMode::Ignore,
+                sides,
+                default,
+                all_faces
+            ),
+            Some(ButtonPress::Sides([TransferType::Extract; 6]))
+        );
+        assert_eq!(
+            button_press(8, RedstoneMode::Ignore, sides, default, all_faces),
+            None,
+            "no widget owns id 8"
+        );
+        assert_eq!(
+            button_press(-1, RedstoneMode::Ignore, sides, default, all_faces),
+            None
+        );
+        // The solar's one face: a press on UP is refused, DOWN is not.
+        let solar = [true, false, false, false, false, false];
+        assert_eq!(
+            button_press(1, RedstoneMode::Ignore, sides, TransferType::Extract, solar),
+            None,
+            "`SideConfig.setType` refuses a face the solar does not present"
+        );
+        assert_eq!(
+            button_press(0, RedstoneMode::Ignore, sides, TransferType::Extract, solar),
+            Some(ButtonPress::Sides([
+                TransferType::None,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+                TransferType::All,
+            ])),
+            "the down face toggles EXTRACT -> NONE, the rest are left as they were"
+        );
+    }
+
+    #[test]
+    fn the_cell_gauge_is_the_jars_139_columns_scaled_by_the_buffer_fraction() {
+        // `Energy.subSized()` x `Textures.ENERGY_CELL_GAUGE`'s 139 columns, truncated.
+        assert_eq!(gauge_columns(0, 1_000_000), 0);
+        assert_eq!(
+            gauge_columns(500_000, 1_000_000),
+            69,
+            "half of 139 is 69.5, which the artefact's int cast truncates to 69"
+        );
+        assert_eq!(gauge_columns(250_000, 1_000_000), 34);
+        assert_eq!(gauge_columns(1_000_000, 1_000_000), CELL_GAUGE_WIDTH);
+        assert_eq!(
+            gauge_columns(2_000_000, 1_000_000),
+            CELL_GAUGE_WIDTH,
+            "a buffer over capacity is full, never wider than the texture"
+        );
+        assert_eq!(gauge_columns(999_999, 1_000_000), 138);
+        // A sliver below one column draws none.
+        assert_eq!(gauge_columns(1_234, 1_000_000), 0);
+        assert_eq!(gauge_columns(-5, 1_000_000), 0);
+        assert_eq!(
+            gauge_columns(500_000, 0),
+            0,
+            "no capacity is an empty gauge, not a division by zero"
+        );
+        // The nitro tier uses the same width at its own capacity.
+        assert_eq!(gauge_columns(1_000_000_000, 2_000_000_000), 69);
+    }
+
+    #[test]
+    fn the_jars_num_format_truncates_to_one_decimal_under_a_suffix() {
+        // `Util.numFormat`: k, M, B, T, P, E; one decimal only under 100 units.
+        assert_eq!(num_format(0), "0");
+        assert_eq!(num_format(999), "999");
+        assert_eq!(num_format(1_000), "1k");
+        assert_eq!(
+            num_format(1_050),
+            "1k",
+            "1050/100 = 10.5 truncates to 10 -> 1k, not 1.1k"
+        );
+        assert_eq!(num_format(1_500), "1.5k");
+        assert_eq!(num_format(12_345), "12k");
+        assert_eq!(num_format(500_000), "500k");
+        assert_eq!(num_format(999_999), "999k");
+        assert_eq!(num_format(1_000_000), "1M");
+        assert_eq!(num_format(2_000_000_000), "2B");
+        // The creative cell's transfer.
+        assert_eq!(num_format(2_147_483_647), "2.1B");
+        assert_eq!(num_format(-1_500), "-1.5k");
+        assert_eq!(
+            num_format(i64::MIN),
+            num_format(i64::MIN + 1),
+            "the artefact's own guard against negating MIN"
+        );
+    }
+
+    #[test]
+    fn the_jars_add_commas_groups_by_three() {
+        // `Util.addCommas`, `NumberFormat.getInstance(Locale.ROOT)`.
+        assert_eq!(add_commas(0), "0");
+        assert_eq!(add_commas(999), "999");
+        assert_eq!(add_commas(1_000), "1,000");
+        assert_eq!(add_commas(500_000), "500,000");
+        assert_eq!(add_commas(2_000_000_000), "2,000,000,000");
+        assert_eq!(add_commas(-1_234_567), "-1,234,567");
+        assert_eq!(add_commas(i64::MIN), "-9,223,372,036,854,775,808");
+    }
+
+    #[test]
+    fn the_cell_screens_two_lines_are_the_jars_text() {
+        assert_eq!(cell_stored_line(500_000, 1_000_000, false), "500,000/1M FE");
+        assert_eq!(cell_stored_line(0, 1_000_000, false), "0/1M FE");
+        assert_eq!(
+            cell_stored_line(1_000_000, 1_000_000, true),
+            UNLIMITED_TEXT,
+            "the creative cell says so instead of a number"
+        );
+        assert_eq!(cell_transfer_line(1_000), "1k FE/t");
+        assert_eq!(cell_transfer_line(2_147_483_647), "2.1B FE/t");
+    }
+
+    #[test]
+    fn the_cell_data_slots_survive_the_shorts_the_wire_carries() {
+        // A menu data slot crosses the wire as a short (`ContainerSetData`), so
+        // the wide FE values ride as low/high pairs and read back exactly.
+        for (stored, capacity, transfer) in [
+            (0_i64, 1_000_000_i64, 1_000_i64),
+            (500_000, 1_000_000, 1_000),
+            (2_000_000_000, 2_000_000_000, 2_000_000_000),
+            (i32::MAX as i64, i32::MAX as i64, i32::MAX as i64),
+        ] {
+            let data = cell_data(stored, capacity, transfer);
+            assert_eq!(
+                cell_data_values(&data),
+                (stored, capacity, transfer),
+                "{stored}/{capacity} {transfer}"
+            );
+            for value in data {
+                assert!(
+                    (-32_768..=32_767).contains(&value),
+                    "slot {value} is not a short"
+                );
+            }
+        }
+        assert_eq!(cell_data_values(&[]), (0, 0, 0), "a missing slot reads 0");
+        // 500,000 is 7 high and -24,288 low: the wire's short is signed.
+        assert_eq!(cell_data(500_000, 1_000_000, 1_000)[0], -24_288);
+        assert_eq!(cell_data(500_000, 1_000_000, 1_000)[1], 7);
+    }
+
+    #[test]
+    fn the_furnators_gauges_fill_from_the_bottom() {
+        // `Texture.drawScalableH`: `(int)(subSized * height)` rows, from the bottom.
+        assert_eq!(
+            gauge_rows(5_000, 20_000, FURNATOR_GAUGE_HEIGHT),
+            9,
+            "the brief's (int)(0.25 * 39) = 9"
+        );
+        assert_eq!(gauge_rows(0, 20_000, FURNATOR_GAUGE_HEIGHT), 0);
+        assert_eq!(
+            gauge_rows(20_000, 20_000, FURNATOR_GAUGE_HEIGHT),
+            FURNATOR_GAUGE_HEIGHT,
+            "a full buffer fills the whole gauge"
+        );
+        assert_eq!(
+            gauge_rows(40_000, 20_000, FURNATOR_GAUGE_HEIGHT),
+            FURNATOR_GAUGE_HEIGHT,
+            "a buffer over capacity is full, never taller than the texture"
+        );
+        assert_eq!(gauge_rows(-5, 20_000, FURNATOR_GAUGE_HEIGHT), 0);
+        assert_eq!(
+            gauge_rows(5_000, 0, FURNATOR_GAUGE_HEIGHT),
+            0,
+            "no capacity is an empty gauge, not a division by zero"
+        );
+        // The truncation edge: 20,000 * 10 / 39 is 5,128.2...
+        assert_eq!(gauge_rows(5_127, 20_000, 39), 9);
+        assert_eq!(gauge_rows(5_129, 20_000, 39), 10);
+        // The carbon gauge: 16 rows over a coal's 48,000.
+        assert_eq!(gauge_rows(24_000, 48_000, FURNATOR_CARBON_HEIGHT), 8);
+        assert_eq!(
+            gauge_rows(48_000, 48_000, FURNATOR_CARBON_HEIGHT),
+            FURNATOR_CARBON_HEIGHT
+        );
+        assert_eq!(gauge_rows(1_000, 48_000, FURNATOR_CARBON_HEIGHT), 0);
+    }
+
+    #[test]
+    fn the_dischargers_gauge_is_the_jars_164_columns_scaled_by_the_buffer_fraction() {
+        // `Energy.subSized()` x `Textures.DISCHARGER_GAUGE`'s 164 columns, truncated.
+        assert_eq!(discharger_gauge_columns(0, 1_000_000), 0);
+        assert_eq!(
+            discharger_gauge_columns(500_000, 1_000_000),
+            82,
+            "the brief's (int)(0.5 * 164) = 82"
+        );
+        assert_eq!(discharger_gauge_columns(250_000, 1_000_000), 41);
+        assert_eq!(
+            discharger_gauge_columns(1_000_000, 1_000_000),
+            DISCHARGER_GAUGE_WIDTH
+        );
+        assert_eq!(
+            discharger_gauge_columns(2_000_000, 1_000_000),
+            DISCHARGER_GAUGE_WIDTH,
+            "a buffer over capacity is full, never wider than the texture"
+        );
+        assert_eq!(discharger_gauge_columns(999_999, 1_000_000), 163);
+        // A sliver below one column draws none.
+        assert_eq!(discharger_gauge_columns(1_234, 1_000_000), 0);
+        assert_eq!(discharger_gauge_columns(-5, 1_000_000), 0);
+        assert_eq!(
+            discharger_gauge_columns(500_000, 0),
+            0,
+            "no capacity is an empty gauge, not a division by zero"
+        );
+    }
+
+    #[test]
+    fn the_dischargers_two_lines_are_the_jars_text() {
+        assert_eq!(
+            discharger_lines(500_000, 1_000_000, 1_000),
+            ("500,000/1M FE".to_owned(), "1k FE/t".to_owned()),
+            "the brief's exact lines at 500,000/1M FE and 1k FE/t"
+        );
+        assert_eq!(
+            discharger_lines(0, 1_000_000, 2_147_483_647),
+            ("0/1M FE".to_owned(), "2.1B FE/t".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_hoppers_gauge_is_the_jars_164_columns_scaled_by_the_buffer_fraction() {
+        // `Energy.subSized()` x `Textures.WIDE_ENERGY_GAUGE`'s 164 columns, truncated.
+        assert_eq!(hopper_gauge_columns(0, 1_000_000), 0);
+        assert_eq!(
+            hopper_gauge_columns(500_000, 1_000_000),
+            82,
+            "the brief's (int)(0.5 * 164) = 82"
+        );
+        assert_eq!(hopper_gauge_columns(250_000, 1_000_000), 41);
+        assert_eq!(
+            hopper_gauge_columns(1_000_000, 1_000_000),
+            HOPPER_GAUGE_WIDTH
+        );
+        assert_eq!(
+            hopper_gauge_columns(2_000_000, 1_000_000),
+            HOPPER_GAUGE_WIDTH,
+            "a buffer over capacity is full, never wider than the texture"
+        );
+        assert_eq!(hopper_gauge_columns(999_999, 1_000_000), 163);
+        // A sliver below one column draws none.
+        assert_eq!(hopper_gauge_columns(1_234, 1_000_000), 0);
+        assert_eq!(hopper_gauge_columns(-5, 1_000_000), 0);
+        assert_eq!(
+            hopper_gauge_columns(500_000, 0),
+            0,
+            "no capacity is an empty gauge, not a division by zero"
+        );
+    }
+
+    #[test]
+    fn the_hoppers_two_lines_are_the_jars_text() {
+        assert_eq!(
+            hopper_lines(500_000, 1_000_000, 1_000),
+            ("500,000/1M FE".to_owned(), "1k FE/t".to_owned()),
+            "the brief's exact lines at 500,000/1M FE and 1k FE/t"
+        );
+        assert_eq!(
+            hopper_lines(0, 1_000_000, 2_147_483_647),
+            ("0/1M FE".to_owned(), "2.1B FE/t".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_solars_gauge_is_the_jars_164_columns_scaled_by_the_buffer_fraction() {
+        // `Energy.subSized()` x `Textures.WIDE_ENERGY_GAUGE`'s 164 columns, truncated.
+        // A starter solar panel is a generator: 20,000 FE capacity, so half is 10,000.
+        assert_eq!(solar_gauge_columns(0, 20_000), 0);
+        assert_eq!(
+            solar_gauge_columns(10_000, 20_000),
+            82,
+            "a half-full starter solar panel: (int)(0.5 * 164) = 82"
+        );
+        assert_eq!(solar_gauge_columns(5_000, 20_000), 41);
+        assert_eq!(solar_gauge_columns(20_000, 20_000), SOLAR_GAUGE_WIDTH);
+        assert_eq!(
+            solar_gauge_columns(40_000, 20_000),
+            SOLAR_GAUGE_WIDTH,
+            "a buffer over capacity is full, never wider than the texture"
+        );
+        assert_eq!(solar_gauge_columns(19_999, 20_000), 163);
+        // A sliver below one column draws none.
+        assert_eq!(solar_gauge_columns(121, 20_000), 0);
+        assert_eq!(solar_gauge_columns(-5, 20_000), 0);
+        assert_eq!(
+            solar_gauge_columns(10_000, 0),
+            0,
+            "no capacity is an empty gauge, not a division by zero"
+        );
+    }
+
+    #[test]
+    fn the_solars_two_lines_are_the_jars_text() {
+        assert_eq!(
+            solar_lines(10_000, 20_000, 80),
+            ("10,000/20k FE".to_owned(), "80 FE/t".to_owned()),
+            "a half-full starter solar panel's exact lines"
+        );
+        assert_eq!(
+            solar_lines(0, 20_000, 2_147_483_647),
+            ("0/20k FE".to_owned(), "2.1B FE/t".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_furnator_screens_data_slots_are_the_short_pairs() {
+        // The same wire contract as the cell's: a data slot is a short, so
+        // stored/capacity/extract/carbon/carbon-max ride as low/high pairs.
+        for (stored, capacity, extract, carbon, carbon_max) in [
+            (0_i64, 20_000_i64, 80_i64, 0_i64, 0_i64),
+            (5_000, 20_000, 80, 47_480, 48_000),
+            (40_000_000, 40_000_000, 160_000, 600_000, 600_000),
+            (
+                i32::MAX as i64,
+                i32::MAX as i64,
+                i32::MAX as i64,
+                i32::MAX as i64,
+                i32::MAX as i64,
+            ),
+        ] {
+            let data = furnator_data(stored, capacity, extract, carbon, carbon_max);
+            assert_eq!(
+                furnator_data_values(&data),
+                (stored, capacity, extract, carbon, carbon_max),
+                "{stored}/{capacity} extract {extract} carbon {carbon}/{carbon_max}"
+            );
+            for value in data {
+                assert!(
+                    (-32_768..=32_767).contains(&value),
+                    "slot {value} is not a short"
+                );
+            }
+        }
+        assert_eq!(
+            furnator_data_values(&[]),
+            (0, 0, 0, 0, 0),
+            "a missing slot reads 0"
+        );
+    }
+
+    #[test]
+    fn the_furnator_tooltips_are_the_jars_lines() {
+        // `FurnatorScreen.renderTooltip`: the FE gauge's three lines, the carbon
+        // gauge's one, each inside its texture's `isMouseOver` rectangle.
+        let fe = vec![
+            "Stored: 5,000/20k FE".to_owned(),
+            "Generates: 20 FE/t".to_owned(),
+            "Max Extract: 80 FE/t".to_owned(),
+        ];
+        assert_eq!(furnator_tooltip([5.0, 5.0], 5_000, 20_000, 20, 80), fe);
+        assert_eq!(
+            furnator_tooltip([18.0, 43.0], 5_000, 20_000, 20, 80),
+            fe,
+            "the rectangle is x <= mouse < x + width"
+        );
+        assert_eq!(
+            furnator_tooltip([19.0, 5.0], 5_000, 20_000, 20, 80),
+            Vec::<String>::new(),
+            "the right edge is exclusive"
+        );
+        assert_eq!(
+            furnator_tooltip([110.0, 18.0], 5_000, 20_000, 20, 80),
+            vec!["Carbon".to_owned()]
+        );
+        assert_eq!(
+            furnator_tooltip([114.0, 18.0], 5_000, 20_000, 20, 80),
+            Vec::<String>::new(),
+            "the carbon gauge is 4 wide"
+        );
+        assert_eq!(
+            furnator_tooltip([80.0, 80.0], 5_000, 20_000, 20, 80),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_furnators_carbon_max_is_the_loaded_fuels_ticker() {
+        // `FurnatorTile`: `carbon.setAll(burnTime * energy_per_fuel_tick)` on
+        // refuel, `carbon.back(toProduce)` while burning, `setAll(0)` when spent.
+        let mut furnator = Furnator::new();
+        assert!(furnator.load_fuel(1_600), "one coal is 48,000 carbon");
+        assert_eq!((furnator.carbon, furnator.carbon_max), (48_000, 48_000));
+        furnator.tick(starter_furnator());
+        assert_eq!(
+            furnator.carbon_max, 48_000,
+            "burning lowers the ticks, not the max"
+        );
+        // Burn the rest out: the jar's `setAll(0)` empties the max too.
+        furnator.carbon = 10;
+        furnator.tick(starter_furnator());
+        assert_eq!((furnator.carbon, furnator.carbon_max), (0, 0));
+        // A shorter fuel after it resets both.
+        assert!(furnator.load_fuel(300), "a plank is 9,000 carbon");
+        assert_eq!((furnator.carbon, furnator.carbon_max), (9_000, 9_000));
+    }
+
+    #[test]
+    fn the_thermos_gauges_fill_from_the_bottom() {
+        // `Texture.drawScalableH`: `(int)(subSized * height)` rows, from the bottom.
+        assert_eq!(
+            thermo_gauge_rows(10_000, 20_000),
+            19,
+            "the brief's (int)(0.5 * 39) = 19"
+        );
+        assert_eq!(thermo_gauge_rows(0, 20_000), 0);
+        assert_eq!(
+            thermo_gauge_rows(20_000, 20_000),
+            THERMO_GAUGE_HEIGHT,
+            "a full buffer fills the whole gauge"
+        );
+        assert_eq!(
+            thermo_gauge_rows(40_000, 20_000),
+            THERMO_GAUGE_HEIGHT,
+            "a buffer over capacity is full, never taller than the texture"
+        );
+        assert_eq!(thermo_gauge_rows(-5, 20_000), 0);
+        assert_eq!(
+            thermo_gauge_rows(10_000, 0),
+            0,
+            "no capacity is an empty gauge, not a division by zero"
+        );
+        // The coolant area: 65 rows over the tank's 4,000 mB.
+        assert_eq!(
+            thermo_tank_rows(1_000),
+            16,
+            "a quarter tank is (int)(0.25 * 65) = 16 rows"
+        );
+        assert_eq!(thermo_tank_rows(2_000), 32);
+        assert_eq!(thermo_tank_rows(4_000), THERMO_TANK_HEIGHT);
+        assert_eq!(thermo_tank_rows(0), 0);
+    }
+
+    #[test]
+    fn the_thermos_percent_is_the_jars_integer_division() {
+        // `ThermoScreen.drawBackground`: `(100 * generating) / getGeneration()`.
+        assert_eq!(thermo_percent(20, 20), 100);
+        assert_eq!(
+            thermo_percent(16, 20),
+            80,
+            "a magma block's 800 heat is 16 of 20 FE/t"
+        );
+        assert_eq!(thermo_percent(1, 20), 5, "integer division truncates");
+        assert_eq!(thermo_percent(0, 20), 0);
+        assert_eq!(
+            thermo_percent(20, 0),
+            0,
+            "no generation is 0 %, not a division by zero"
+        );
+        assert_eq!(thermo_percent_line(16, 20), "80% (16 FE/t)");
+        assert_eq!(thermo_percent_line(20, 20), "100% (20 FE/t)");
+        assert_eq!(thermo_percent_line(0, 0), "0% (0 FE/t)");
+    }
+
+    #[test]
+    fn the_thermo_screens_data_slots_are_the_short_pairs() {
+        // The same wire contract as the cell's: a data slot is a short, so
+        // stored/capacity/generating/coolant ride as low/high pairs.
+        for (stored, capacity, generating, coolant) in [
+            (0_i64, 20_000_i64, 0_i64, 0_i64),
+            (10_000, 20_000, 16, 1_000),
+            (40_000_000, 40_000_000, 2_000_000, 4_000),
+            (
+                i32::MAX as i64,
+                i32::MAX as i64,
+                i32::MAX as i64,
+                i32::MAX as i64,
+            ),
+        ] {
+            let data = thermo_data(stored, capacity, generating, coolant);
+            assert_eq!(
+                thermo_data_values(&data),
+                (stored, capacity, generating, coolant),
+                "{stored}/{capacity} generating {generating} coolant {coolant}"
+            );
+            for value in data {
+                assert!(
+                    (-32_768..=32_767).contains(&value),
+                    "slot {value} is not a short"
+                );
+            }
+        }
+        assert_eq!(
+            thermo_data_values(&[]),
+            (0, 0, 0, 0),
+            "a missing slot reads 0"
+        );
+    }
+
+    #[test]
+    fn the_magmators_gauges_fill_from_the_bottom() {
+        // `Texture.drawScalableH` over FURNATOR_GAUGE: `(int)(subSized * 39)`.
+        assert_eq!(
+            magmator_gauge_rows(5_000, 20_000),
+            9,
+            "the brief's (int)(0.25 * 39) = 9"
+        );
+        assert_eq!(magmator_gauge_rows(0, 20_000), 0);
+        assert_eq!(
+            magmator_gauge_rows(20_000, 20_000),
+            MAGMATOR_GAUGE_HEIGHT,
+            "a full buffer fills the whole gauge"
+        );
+        assert_eq!(magmator_gauge_rows(-5, 20_000), 0);
+        assert_eq!(
+            magmator_gauge_rows(5_000, 0),
+            0,
+            "no capacity is an empty gauge, not a division by zero"
+        );
+        // The lava area: 65 rows over the tank's 4,000 mB (`Draw.gaugeV`).
+        assert_eq!(
+            magmator_tank_rows(1_000),
+            16,
+            "a quarter tank is (int)(0.25 * 65) = 16 rows"
+        );
+        assert_eq!(magmator_tank_rows(900), 14);
+        assert_eq!(magmator_tank_rows(4_000), MAGMATOR_TANK_HEIGHT);
+        assert_eq!(magmator_tank_rows(0), 0);
+    }
+
+    #[test]
+    fn the_magmator_screens_data_slots_are_the_short_pairs() {
+        // The same wire contract as the thermo's: a data slot is a short, so
+        // stored/capacity/tank/buffer ride as low/high pairs.
+        for (stored, capacity, tank, buffer) in [
+            (0_i64, 20_000_i64, 0_i64, 0_i64),
+            (5_000, 20_000, 900, 9_800),
+            (40_000_000, 40_000_000, 4_000, 10_000),
+            (
+                i32::MAX as i64,
+                i32::MAX as i64,
+                i32::MAX as i64,
+                i32::MAX as i64,
+            ),
+        ] {
+            let data = magmator_data(stored, capacity, tank, buffer);
+            assert_eq!(
+                magmator_data_values(&data),
+                (stored, capacity, tank, buffer),
+                "{stored}/{capacity} tank {tank} buffer {buffer}"
+            );
+            for value in data {
+                assert!(
+                    (-32_768..=32_767).contains(&value),
+                    "slot {value} is not a short"
+                );
+            }
+        }
+        assert_eq!(
+            magmator_data_values(&[]),
+            (0, 0, 0, 0),
+            "a missing slot reads 0"
+        );
+    }
+
+    #[test]
+    fn the_transmitters_gauge_is_the_jars_139_columns_scaled_by_the_buffer_fraction() {
+        // `Texture.drawScalableW` over PLAYER_TRANSMITTER_GAUGE: `(int)(subSized * 139)`.
+        // A starter transmitter is a 1,000,000 FE battery, so half is 500,000 FE.
+        assert_eq!(
+            transmitter_gauge_columns(500_000, 1_000_000),
+            69,
+            "half is (int)(0.5 * 139) = 69"
+        );
+        assert_eq!(transmitter_gauge_columns(0, 1_000_000), 0);
+        assert_eq!(
+            transmitter_gauge_columns(1_000_000, 1_000_000),
+            TRANSMITTER_GAUGE_WIDTH,
+            "a full buffer fills the whole gauge"
+        );
+        assert_eq!(
+            transmitter_gauge_columns(2_000_000, 1_000_000),
+            TRANSMITTER_GAUGE_WIDTH,
+            "a doctored buffer above capacity is a full gauge, not an overflow"
+        );
+        assert_eq!(
+            transmitter_gauge_columns(999_999, 1_000_000),
+            138,
+            "one FE short is one column short"
+        );
+        assert_eq!(transmitter_gauge_columns(1_234, 1_000_000), 0);
+        assert_eq!(transmitter_gauge_columns(-5, 1_000_000), 0);
+        assert_eq!(
+            transmitter_gauge_columns(500_000, 0),
+            0,
+            "no capacity is an empty gauge, not a division by zero"
+        );
+    }
+
+    #[test]
+    fn the_transmitters_two_lines_are_the_jars_text() {
+        // `drawForeground`: `addCommas(stored)/numFormat(capacity) FE` and
+        // `numFormat(maxExtract) FE/t`; a starter transmitter gives 1,000 FE/t a side.
+        assert_eq!(
+            transmitter_lines(500_000, 1_000_000, 1_000),
+            ("500,000/1M FE".to_owned(), "1k FE/t".to_owned())
+        );
+        assert_eq!(
+            transmitter_lines(0, 1_000_000, 1_000),
+            ("0/1M FE".to_owned(), "1k FE/t".to_owned())
+        );
+        assert_eq!(
+            transmitter_lines(999_999, 1_000_000, 1_000),
+            ("999,999/1M FE".to_owned(), "1k FE/t".to_owned())
+        );
+        // A nitro transmitter: 2G FE capacity, 2,000,000 FE/t a side.
+        assert_eq!(
+            transmitter_lines(1_000_000_000, 2_000_000_000, 2_000_000),
+            ("1,000,000,000/2B FE".to_owned(), "2M FE/t".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_transmitter_screens_data_slots_are_the_short_pairs_and_the_card_flag() {
+        // A menu data slot crosses the wire as a short: stored/capacity/max extract
+        // ride as low/high pairs, and the card-present flag is the seventh slot.
+        for (stored, capacity, max_extract) in [
+            (0_i64, 1_000_000_i64, 1_000_i64),
+            (500_000, 1_000_000, 1_000),
+            (2_000_000_000, 2_000_000_000, 2_000_000),
+        ] {
+            for card in [false, true] {
+                let data = transmitter_data(stored, capacity, max_extract, card);
+                assert_eq!(data.len(), TRANSMITTER_DATA_SLOTS);
+                assert_eq!(
+                    transmitter_data_values(&data),
+                    (stored, capacity, max_extract, card),
+                    "{stored}/{capacity} extract {max_extract} card {card}"
+                );
+                for value in &data[..6] {
+                    assert!(
+                        (-32_768..=32_767).contains(value),
+                        "slot {value} is not a short"
+                    );
+                }
+                assert_eq!(data[6], i32::from(card), "the card flag is one slot");
+            }
+        }
+        assert_eq!(
+            transmitter_data_values(&[]),
+            (0, 0, 0, false),
+            "a missing slot reads 0, and no card"
+        );
+    }
+
+    #[test]
+    fn the_ender_cells_gauge_is_the_jars_139_columns_scaled_by_the_channel_fraction() {
+        // `Texture.drawScalableW` over ENDER_CELL_GAUGE: `(int)(subSized * 139)`.
+        // A channel at half its capacity draws half the gauge whatever the capacity is.
+        assert_eq!(
+            ender_cell_gauge_columns(2_500_000, 5_000_000),
+            69,
+            "half is (int)(0.5 * 139) = 69"
+        );
+        assert_eq!(ender_cell_gauge_columns(0, 5_000_000), 0);
+        assert_eq!(
+            ender_cell_gauge_columns(5_000_000, 5_000_000),
+            ENDER_CELL_GAUGE_WIDTH,
+            "a full channel fills the whole gauge"
+        );
+        assert_eq!(
+            ender_cell_gauge_columns(9_999_999, 5_000_000),
+            ENDER_CELL_GAUGE_WIDTH,
+            "a doctored channel above capacity is a full gauge, not an overflow"
+        );
+        assert_eq!(
+            ender_cell_gauge_columns(4_999_999, 5_000_000),
+            138,
+            "one FE short is one column short"
+        );
+        assert_eq!(ender_cell_gauge_columns(1_234, 5_000_000), 0);
+        assert_eq!(ender_cell_gauge_columns(-5, 5_000_000), 0);
+        assert_eq!(
+            ender_cell_gauge_columns(500_000, 0),
+            0,
+            "no capacity is an empty gauge, not a division by zero"
+        );
+    }
+
+    #[test]
+    fn the_ender_cells_two_lines_are_the_jars_text() {
+        // `drawForeground`: `addCommas(stored)/numFormat(capacity) FE` and
+        // `numFormat(maxExtract) FE/t`; a starter ender cell moves 1,000 FE/t a side.
+        assert_eq!(
+            ender_cell_lines(2_500_000, 5_000_000, 1_000),
+            ("2,500,000/5M FE".to_owned(), "1k FE/t".to_owned())
+        );
+        assert_eq!(
+            ender_cell_lines(0, 0, 1_000),
+            ("0/0 FE".to_owned(), "1k FE/t".to_owned()),
+            "a fresh channel draws 0/0 with its transfer"
+        );
+        assert_eq!(
+            ender_cell_lines(0, 4_000_000, 4_000),
+            ("0/4M FE".to_owned(), "4k FE/t".to_owned())
+        );
+        // A nitro ender cell: 2G FE of channel capacity, 2,000,000 FE/t a side.
+        assert_eq!(
+            ender_cell_lines(1_000_000_000, 2_000_000_000, 2_000_000),
+            ("1,000,000,000/2B FE".to_owned(), "2M FE/t".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_ender_cell_screens_data_slots_are_the_channel_and_its_transfer() {
+        // A menu data slot crosses the wire as a short: stored, capacity and max
+        // extract ride as low/high pairs, read back by the screen's own helpers.
+        for (stored, capacity, max_extract) in [
+            (0_i64, 0_i64, 1_000_i64),
+            (2_500_000, 5_000_000, 1_000),
+            (2_000_000_000, 2_000_000_000, 2_000_000),
+        ] {
+            let data = ender_cell_data(stored, capacity, max_extract);
+            assert_eq!(data.len(), ENDER_CELL_DATA_SLOTS);
+            assert_eq!(
+                ender_cell_data_values(&data),
+                (stored, capacity, max_extract),
+                "{stored}/{capacity} extract {max_extract}"
+            );
+            for value in data {
+                assert!(
+                    (-32_768..=32_767).contains(&value),
+                    "slot {value} is not a short"
+                );
+            }
+        }
+        assert_eq!(
+            ender_cell_data_values(&[]),
+            (0, 0, 0),
+            "a missing slot reads 0"
+        );
+    }
+
+    #[test]
+    fn the_reactors_six_gauges_crop_their_regions_by_their_fractions() {
+        // `ReactorScreen.drawBackground` draws each gauge with
+        // `Texture.drawScalableH`: `(int) (subSized() * height)` rows, from the
+        // bottom.
+        let values = ReactorScreenValues {
+            stored: 125_000,
+            capacity: 250_000,
+            fuel: 250_000,
+            fuel_max: 1_000_000,
+            carbon: 800_000,
+            carbon_max: 1_600_000,
+            redstone: 18_000,
+            redstone_max: 18_000,
+            solid: 24_000,
+            solid_max: 48_000,
+            temp: 500_000,
+            temp_max: 1_000_000,
+            ..ReactorScreenValues::default()
+        };
+        let rows = reactor_gauge_rows(&values);
+        assert_eq!(rows.fe, 19, "the FE gauge is (int) (0.5 x 39)");
+        assert_eq!(rows.fuel, 12, "the fuel window is (int) (0.25 x 48)");
+        assert_eq!(rows.carbon, 8, "the carbon gauge is (int) (0.5 x 16)");
+        assert_eq!(
+            rows.redstone, 16,
+            "a full redstone ticker fills its 16 rows"
+        );
+        assert_eq!(rows.solid, 8, "the solid coolant gauge is (int) (0.5 x 16)");
+        assert_eq!(rows.temp, 9, "the temperature gauge is (int) (0.5 x 18)");
+        // An empty reactor draws nothing.
+        let empty = reactor_gauge_rows(&ReactorScreenValues::default());
+        assert_eq!(empty.fe, 0);
+        assert_eq!(empty.fuel, 0);
+        assert_eq!(empty.carbon, 0);
+        assert_eq!(empty.redstone, 0);
+        assert_eq!(empty.solid, 0);
+        assert_eq!(empty.temp, 0);
+        // An overfull buffer clamps at the gauge's own extent.
+        let overfull = reactor_gauge_rows(&ReactorScreenValues {
+            stored: 999_999,
+            capacity: 250_000,
+            fuel: 2_000_000,
+            fuel_max: 1_000_000,
+            ..values
+        });
+        assert_eq!(overfull.fe, 39, "an overfull FE buffer clamps");
+        assert_eq!(overfull.fuel, 48, "an overfull fuel window clamps");
+        // A zero maximum is an empty gauge, never a division.
+        let no_fuel_max = reactor_gauge_rows(&ReactorScreenValues {
+            fuel_max: 0,
+            ..values
+        });
+        assert_eq!(no_fuel_max.fuel, 0);
+    }
+
+    #[test]
+    fn the_reactors_tank_area_fills_its_65_rows_from_the_bottom() {
+        // `Draw.gaugeV`: `(int) (((float) cur / cap) * h)` of the 14 x 65 area.
+        assert_eq!(REACTOR_TANK_HEIGHT, 65);
+        assert_eq!(reactor_tank_rows(0, 1_000), 0);
+        assert_eq!(reactor_tank_rows(250, 1_000), 16, "(int) (0.25 x 65)");
+        assert_eq!(reactor_tank_rows(500, 1_000), 32, "(int) (0.5 x 65)");
+        assert_eq!(reactor_tank_rows(1_000, 1_000), 65, "a full tank");
+        assert_eq!(
+            reactor_tank_rows(2_000, 1_000),
+            65,
+            "an overfull tank clamps"
+        );
+        assert_eq!(reactor_tank_rows(500, 0), 0, "a zero capacity is empty");
+    }
+
+    #[test]
+    fn the_reactor_screens_data_slots_are_the_six_gauges_and_their_maxima() {
+        // A menu data slot crosses the wire as a short: the twelve values ride
+        // as low/high pairs and the six scalars as plain wide values, read
+        // back by the screen's own helpers.
+        let values = ReactorScreenValues {
+            stored: 125_000,
+            capacity: 250_000,
+            fuel: 250_000,
+            fuel_max: 1_000_000,
+            carbon: 800_000,
+            carbon_max: 1_600_000,
+            redstone: 18_000,
+            redstone_max: 18_000,
+            solid: 24_000,
+            solid_max: 48_000,
+            temp: 123_456,
+            temp_max: 1_000_000,
+            tank: 1_000,
+            tank_max: 1_000,
+            gen_mode: 1,
+            running: 1,
+            solid_temp: -5,
+            tank_coolant: Some(0),
+        };
+        let data = reactor_data(values);
+        assert_eq!(data.len(), REACTOR_DATA_SLOTS);
+        assert_eq!(
+            reactor_data_values(&data),
+            values,
+            "the eighteen values round-trip"
+        );
+        for slot in data {
+            assert!(
+                (-32_768..=32_767).contains(&slot),
+                "slot {slot} is not a short"
+            );
+        }
+        // A value above i16::MAX rides its sign-extended halves.
+        let wide = ReactorScreenValues {
+            stored: 2_000_000_000,
+            capacity: 500_000_000,
+            ..values
+        };
+        assert_eq!(reactor_data_values(&reactor_data(wide)), wide);
+        // A missing slot reads 0, and no tank coolant stays none.
+        assert_eq!(reactor_data_values(&[]), ReactorScreenValues::default());
+        assert!(
+            reactor_data_values(&reactor_data(ReactorScreenValues::default()))
+                .tank_coolant
+                .is_none(),
+            "an empty tank has no coolant temperature"
+        );
+    }
+
+    #[test]
+    fn the_reactors_gauge_values_are_its_state_in_milli_ticks() {
+        // The readout prints the same milli-ticks (`reactor_line`), so the
+        // in-game check can compare the frame against it.
+        let starter = reactor_tier(0).expect("the starter tier");
+        let state = Reactor {
+            energy: 123_456,
+            fuel: 300.0,
+            fuel_max: 1_000.0,
+            carbon: 900.0,
+            carbon_max: 1_600.0,
+            redstone: 18.0,
+            redstone_max: 18.0,
+            solid: 48.0,
+            solid_max: 48.0,
+            temp: 123.4,
+            temp_max: 1_000.0,
+            solid_temp: -5,
+            running: true,
+            gen_mode: true,
+            ..Reactor::default()
+        };
+        let values = reactor_screen_values(&state, starter, 500, 1_000, Some(0));
+        assert_eq!(values.stored, 123_456, "the FE buffer");
+        assert_eq!(
+            values.capacity,
+            i64::from(starter.capacity),
+            "the tier's capacity"
+        );
+        assert_eq!((values.fuel, values.fuel_max), (300_000, 1_000_000));
+        assert_eq!((values.carbon, values.carbon_max), (900_000, 1_600_000));
+        assert_eq!((values.redstone, values.redstone_max), (18_000, 18_000));
+        assert_eq!((values.solid, values.solid_max), (48_000, 48_000));
+        assert_eq!((values.temp, values.temp_max), (123_400, 1_000_000));
+        assert_eq!((values.tank, values.tank_max), (500, 1_000));
+        assert_eq!((values.gen_mode, values.running), (1, 1));
+        assert_eq!(values.solid_temp, -5);
+        assert_eq!(values.tank_coolant, Some(0));
+        let no_coolant = reactor_screen_values(&state, starter, 0, 1_000, None);
+        assert!(no_coolant.tank_coolant.is_none());
+    }
+
+    #[test]
+    fn the_reactors_tooltips_are_the_jars_lines() {
+        // `ReactorScreen.renderTooltip`: each gauge's `isMouseOver` rectangle
+        // with the jar's own lines; the tank area (checked first) with the
+        // tank's.
+        let starter = reactor_tier(0).expect("the starter tier");
+        let values = ReactorScreenValues {
+            stored: 125_000,
+            capacity: 250_000,
+            fuel: 250_000,
+            fuel_max: 1_000_000,
+            carbon: 800_000,
+            carbon_max: 1_600_000,
+            redstone: 18_000,
+            redstone_max: 18_000,
+            solid: 24_000,
+            solid_max: 48_000,
+            temp: 500_000,
+            temp_max: 1_000_000,
+            tank: 500,
+            tank_max: 1_000,
+            gen_mode: 1,
+            running: 1,
+            solid_temp: -5,
+            tank_coolant: Some(0),
+        };
+        // calc = (500/1000) * 0.98 / 2 * 1.4 = 0.343; production =
+        // (1 - 0.343) * (250/1000) * 250 = 41.0625 -> 41; consumption 0.343.
+        assert_eq!(
+            reactor_tooltip([5.0, 5.0], &values, starter),
+            vec![
+                "Auto Mode: On".to_owned(),
+                "Stored: 125,000/250k FE".to_owned(),
+                "Generation Factor: 250 FE/t".to_owned(),
+                "Generating: 41 FE/t".to_owned(),
+                "Max Extract: 1k FE/t".to_owned(),
+            ]
+        );
+        assert_eq!(
+            reactor_tooltip([115.0, 30.0], &values, starter),
+            vec!["500.0 C".to_owned()]
+        );
+        assert_eq!(
+            reactor_tooltip([104.0, 14.0], &values, starter),
+            vec![
+                "Uraninite".to_owned(),
+                "Stored: 250/1000 mB".to_owned(),
+                "Using: 0.3430 mb/t".to_owned(),
+            ]
+        );
+        assert_eq!(
+            reactor_tooltip([52.0, 7.0], &values, starter),
+            vec![
+                "Carbon".to_owned(),
+                "Stored: 800.0/1600.0 mB".to_owned(),
+                String::new(),
+                "Efficiency".to_owned(),
+                "+180 C".to_owned(),
+            ]
+        );
+        assert_eq!(
+            reactor_tooltip([52.0, 53.0], &values, starter),
+            vec![
+                "Redstone".to_owned(),
+                "Stored: 18.0/18.0 mB".to_owned(),
+                String::new(),
+                "Production".to_owned(),
+                "Fuel Consumption".to_owned(),
+                "+120 C".to_owned(),
+            ]
+        );
+        assert_eq!(
+            reactor_tooltip([141.0, 53.0], &values, starter),
+            vec![
+                "Solid Coolant".to_owned(),
+                "Stored: 24.0/48.0 mB".to_owned(),
+                "-5 C".to_owned(),
+            ]
+        );
+        assert_eq!(
+            reactor_tooltip([158.0, 6.0], &values, starter),
+            vec![
+                "Coolant".to_owned(),
+                "Stored: 500/1k mB".to_owned(),
+                "Temp: 0 C".to_owned(),
+            ],
+            "the tank area's tooltip, checked before the gauges"
+        );
+        // Nothing off the rectangles.
+        assert_eq!(
+            reactor_tooltip([80.0, 80.0], &values, starter),
+            Vec::<String>::new()
+        );
+        // An empty reactor: the empty gauges read their zero lines and the
+        // tank reads the jar's empty line.
+        let empty = ReactorScreenValues {
+            capacity: i64::from(starter.capacity),
+            ..ReactorScreenValues::default()
+        };
+        assert_eq!(
+            reactor_tooltip([158.0, 6.0], &empty, starter),
+            vec!["Fluid: ---".to_owned()]
+        );
+        assert_eq!(
+            reactor_tooltip([52.0, 7.0], &empty, starter),
+            vec![
+                "Carbon".to_owned(),
+                "Stored: 0.0/0.0 mB".to_owned(),
+                String::new(),
+                "Efficiency".to_owned(),
+                "+0 C".to_owned(),
+            ]
+        );
+        assert_eq!(
+            reactor_tooltip([52.0, 53.0], &empty, starter),
+            vec![
+                "Redstone".to_owned(),
+                "Stored: 0.0/0.0 mB".to_owned(),
+                String::new(),
+                "Production".to_owned(),
+                "Fuel Consumption".to_owned(),
+                "+0 C".to_owned(),
+            ]
+        );
+        // Auto mode off, and a tank fluid the coolant map does not name.
+        let off = ReactorScreenValues {
+            gen_mode: 0,
+            tank_coolant: None,
+            ..values
+        };
+        assert_eq!(
+            reactor_tooltip([5.0, 5.0], &off, starter)[0],
+            "Auto Mode: Off",
+            "auto mode is its own flag"
+        );
+        assert_eq!(
+            reactor_tooltip([158.0, 6.0], &off, starter),
+            vec!["Coolant".to_owned(), "Stored: 500/1k mB".to_owned()],
+            "no temperature line for a fluid outside the coolant map"
+        );
+    }
+
+    #[test]
+    fn the_reactors_gen_mode_widget_is_the_jars_background_and_its_icon() {
+        // Textures.REACTOR_GEN_MODE_BG is 15 x 16 at (209, 0), drawn at the
+        // button's (-4, -4); the button is at (leftPos - 11, topPos + 10).
+        assert_eq!(
+            REACTOR_GEN_MODE_BG,
+            ReactorSprite {
+                x: -15.0,
+                y: 6.0,
+                width: 15,
+                height: 16,
+                u: 209.0,
+                v: 0.0
+            }
+        );
+        // The OFF and ON rows are 8 x 8 at u=224, v=0 and v=8, over the button.
+        assert_eq!(
+            REACTOR_GEN_MODE_OFF,
+            ReactorSprite {
+                x: -11.0,
+                y: 10.0,
+                width: 8,
+                height: 8,
+                u: 224.0,
+                v: 0.0
+            }
+        );
+        assert_eq!(
+            REACTOR_GEN_MODE_ON,
+            ReactorSprite {
+                x: -11.0,
+                y: 10.0,
+                width: 8,
+                height: 8,
+                u: 224.0,
+                v: 8.0
+            }
+        );
+        // The background frames the icon: four pixels on the left and top.
+        assert_eq!(REACTOR_GEN_MODE_OFF.x - REACTOR_GEN_MODE_BG.x, 4.0);
+        assert_eq!(REACTOR_GEN_MODE_OFF.y - REACTOR_GEN_MODE_BG.y, 4.0);
+        assert_eq!(REACTOR_GEN_MODE_BG.width - REACTOR_GEN_MODE_OFF.width, 7);
+        assert_eq!(REACTOR_GEN_MODE_BG.height - REACTOR_GEN_MODE_OFF.height, 8);
+    }
+
+    #[test]
+    fn the_gen_mode_icon_is_the_second_row_while_the_mode_is_on() {
+        assert_eq!(reactor_gen_mode_icon(0), REACTOR_GEN_MODE_OFF);
+        assert_eq!(reactor_gen_mode_icon(1), REACTOR_GEN_MODE_ON);
+        assert_eq!(
+            reactor_gen_mode_icon(-3),
+            REACTOR_GEN_MODE_ON,
+            "any non-zero mode is on, as ReactorTile.genModeOn"
+        );
+    }
+
+    #[test]
+    fn the_reactors_tank_area_answers_a_click_with_the_tanks_button() {
+        // addTankArea(te::getTank, 157, 5, 14, 65, ...); Texture.isMouseOver's
+        // right and bottom edges are exclusive. The left button swipes, the
+        // right one drains (interactWithTank(button == 1)).
+        assert_eq!(
+            reactor_tank_button([164.0, 37.0], false),
+            Some(BUTTON_TANK_SWIPE)
+        );
+        assert_eq!(
+            reactor_tank_button([164.0, 37.0], true),
+            Some(BUTTON_TANK_DRAIN)
+        );
+        assert_eq!(
+            reactor_tank_button([157.0, 5.0], false),
+            Some(BUTTON_TANK_SWIPE)
+        );
+        assert_eq!(
+            reactor_tank_button([170.9, 69.9], false),
+            Some(BUTTON_TANK_SWIPE)
+        );
+        for outside in [[156.9, 37.0], [171.0, 37.0], [164.0, 4.9], [164.0, 70.0]] {
+            assert_eq!(reactor_tank_button(outside, false), None, "{outside:?}");
+        }
+        // The FE gauge is not the tank.
+        assert_eq!(reactor_tank_button([12.0, 25.0], false), None);
+        // The ids are above the twelve channel buttons (9..=20).
+        assert_eq!(BUTTON_TANK_SWIPE, BUTTON_CHANNEL_FIRST + 12);
+        assert_eq!(BUTTON_TANK_DRAIN, BUTTON_TANK_SWIPE + 1);
+    }
+
+    #[test]
+    fn the_magmators_tank_area_answers_a_click_with_the_tanks_button() {
+        // addTankArea(te::getTank, 157, 5, 14, 65, ...); Texture.isMouseOver's
+        // right and bottom edges are exclusive. The left button swipes, the
+        // right one drains (interactWithTank(button == 1)).
+        assert_eq!(
+            magmator_tank_button([164.0, 37.0], false),
+            Some(BUTTON_TANK_SWIPE)
+        );
+        assert_eq!(
+            magmator_tank_button([164.0, 37.0], true),
+            Some(BUTTON_TANK_DRAIN)
+        );
+        assert_eq!(
+            magmator_tank_button([157.0, 5.0], false),
+            Some(BUTTON_TANK_SWIPE)
+        );
+        assert_eq!(
+            magmator_tank_button([170.9, 69.9], false),
+            Some(BUTTON_TANK_SWIPE)
+        );
+        for outside in [[156.9, 37.0], [171.0, 37.0], [164.0, 4.9], [164.0, 70.0]] {
+            assert_eq!(magmator_tank_button(outside, false), None, "{outside:?}");
+        }
+        // The FE gauge is not the tank.
+        assert_eq!(magmator_tank_button([12.0, 25.0], false), None);
+    }
+
+    #[test]
+    fn the_thermo_generators_tank_area_answers_a_click_with_the_tanks_button() {
+        // ThermoScreen's addTankArea is the same (157, 5) 14 x 65 rectangle.
+        assert_eq!(
+            thermo_tank_button([164.0, 37.0], false),
+            Some(BUTTON_TANK_SWIPE)
+        );
+        assert_eq!(
+            thermo_tank_button([164.0, 37.0], true),
+            Some(BUTTON_TANK_DRAIN)
+        );
+        assert_eq!(
+            thermo_tank_button([157.0, 5.0], false),
+            Some(BUTTON_TANK_SWIPE)
+        );
+        assert_eq!(
+            thermo_tank_button([170.9, 69.9], false),
+            Some(BUTTON_TANK_SWIPE)
+        );
+        for outside in [[156.9, 37.0], [171.0, 37.0], [164.0, 4.9], [164.0, 70.0]] {
+            assert_eq!(thermo_tank_button(outside, false), None, "{outside:?}");
+        }
+        // The FE gauge is not the tank.
+        assert_eq!(thermo_tank_button([12.0, 25.0], false), None);
+    }
+
+    #[test]
+    fn a_tank_click_moves_one_container_at_a_time() {
+        let water = Some("minecraft:water");
+        let lava = Some("minecraft:lava");
+        let move_of =
+            |tank, capacity, container, drain| reactor_tank_move(tank, capacity, container, drain);
+        // A water bucket into an empty tank: all 1000.
+        assert_eq!(
+            move_of((None, 0), 1000, (water, 1000), false),
+            Some(TankMove {
+                fluid: "minecraft:water".into(),
+                amount: 1000,
+                out: false
+            })
+        );
+        // Into a tank already holding 400: only the 600 room.
+        assert_eq!(
+            move_of((water, 400), 1000, (water, 1000), false),
+            Some(TankMove {
+                fluid: "minecraft:water".into(),
+                amount: 600,
+                out: false
+            })
+        );
+        // Another fluid never mixes, and a full tank takes nothing.
+        assert_eq!(move_of((lava, 500), 1000, (water, 1000), false), None);
+        assert_eq!(move_of((water, 1000), 1000, (water, 1000), false), None);
+        // An empty bucket swipes the tank out: 700.
+        assert_eq!(
+            move_of((water, 700), 1000, (None, 0), false),
+            Some(TankMove {
+                fluid: "minecraft:water".into(),
+                amount: 700,
+                out: true
+            })
+        );
+        // The right button only drains; a water bucket on it fills nothing.
+        assert_eq!(
+            move_of((water, 700), 1000, (None, 0), true),
+            Some(TankMove {
+                fluid: "minecraft:water".into(),
+                amount: 700,
+                out: true
+            })
+        );
+        assert_eq!(move_of((None, 0), 1000, (water, 1000), true), None);
+        // An overfull tank is clamped to its capacity before the move.
+        assert_eq!(
+            move_of((water, 5000), 1000, (None, 0), true),
+            Some(TankMove {
+                fluid: "minecraft:water".into(),
+                amount: 1000,
+                out: true
+            })
+        );
     }
 }

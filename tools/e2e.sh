@@ -248,16 +248,411 @@
 #  - a cable still answers nothing (stores nothing), asserted by the slice-14 phase above.
 # SELFTEST=orb-comparator expects the orb's wire NOT to read 3 (it must FAIL), proving the new
 # stack-count assertion can fail.
+#
+# Slice 43 (the furnator's screen, 0.2.43) adds:
+#  - an empty-handed use of a placed furnator opens its content menu: parsed `ctl screen` titles
+#    it Furnator and lists its 2 container slots plus the player's 36, parsed `ctl ui` places the
+#    charge slot at (4,54), the fuel slot at (87,18) and the inventory row at (8,84) on the
+#    jar's 176x166 panel, and stones clicked through menu slots 300/301 read back from
+#    /powah info as the furnator's charge and fuel slots;
+#  - a plain stone opens nothing (the differential).
+# SELFTEST=furnator-gui expects the furnator's use NOT to open a screen (it must FAIL), proving
+# the open assertion can fail.
+#
+# Slice 44 (the cell screen's buttons, 0.2.44) adds:
+#  - on the opened cell screen, a press on the jar's redstone button (9x8 at panel (178,34))
+#    cycles ignore -> on -> off -> ignore, read from /powah info's own redstone field, while a
+#    press over no button leaves it alone;
+#  - a press on each of the six side buttons (5x5 at the jar's offsets) sets that face to
+#    extract, read from /powah side, and the all button (5x5 at panel (190,8)) advances every
+#    face once they agree (extract -> receive).
+# SELFTEST=buttons expects the first redstone press to have left the mode at ignore (it must
+# FAIL), proving the click -> menu_button -> saved state assertion can fail.
+#
+# Slice 45 (the discharger's screen, 0.2.45) adds:
+#  - an empty-handed use of a placed discharger opens its content menu: parsed `ctl screen`
+#    titles it Energy Discharger and lists its 7 container slots plus the player's 36, parsed
+#    `ctl ui` places slots 300..306 at the jar's (5 + i*25, 54) and the inventory row at
+#    (8,84) on the 176x166 panel, and stones clicked through menu slots 300..306 read back
+#    from /powah info as the discharger's seven slots;
+#  - closing returns to the game and a plain stone opens nothing (the differential).
+# SELFTEST=dischargergui expects the discharger's use NOT to open a screen (it must FAIL),
+# proving the open assertion can fail.
+#
+# Slice 46 (the discharger screen's buttons, 0.2.46) adds:
+#  - on the opened discharger screen, the same eight widgets the cell's screen has: the
+#    redstone button cycles ignore -> on -> off -> ignore, read from /powah info's own
+#    redstone field, while a press over no button leaves it alone;
+#  - each of the six side buttons toggles its own face EXTRACT -> NONE (a discharger is
+#    give-only, so its faces default to extract), read from /powah side, and the all
+#    button moves every agreeing face once (NONE -> EXTRACT).
+# SELFTEST=dischargerbuttons expects the first redstone press to have left the mode at
+# ignore (it must FAIL), proving the click -> menu_button -> saved state assertion can fail.
+#
+# Slice 47 (the furnator screen's buttons, 0.2.47) adds:
+#  - on the opened furnator screen, the same eight widgets: the redstone button cycles
+#    ignore -> on -> off -> ignore, read from /powah info's own redstone field, while a
+#    press over no widget leaves it alone;
+#  - each of the six side widgets toggles its own face EXTRACT -> NONE (a furnator is
+#    give-only, so its faces default to extract), read from /powah side, and the all
+#    widget moves every agreeing face once (NONE -> EXTRACT).
+# SELFTEST=furnatorbuttons expects the first redstone press to have left the mode at
+# ignore (it must FAIL), proving the click -> menu_button -> saved state assertion can fail.
+#
+# Slice 48 (the creative cell's open route, 0.2.48) adds:
+#  - an empty-handed use of a placed creative cell opens the cell screen (the same
+#    menu the seven cell tiers declare), titled 'Energy Cell (Creative)', with its
+#    two container slots at the jar's (4,4)/(4,29) and the inventory at (8,59),
+#    parsed from ctl screen / ctl ui and read-opened from a frame;
+#  - the menu's two slots are the creative cell's own charge slots (stones clicked
+#    into 300/301 read back from /powah info's charge field), closing returns to
+#    the game, and a plain stone opens nothing.
+# SELFTEST=creativegui expects the creative cell's use NOT to open a screen (it
+# must FAIL), proving the open assertion can fail.
+#
+# Slice 49 (the creative cell screen's buttons, 0.2.49) adds:
+#  - on the opened creative cell screen, the same eight widgets the cell's screen
+#    has: the redstone button cycles ignore -> on -> off -> ignore, read from
+#    /powah info's own redstone field, while a press over no widget leaves it alone;
+#  - each of the six side widgets toggles its own face EXTRACT -> NONE (the
+#    creative cell gives energy only, so its faces default to extract), read from
+#    /powah side, and the all widget moves every agreeing face once (NONE -> EXTRACT).
+# SELFTEST=creativebuttons expects the first redstone press to have left the mode at
+# ignore (it must FAIL), proving the click -> menu_button -> saved state assertion can fail.
+#
+# Slice 50 (the hopper's screen, 0.2.50) adds:
+#  - an empty-handed use of a placed hopper opens its own menu: the WIDE_ENERGY
+#    176x141 panel, no container slots of its own (the menu type declares one, which
+#    the screen hides: a pin menu type needs at least one), and exactly the player's
+#    36 slots with the inventory's first row at the jar's (8,59), parsed from
+#    ctl screen / ctl ui and read-opened from a frame;
+#  - closing returns to the game.
+# SELFTEST=hoppergui expects the hopper's use NOT to open a screen (it must FAIL),
+# proving the open assertion can fail.
+#
+# Slice 51 (the hopper screen's buttons, 0.2.51) adds:
+#  - on the opened hopper screen, the eight widgets EnergyHopperScreen inherits
+#    from AbstractEnergyScreen: the redstone button cycles ignore -> on -> off ->
+#    ignore read from /powah info, while a press over no widget leaves it alone;
+#  - each of the six side widgets toggles its own face out of the storage's ALL
+#    (all -> extract -> receive -> none -> all), read from /powah side, and the
+#    all widget resets a mixed set to ALL and advances an agreeing one.
+# SELFTEST=hopperbuttons expects the first redstone press to have left the mode at
+# ignore (it must FAIL), proving the click -> menu_button -> saved state assertion can fail.
+#
+# Slice 52 (the solar panel's screen and its buttons, 0.2.52) adds:
+#  - an empty-handed use of a placed solar panel opens its own menu - upstream's
+#    SolarScreen over SolarContainer: the WIDE_ENERGY 176x141 panel titled by the
+#    block, the player's 36 slots at the jar's (8,59) and none of the panel's own
+#    (the pin menu type's one slot is declared and hidden) - parsed from
+#    ctl screen / ctl ui, and closing returns to the game;
+#  - on that screen, the redstone widget cycles ignore -> on -> off -> ignore read
+#    from /powah info while a press over no widget leaves it alone;
+#  - the side widgets honour SolarTile.isEnergyPresent (its DOWN face only): the
+#    down face toggles extract <-> none read from /powah side, and a press on any
+#    other face changes nothing;
+#  - the all widget advances the one present face.
+# SELFTEST=solargui expects the solar's use NOT to open a screen (it must FAIL) and
+# SELFTEST=solarbuttons expects the first redstone press to have left the mode at
+# ignore (it must FAIL), proving each assertion can fail.
+#
+# Slice 53 (the thermo generator's screen and its buttons, 0.2.53) adds:
+#  - an empty-handed use of a placed thermo generator opens its own menu -
+#    upstream's ThermoScreen over ThermoContainer: the 176x166 THERMO panel
+#    titled by the block, its one charge slot at the jar's (4,54) and the
+#    player's 36 slots at the jar's (8,84) - parsed from ctl screen / ctl ui,
+#    and closing returns to the game;
+#  - on that screen, the redstone widget cycles ignore -> on -> off -> ignore
+#    read from /powah info while a press over no widget leaves it alone;
+#  - the side widgets: ThermoTile is an AbstractEnergyProvider with every face
+#    present, so each face toggles extract <-> none read from /powah side;
+#  - the all widget resets a mixed set to ALL and advances an agreeing one.
+# SELFTEST=thermogui expects the thermo's use NOT to open a screen (it must
+# FAIL) and SELFTEST=thermobuttons expects the first redstone press to have
+# left the mode at ignore (it must FAIL), proving each assertion can fail.
+#
+# Slice 54 (the magmator's screen and its buttons, 0.2.54) adds:
+#  - an empty-handed use of a placed magmator opens its own menu - upstream's
+#    MagmatorScreen over MagmatorContainer: the 176x166 MAGMATOR panel titled
+#    by the block, its one charge slot at the jar's (4,54) and the player's 36
+#    slots at the jar's (8,84) - parsed from ctl screen / ctl ui, and closing
+#    returns to the game;
+#  - on that screen, the redstone widget cycles ignore -> on -> off -> ignore
+#    read from /powah info while a press over no widget leaves it alone;
+#  - the side widgets: MagmatorTile is an AbstractEnergyProvider with every
+#    face present, so each face toggles extract <-> none read from /powah side;
+#  - the all widget resets a mixed set to ALL and advances an agreeing one.
+# SELFTEST=magmatorgui expects the magmator's use NOT to open a screen (it must
+# FAIL) and SELFTEST=magmatorbuttons expects the first redstone press to have
+# left the mode at ignore (it must FAIL), proving each assertion can fail.
+#
+# Slice 55 (the player transmitter's screen and its buttons, 0.2.55) adds:
+#  - an empty-handed use of a placed player transmitter opens its own menu -
+#    upstream's PlayerTransmitterScreen over PlayerTransmitterContainer: the
+#    176x141 PLAYER_TRANSMITTER panel titled by the block, its one card slot at
+#    the jar's (4,29) and the player's 36 slots at the jar's (8,59) - parsed
+#    from ctl screen / ctl ui;
+#  - on that screen, the redstone widget cycles ignore -> on -> off -> ignore
+#    read from /powah info while a press over no widget leaves it alone;
+#  - the side widgets: PlayerTransmitterTile is an AbstractEnergyStorage with
+#    every face present and Transfer.ALL, so each press walks
+#    all -> extract -> receive -> none -> all read from /powah side;
+#  - the all widget resets a mixed set to ALL and advances an agreeing one.
+# SELFTEST=transmittergui expects the transmitter's use NOT to open a screen
+# (it must FAIL) and SELFTEST=transmitterbuttons expects the first redstone
+# press to have left the mode at ignore (it must FAIL), proving each assertion
+# can fail.
+#
+# Slice 56 (the ender cell's screen and its buttons, 0.2.56) adds:
+#  - an empty-handed use of a placed ender cell opens its own menu - upstream's
+#    EnderCellScreen over EnderCellContainer: the 176x164 ENDER_CELL panel
+#    titled by the block, the extender slot at the jar's (0,1000) - off the
+#    panel, as upstream places it - the two charge slots at the jar's (4,4) and
+#    (4,29) and the player's 36 slots at the jar's (8,82) - parsed from
+#    ctl screen / ctl ui;
+#  - on that screen, the redstone widget cycles ignore -> on -> off -> ignore
+#    read from /powah info while a press over no widget leaves it alone;
+#  - the side widgets: the ender cell is an AbstractEnergyStorage with every
+#    face present and Transfer.ALL, so each press walks
+#    all -> extract -> receive -> none -> all read from /powah side;
+#  - the all widget resets a mixed set to ALL and advances an agreeing one.
+# SELFTEST=endercellgui expects the ender cell's use NOT to open a screen (it
+# must FAIL) and SELFTEST=endercellbuttons expects the first redstone press to
+# have left the mode at ignore (it must FAIL), proving each assertion can fail.
+#
+# Slice 57 (the reactor's screen and its buttons, 0.2.57) adds:
+#  - a formed starter reactor's core used empty-handed opens its own menu -
+#    upstream's ReactorScreen over ReactorContainer: the 176x166 REACTOR panel
+#    titled by the block, the five machine slots at the jar's (4,54), (73,29),
+#    (31,6), (31,52) and (120,52) and the player's 36 slots at the jar's (8,84)
+#    - parsed from ctl screen / ctl ui; a part forwards its use to the core;
+#  - on that screen, the redstone widget cycles ignore -> on -> off -> ignore
+#    read from /powah info while a press over no widget leaves it alone;
+#  - the side widgets: the reactor is an AbstractEnergyProvider with every face
+#    present and Transfer.EXTRACT, so Transfer.next toggles each face
+#    extract -> none -> extract read from /powah side;
+#  - the all widget resets a mixed set to ALL and advances an agreeing one
+#    (ALL -> NONE for a provider).
+# SELFTEST=reactorgui expects the reactor's use NOT to open a screen (it must
+# FAIL) and SELFTEST=reactorbuttons expects the first redstone press to have
+# left the mode at ignore (it must FAIL), proving each assertion can fail.
+#
+# Slice 58 (the ender gate's screen, 0.2.58) adds:
+#  - a placed ender gate used empty-handed opens the ender cell's screen -
+#    upstream: EnderGateBlock.getContainer returns an EnderCellContainer (menu
+#    type powah:ender_cell) and Screens registers only that type
+#    (EnderCellScreen); the jar has no EnderGateScreen and no ENDER_GATE
+#    texture - the 176x164 ENDER_CELL panel titled by the gate, parsed from
+#    ctl screen / ctl ui;
+#  - on it, the redstone widget cycles ignore -> on, and a side press is
+#    honoured only on the gate's facing face: EnderGateTile.isEnergyPresent is
+#    the block's facing face, so pressing the facing (north) face walks
+#    all -> extract while pressing down leaves its type none.
+# SELFTEST=endergategui expects the gate's use NOT to open a screen (it must
+# FAIL), proving the assertion can fail.
+#
+# Slice 59 (the reactor's gen-mode widget, 0.2.59) adds:
+#  - ReactorScreen.init's 8x8 gen-mode IconButton at (leftPos - 11, topPos + 10),
+#    outside the panel: a press there toggles the saved `gen_mode` (the jar's
+#    SwitchGenModePacket -> ReactorTile.setGenModeOn), read from /powah info;
+#  - the hysteresis it arms (ReactorTile.checkGenMode): a full buffer turns
+#    `generate` false and the whole process block stops - the fuel window
+#    freezes - and <= 70% turns it true again, so the window resumes;
+#  - turning gen mode off at a full buffer clears the stop it armed (the
+#    upstream stuck-state fix recorded in notes.md).
+# SELFTEST=reactorgenmode expects the first press to have left gen mode off
+# (it must FAIL), proving the assertion can fail.
+#
+# Slice 60 (the ender cell's channel buttons, 0.2.60) adds:
+#  - EnderCellScreen.init's 12x12 channel IconButtons at
+#    (leftPos + 5 + i * 14, topPos + 55), one per tier channel: a press sets
+#    the saved channel (the jar's SetChannelPacket -> RangedInt(12)), read
+#    from /powah info;
+#  - the tier's count gates them: a basic cell answers buttons 0 and 1, a
+#    press where a third would be changes nothing, and from the last channel
+#    the first button wraps back to 0.
+# SELFTEST=endercellchannel expects the first press to have left the channel
+# at 0 (it must FAIL), proving the assertion can fail.
+#
+# Slice 61 (the battery items as ender extenders, 0.2.61) adds:
+#  - a battery in a placed ender cell's extender slot: `BatteryItem` implements
+#    `IEnderExtender` like `EnergyCellItem`, so `powah:battery_basic` adds its
+#    4,000,000 FE capacity to the channel and is consumed after one tick.
+# SELFTEST=batteryextender expects the channel's capacity to have stayed 0 (it
+# must FAIL), proving the capacity assertion can fail.
+#
+# Slice 62 (the extender's energy half, 0.2.62) adds:
+#  - a battery carrying 5,000 FE in an ender cell's extender slot gives the channel
+#    both its 4,000,000 FE capacity and that 5,000 FE (deltas, so an already
+#    extended channel reads the same), and the item is consumed;
+#  - `/powah item` acts on the machine's first charge slot (1 for an ender cell,
+#    whose slot 0 is the extender), which this slice fixes: it used to write
+#    slot 0 for every machine, and a successful write with slot 1 filled and
+#    slot 0 empty is the proof.
+# SELFTEST=batteryenergy expects the channel to have left the extender's 5,000
+# out of its stored value (it must FAIL), proving the stored assertion can fail.
+#
+# Slice 63 (the energy cell screen's drawn FE gauge and text, 0.2.63) adds:
+#  - a starter cell holding 500,000 of its 1,000,000 FE, its screen open, draws
+#    the jar's FE gauge (`Textures.ENERGY_CELL_GAUGE`, 139 columns at v=141 of
+#    the energy_cell texture, at panel 31,6) cropped to `(int)(0.5 * 139)` = 69
+#    columns, and the two text lines at 38,13 and 38,27;
+#  - the frame is read back with `tools/read-gauge.py`: the gauge's filled
+#    columns from the pixels, the panel's backdrop, and the text rows.
+# SELFTEST=cellgauge expects the gauge to have drawn the ceiling of half its
+# width (70) instead of the artefact's truncated 69 (it must FAIL), proving the
+# column assertion can fail.
+#
+# Slice 64 (the furnator screen's drawn gauges and burning buffer, 0.2.64) adds:
+#  - a starter furnator holding exactly 5,000 of its 20,000 FE, a coal's carbon
+#    left and its burn gate shut (so the readings cannot drift), its screen
+#    open, draws the jar's FE gauge (`Textures.FURNATOR_GAUGE`, 14 x 39 at v=0 of
+#    the furnator texture, at panel 5,5) bottom-aligned to `(int)(0.25 * 39)` = 9
+#    rows, the carbon gauge (4 x 16 at 110,18) to `(int)(carbon / 48,000 * 16)`
+#    rows and the burning buffer (11 x 18 at 94,43);
+#  - the frame is read back with `tools/read-furnator-gauge.py`: the gauge rows
+#    from the pixels, the buffer's flame, the tooltip's dark box and the panel's
+#    backdrop;
+#  - hovering the FE gauge (scroll-at parks the cursor) draws the tooltip box
+#    that a plain-point hover does not.
+# SELFTEST=furnatorgauge expects the FE gauge to have drawn one row more than
+# the artefact's (it must FAIL), proving the row assertion can fail.
+#
+# Slice 65 (the discharger screen's drawn FE gauge and text, 0.2.65) adds:
+#  - a starter discharger holding 500,000 of its 1,000,000 FE, its screen open,
+#    draws the jar's FE gauge (`Textures.DISCHARGER_GAUGE`, 164 columns at v=166
+#    of the discharger texture, at panel 6,6), cropped from the left to
+#    `(int)(0.5 * 164)` = 82 columns, and the two text lines at 12,13 and 12,27;
+#  - the frame is read back with `tools/read-discharger-gauge.py`: the gauge
+#    columns from the pixels, the text rows and the panel's backdrop.
+# SELFTEST=dischargergauge expects the gauge to have drawn one column more than
+# the artefact's (it must FAIL), proving the column assertion can fail.
+#
+# Slice 66 (the hopper screen's drawn FE gauge and text, 0.2.66) adds:
+#  - a starter hopper holding 500,000 of its 1,000,000 FE, its screen open,
+#    draws the jar's FE gauge (`Textures.WIDE_ENERGY_GAUGE`, 164 columns at
+#    v=141 of the wide_energy texture, at panel 6,6), cropped from the left to
+#    `(int)(0.5 * 164)` = 82 columns, and the two text lines at 12,13 and 12,27;
+#  - the frame is read back with `tools/read-wide-energy-gauge.py`: the gauge
+#    columns from the pixels, the text rows and the panel's backdrop.
+# SELFTEST=hoppergauge expects the gauge to have drawn one column more than
+# the artefact's (it must FAIL), proving the column assertion can fail.
+#
+# Slice 67 (the solar panel screen's drawn FE gauge and text, 0.2.67) adds:
+#  - a starter solar panel holding 10,000 of its 20,000 FE (a generator, half of
+#    its buffer) with a stone above it so its sky cannot fill the buffer while
+#    the frame is read, its screen open, draws the jar's FE gauge
+#    (`Textures.WIDE_ENERGY_GAUGE`, 164 columns at v=141 of the wide_energy
+#    texture, at panel 6,6), cropped from the left to `(int)(0.5 * 164)` = 82
+#    columns, and the two text lines at 12,13 and 12,27;
+#  - the frame is read back with `tools/read-wide-energy-gauge.py`: the gauge
+#    columns from the pixels, the text rows and the panel's backdrop.
+# SELFTEST=solargauge expects the gauge to have drawn one column more than
+# the artefact's (it must FAIL), proving the column assertion can fail.
+#
+# Slice 68 (the thermo generator screen's drawn FE gauge, coolant tank and
+# percent text, 0.2.68) adds:
+#  - a starter thermo over a magma block whose tank a water bucket fills, then
+#    frozen (redstone mode OFF with a redstone block beside it, the readout
+#    confirming `redstone off (powered)`) at exactly 10,000 of its 20,000 FE:
+#    its screen open draws the jar's FE gauge (`Textures.THERMO_GAUGE`, 14 x 39
+#    at u=176 v=0, bottom-aligned to `(int)(0.5 * 39)` = 19 rows), the 14 x 65
+#    coolant area filled from the bottom to the tank's fraction, and the
+#    `80% (16 FE/t)` percent line at 34,10;
+#  - the frame is read back with `tools/read-thermo-gauge.py`: the FE rows, the
+#    coolant rows, the percent text pixels and the panel's backdrop.
+# SELFTEST=thermogauge expects the FE gauge to have drawn one row more than
+# the artefact's (it must FAIL), proving the row assertion can fail.
+#
+# Slice 69 (the magmator screen's drawn FE gauge, burning buffer and lava tank,
+# 0.2.69) adds:
+#  - a starter magmator whose tank a lava bucket fills, burning a while so its
+#    lava buffer is non-empty, then frozen (redstone mode OFF with a redstone
+#    block beside it, the readout confirming `redstone off (powered)`) at
+#    exactly 5,000 of its 20,000 FE: its screen open draws the jar's FE gauge
+#    (the furnator sheet's 14 x 39 region at u=176 v=0, bottom-aligned to
+#    `(int)(0.25 * 39)` = 9 rows), the 14 x 65 lava tank area filled from the
+#    bottom to the tank's fraction, and the 11 x 18 burning buffer at 83,29;
+#  - the frame is read back with `tools/read-magmator-gauge.py`: the FE rows,
+#    the lava rows, the buffer's flame pixels and the panel's backdrop.
+# SELFTEST=magmatorgauge expects the FE gauge to have drawn one row more than
+# the artefact's (it must FAIL), proving the row assertion can fail.
+#
+# Slice 70 (the player transmitter screen's drawn FE gauge, card icon and text,
+# 0.2.70) adds:
+#  - a starter player transmitter holding exactly 500,000 of its 1,000,000 FE
+#    (half), frozen (redstone mode OFF with a redstone block beside it, the
+#    readout confirming `redstone off (powered)`): its screen open draws the
+#    jar's FE gauge (`Textures.PLAYER_TRANSMITTER_GAUGE`, 139 x 37 at v=141 of
+#    player_transmitter.png, at panel 31,6) cropped from the left to
+#    `(int)(0.5 * 139)` = 69 columns, and the two text lines at 38,13 and 38,27;
+#  - the 6 x 6 card-present icon at 9,5 is proved by a differential: the frame
+#    with an empty card slot reads 0 green pixels there, the frame after a
+#    binding card is clicked into the slot reads the icon;
+#  - the frames are read back with `tools/read-transmitter-gauge.py`: the gauge
+#    columns, the card icon's pixels, the text rows and the panel's backdrop.
+# SELFTEST=transmittergauge expects the gauge to have drawn one column more
+# than the artefact's (it must FAIL), proving the column assertion can fail.
+# Slice 71 (the ender cell screen's drawn FE gauge and text) adds:
+#  - a starter ender cell whose channel is extended to a known capacity and set
+#    to exactly half of it, frozen by redstone OFF, draws
+#    (int)(0.5 * 139) = 69 of its 139 FE gauge columns from the left with both
+#    `AbstractEnergyScreen` text lines; the capacity is the readout's own figure
+#    because the channel is shared and may already hold capacity from earlier
+#    phases.
+# SELFTEST=endercellgauge expects the gauge to have drawn one column more than
+# the artefact's (it must FAIL), proving the column assertion can fail.
+# Slice 72 (the reactor screen's drawn gauges) adds:
+#  - a starter reactor fed all four inputs and warmed until its temperature is
+#    above 200 mC, then frozen (redstone mode ON, unpowered, the readout
+#    confirming the shut gate) at exactly half its FE capacity: its screen open
+#    draws the jar's six `drawScalableH` gauges from reactor.png - the 14 x 39
+#    FE gauge at 5,5, the 5 x 48 fuel window at 103,13, the 5 x 16 carbon gauge
+#    at 51,6, the 5 x 16 redstone gauge at 51,52, the 5 x 16 solid coolant gauge
+#    at 140,52 and the 4 x 18 temperature gauge at 114,28 - each from the
+#    bottom to `(int)(value / max * extent)` of the readout's own figures;
+#  - the frame is read back with `tools/read-reactor-gauge.py`: each gauge's
+#    filled rows from the pixels and the panel's backdrop.
+# SELFTEST=reactorgauge expects the FE gauge to have drawn one row more than
+# the artefact's (it must FAIL), proving the row assertion can fail.
+# Slice 73 (the reactor's coolant tank and its tooltips) adds to the same phase:
+#  - a water bucket on the reactor fills its one-bucket tank, and the tank's
+#    14 x 65 area at 157,5 must draw `(int)(amount / 1000 * 65)` water rows
+#    from the bottom of the readout's own mB;
+#  - a hover parked on the FE gauge must draw a tooltip box where a plain point
+#    draws none (the engine renders the pushed lines; the box is counted by its
+#    dark pixels), and the tank's hover its own box.
+# SELFTEST=reactortank expects the tank to have drawn one row more than the
+# artefact's (it must FAIL), proving the tank assertion can fail.
+# Slice 74 (the gen-mode widget's icon and background) adds to the same phase:
+#  - the 15 x 16 REACTOR_GEN_MODE_BG at panel (-15, 6) and the 8 x 8 icon at
+#    (-11, 10), read from the frame: the off row is 24 black texels in a
+#    40-texel grey frame, the on row replaces exactly those 24 with red; a press
+#    on the widget turns gen mode on (read back from /powah info) and the on
+#    frame's red count then differs from the off frame's black count.
+# SELFTEST=reactorgenmodeicon expects the on icon to have drawn one red texel
+# more than the artefact's (it must FAIL), proving the icon assertion can fail.
+#
+# Slice 75 (the reactor screen's slot item icons and hovered-slot highlight)
+# adds to the same phase:
+#  - the carbon slot emptied, a frame captured, then coal x3 put in: the slot's
+#    16 x 16 item box must draw coal's icon family (pixels away from the empty
+#    slot's flat fill) above the emptied frame's count;
+#  - the cursor parked on the empty charge slot versus a plain point: exactly
+#    that slot's 16 x 16 highlight box changes between the two frames, every
+#    other slot's box identical.
+# SELFTEST=reactorslots expects the carbon slot to have drawn one icon pixel
+# more than the artefact's (it must FAIL), proving the icon assertion can fail.
 set -euo pipefail
 export LC_ALL=C
 
-CLONE=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
-PORT=$CLONE/ports/powah
-CTL=${CTL:-$CLONE/ports/_shared/bin/horizon-11cd443/horizon-ctl}   # pin-matched shared ctl
+CLONE=${CLONE:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite}
+PORT=$(cd "$(dirname "$0")/.." && pwd)
+CTL=${CTL:-$CLONE/ports/_shared/bin/horizon-ee172b7/horizon-ctl}   # pin-matched shared ctl
 GAME=${GAME:-}                       # a launcher build carrying this package
 CONTROL_GAME=${CONTROL_GAME:-}       # a launcher build without it, for the control leg
 HMOD=${HMOD:-$PORT/powah.hmod}       # the delivered package this run is about
-RES=${RES:-${HORIZON_RES:-/home/adlf/Desktop/horizon/.local/horizon-client/26.3}}
+RES=${RES:-${HORIZON_RES:-/home/adlf/Desktop/horizon/.local/horizon-client/26.4.1}}
 SOCK=${SOCK:-${E2E_TMP:-/tmp/opencode}/powah-e2e.sock}
 SELFTEST=${SELFTEST:-0}
 # The furnator's fuel slot. Slice 7 moved it from 0 to 1 (upstream's order: 0 is
@@ -698,8 +1093,18 @@ orb_no_result() { # orb_no_result X Y Z
 
 # The energy in an info line: the number before "/<capacity> FE".
 energy_of() { sed -nE 's/.* at [-0-9]+,[-0-9]+,[-0-9]+: ([0-9]+)\/[0-9]+ FE.*/\1/p' <<<"$1"; }
+# The capacity in an info line: the number after "/".
+capacity_of() { sed -nE 's/.* at [-0-9]+,[-0-9]+,[-0-9]+: [0-9]+\/([0-9]+) FE.*/\1/p' <<<"$1"; }
 carbon_of() { sed -nE 's/.*carbon ([0-9]+).*/\1/p' <<<"$1"; }
 burning_of() { sed -nE 's/.*burning (true|false).*/\1/p' <<<"$1"; }
+# The coolant in a thermo's tank, in mB, and its last generating figure.
+coolant_of() { sed -nE 's/.*fluid [^ ]+ ([0-9]+) mB.*/\1/p' <<<"$1"; }
+generating_of() { sed -nE 's/.*generating ([0-9]+).*/\1/p' <<<"$1"; }
+# The lava buffer left to burn in a magmator's info line, in FE.
+buffer_of() { sed -nE 's/.*buffer ([0-9]+),.*/\1/p' <<<"$1"; }
+# An info line with its live fields (the t= clock and the entity ticks) blanked,
+# for "the machine held still" comparisons across two reads.
+freeze_of() { sed -E 's/, t=[0-9]+\)$/)/; s/eticks [0-9]+,/eticks X,/' <<<"$1"; }
 
 # --- slice 9: a container's item, read in place ---------------------------------
 
@@ -978,6 +1383,2560 @@ echo "  package: $(basename "$HMOD") ($(stat -c %s "$HMOD") B, sha256 $(sha256su
 control_leg
 launch
 arena
+
+# Slice 43 runs here, right after the arena and before every other phase, so its own
+# SELFTEST=furnator-gui inversion fails within minutes instead of replaying the whole
+# scenario. No later phase reads this rig's furnator until slice 47 clears and
+# re-places it for the button checks, and every phase below sets the player position
+# it needs.
+echo "== slice 43: a furnator's use opens its own screen =="
+# The rig: a furnator at 22,100,60 on its own platform (the arena floor spans
+# -8..24; this rig sits past it in z, clear of every other phase), the player
+# three blocks north of it.
+ctl command "fill 18 99 56 26 99 64 minecraft:stone" >/dev/null
+ctl command "fill 18 100 56 26 103 64 minecraft:air" >/dev/null
+ctl command "tp @s 22.5 100 57.5" >/dev/null
+ctl wait 4
+place 22 100 60 powah:furnator_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 22 100 60 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = furnator-gui ]; then
+    # The inverted half: on a correct package the furnator DID open its menu, so
+    # demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the furnator opened a container screen titled '$title', as it should"
+    fail "SELFTEST flipped: expected no furnator screen, got screen '$screen_id'"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the furnator's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Furnator"*) ;;
+    *) fail "the menu title does not name the Furnator: '$title'" ;;
+esac
+[ "$container_slots" = 2 ] ||
+    fail "the menu lists $container_slots container slots, not the furnator's 2: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 38 ] ||
+    fail "the menu lists $all_slots slots, not the furnator's 2 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x166 panel, the charge slot at
+# (4,54), the fuel slot at (87,18), the inventory's first row at (8,84), all
+# relative to the panel origin the gui size centres.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+if [ -n "$slot_ids" ]; then
+    expect_slot() { # expect_slot N X Y
+        local verdict
+        verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+            '[.widgets[] | select(.id == $id) | .bounds] | first
+             | if . == null then "missing"
+               elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+               else "at \(.[0]),\(.[1])" end' <<<"$ui")
+        [ "$verdict" = ok ] ||
+            fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+        echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+    }
+    expect_slot 300 $((ox + 4)) $((oy + 54))
+    expect_slot 301 $((ox + 87)) $((oy + 18))
+    expect_slot 9 $((ox + 8)) $((oy + 84))
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+echo "== slice 43: the menu slots are the furnator's charge and fuel slots =="
+# A click moves the cursor stack, not the held hotbar item: pick the stone up
+# from its hotbar slot, then click the container slot.
+carry_and_place() { # carry_and_place CONTAINER_SLOT
+    local sel hb
+    ctl give minecraft:stone 1 >/dev/null
+    ctl wait 3
+    ctl select minecraft:stone >/dev/null
+    ctl wait 2
+    sel=$(ctl inventory | jq -r '.selected')
+    hb=$((sel - 1))
+    echo "  stone in hotbar slot $hb -> container slot $1"
+    ctl click-slot "$hb" >/dev/null
+    ctl wait 2
+    ctl click-slot "$1" >/dev/null
+    ctl wait 4
+}
+carry_and_place 300
+carry_and_place 301
+ctl wait 4
+line=$(info 22 100 60)
+echo "  info: $line"
+case "$line" in
+    *"charge minecraft:stone 0/0"*) ;;
+    *) fail "the stone clicked into menu slot 300 is not in the furnator's charge slot: '$line'" ;;
+esac
+case "$line" in
+    *"fuel minecraft:stone x1"*) ;;
+    *) fail "the stone clicked into menu slot 301 is not in the furnator's fuel slot: '$line'" ;;
+esac
+shown=$(ctl screen | jq -r '[.slots[]? | select(.slot >= 300) | "\(.slot)=\(.item // "empty")"] | join(", ")')
+echo "  screen container slots before re-sync: $shown"
+# The client's menu copy can lag a click the server accepted until the menu is
+# opened again (this port's own harness finding), so re-open it and read back.
+ctl close >/dev/null
+ctl wait 4
+ctl interact 22 100 60 north >/dev/null
+ctl wait 8
+shown=$(ctl screen | jq -r '[.slots[]? | select(.slot >= 300) | "\(.slot)=\(.item // "empty")"] | join(", ")')
+echo "  screen container slots: $shown"
+[ "$shown" = "300=minecraft:stone, 301=minecraft:stone" ] ||
+    fail "the open menu does not show the stones in its two slots: '$shown'"
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-furnatorgui.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+
+echo "== slice 43: closing the menu returns to the game =="
+ctl close >/dev/null
+ctl wait 6
+closed=$(ctl screen | jq -r '.screen // "none"')
+echo "  after close: screen '$closed'"
+[ "$closed" = playing ] || fail "closing the furnator menu left screen '$closed', not the game"
+
+echo "== slice 43: a plain stone opens nothing (the differential) =="
+ctl command "setblock 20 100 60 minecraft:stone" >/dev/null
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+echo "  stone interact: $(ctl interact 20 100 60 north)"
+ctl wait 6
+stone_screen=$(ctl screen | jq -r '.screen // "none"')
+echo "  stone screen: $stone_screen"
+[ "$stone_screen" = playing ] || fail "a plain stone opened the screen '$stone_screen'"
+
+echo "== slice 45: a discharger's use opens its own screen =="
+# The rig: an energy discharger at 18,100,60 on slice 43's proved platform
+# (18..26 x 56..64 at y=99; its chunks are loaded), the player three blocks
+# north. The discharger's container is seven slots at (5 + i*25, 54) and the
+# player inventory at (8, 84) on the jar's 176x166 panel.
+ctl command "fill 18 100 56 18 103 64 minecraft:air" >/dev/null
+ctl command "tp @s 18.5 100 57.5" >/dev/null
+ctl wait 4
+place 18 100 60 powah:energy_discharger_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 18 100 60 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = dischargergui ]; then
+    # The inverted half: on a correct package the discharger DID open its menu,
+    # so demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the discharger opened a container screen titled '$title', as it should"
+    fail "SELFTEST flipped: expected no discharger screen, got screen '$screen_id'"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the discharger's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Energy Discharger"*) ;;
+    *) fail "the menu title does not name the Energy Discharger: '$title'" ;;
+esac
+[ "$container_slots" = 7 ] ||
+    fail "the menu lists $container_slots container slots, not the discharger's 7: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 43 ] ||
+    fail "the menu lists $all_slots slots, not the discharger's 7 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x166 panel, the seven slots at
+# (5 + i*25, 54), the inventory's first row at (8,84), relative to the parsed
+# panel origin.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+if [ -n "$slot_ids" ]; then
+    expect_slot() { # expect_slot N X Y
+        local verdict
+        verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+            '[.widgets[] | select(.id == $id) | .bounds] | first
+             | if . == null then "missing"
+               elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+               else "at \(.[0]),\(.[1])" end' <<<"$ui")
+        [ "$verdict" = ok ] ||
+            fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+        echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+    }
+    for i in 0 1 2 3 4 5 6; do
+        expect_slot $((300 + i)) $((ox + 5 + 25 * i)) $((oy + 54))
+    done
+    expect_slot 9 $((ox + 8)) $((oy + 84))
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+echo "== slice 45: the menu slots are the discharger's seven slots =="
+# One stone through each menu slot 300..306, then the seven charge fields of
+# /powah info are read back (the discharger prints one per slot).
+for slot in 300 301 302 303 304 305 306; do
+    carry_and_place "$slot"
+done
+ctl wait 4
+line=$(info 18 100 60)
+echo "  info: $line"
+seven="charge minecraft:stone 0/0, minecraft:stone 0/0, minecraft:stone 0/0, minecraft:stone 0/0, minecraft:stone 0/0, minecraft:stone 0/0, minecraft:stone 0/0"
+case "$line" in
+    *"$seven"*) ;;
+    *) fail "the stones clicked into menu slots 300..306 are not the discharger's seven slots: '$line'" ;;
+esac
+shown=$(ctl screen | jq -r '[.slots[]? | select(.slot >= 300) | "\(.slot)=\(.item // "empty")"] | join(", ")')
+echo "  screen container slots before re-sync: $shown"
+# The client's menu copy can lag a click the server accepted until the menu is
+# opened again (this port's own harness finding), so re-open it and read back.
+ctl close >/dev/null
+ctl wait 4
+ctl interact 18 100 60 north >/dev/null
+ctl wait 8
+shown=$(ctl screen | jq -r '[.slots[]? | select(.slot >= 300) | "\(.slot)=\(.item // "empty")"] | join(", ")')
+echo "  screen container slots: $shown"
+[ "$shown" = "300=minecraft:stone, 301=minecraft:stone, 302=minecraft:stone, 303=minecraft:stone, 304=minecraft:stone, 305=minecraft:stone, 306=minecraft:stone" ] ||
+    fail "the open menu does not show the stones in its seven slots: '$shown'"
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-dischargergui.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+
+echo "== slice 45: closing the menu returns to the game =="
+ctl close >/dev/null
+ctl wait 6
+closed=$(ctl screen | jq -r '.screen // "none"')
+echo "  after close: screen '$closed'"
+[ "$closed" = playing ] || fail "closing the discharger menu left screen '$closed', not the game"
+
+echo "== slice 45: a plain stone opens nothing (the differential) =="
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+echo "  stone interact: $(ctl interact 20 100 60 north)"
+ctl wait 6
+stone_screen=$(ctl screen | jq -r '.screen // "none"')
+echo "  stone screen: $stone_screen"
+[ "$stone_screen" = playing ] || fail "a plain stone opened the screen '$stone_screen'"
+
+echo "== slice 44: the energy cell screen's buttons =="
+# Upstream's `AbstractEnergyScreen.init` puts six 5x5 side buttons and a 5x5 all
+# button outside the 176x166 panel, and `AbstractTileScreen.addRedstoneButton`
+# a 9x8 redstone button below them; a press on one is named by `screen_click`
+# on the client and applied by `menu_button` on the server. `/powah side` and
+# `/powah info` read the saved state back, so each click has an assertion.
+# The rig reuses slice 43's platform (18..26 x 56..64 at y=99): its chunks are
+# loaded and its floor proved, where a fill at fresh coordinates silently left
+# air in an unloaded chunk (measured in this phase's first hosted run). The
+# cell goes in the free column at x=24, two blocks east of the furnator.
+ctl command "fill 24 100 56 26 103 64 minecraft:air" >/dev/null
+ctl tp 24.5 100 57.5 >/dev/null
+ctl wait 4
+floor=$(ctl block 24 99 60 | jq -r '.name // .block // empty')
+[ "$floor" = "minecraft:stone" ] || fail "the rig floor at 24,99,60 is '$floor', not slice 43's stone platform"
+place 24 100 60 powah:energy_cell_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 24 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+button_click() { # button_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+# face_of LINE FACE: the type the `/powah side` readout names for FACE.
+face_of() {
+    local pair
+    for pair in $(sed -nE 's/.*\(side ([^)]*), t=.*/\1/p' <<<"$1" | tr ',' ' '); do
+        case "$pair" in "$2="*) echo "${pair#*=}"; return ;; esac
+    done
+}
+redstone_of() { sed -nE 's/.*, redstone ([a-z]+).*/\1/p' <<<"$1"; }
+# side_line X Y Z: `/powah side`'s readout, re-asked until its t= advances.
+side_line() {
+    local out line before tries
+    before=$(ctl messages 20 | jq -r '.chat[]' | grep -E "Machine at $1,$2,$3 \(side " | head -1)
+    for tries in 1 2 3 4 5; do
+        say "powah side $1 $2 $3"
+        for _ in $(seq 1 10); do
+            ctl wait 4 >/dev/null
+            out=$(ctl messages 20)
+            line=$(jq -r '.chat[]' <<<"$out" | grep -E "Machine at $1,$2,$3 \(side " | head -1)
+            if [ -n "$line" ] && [ "$line" != "$before" ]; then
+                echo "$line"
+                return
+            fi
+            before=$line
+        done
+    done
+    echo "$line"
+}
+expect_face() { # expect_face FACE TYPE
+    local line got
+    line=$(side_line 24 100 60)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone button (AbstractTileScreen.addRedstoneButton): ignore -> on ->
+# off -> ignore, read from `/powah info`'s own redstone field.
+button_click 182 38 redstone
+line=$(info 24 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = buttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the redstone button set the mode to on, as it should"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}'"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+button_click 182 38 redstone
+line=$(info 24 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+button_click 182 38 redstone
+line=$(info 24 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no button changes nothing (the hit test is not "any click").
+button_click 0 0 no-button
+line=$(info 24 100 60)
+[ -z "$(redstone_of "$line")" ] || fail "a click off every button changed the mode: '$line'"
+# The six side buttons, in the jar's Direction order: each sets its own face.
+button_click 186 22 down
+expect_face down extract
+button_click 186 10 up
+expect_face up extract
+button_click 186 16 north
+expect_face north extract
+button_click 192 22 south
+expect_face south extract
+button_click 180 16 west
+expect_face west extract
+button_click 192 16 east
+expect_face east extract
+expect_face down extract
+# Every face agrees now, so the all button advances each one (EXTRACT -> RECEIVE).
+button_click 192 10 all
+expect_face down receive
+expect_face east receive
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-buttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 46: the energy discharger screen's buttons =="
+# The discharger's screen is the same `AbstractEnergyScreen` the cell's is, so
+# its eight widgets sit at the same panel offsets; its `SideConfig` defaults to
+# EXTRACT (a discharger gives energy only), so a side press toggles a face
+# EXTRACT <-> NONE instead of the cell's ALL -> EXTRACT cycle. `/powah info`
+# reads the redstone mode back and `/powah side` the six faces. The rig is
+# slice 45's proved platform; the discharger is cleared and re-placed so its
+# saved state (and its seven slots) start fresh.
+ctl command "tp @s 18.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 18 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 18 100 60 powah:energy_discharger_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 18 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+dc_click() { # dc_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+dc_redstone_of() { sed -nE 's/.*, redstone ([a-z]+).*/\1/p' <<<"$1"; }
+dc_face_of() { # dc_face_of LINE FACE
+    local pair
+    for pair in $(sed -nE 's/.*\(side ([^)]*), t=.*/\1/p' <<<"$1" | tr ',' ' '); do
+        case "$pair" in "$2="*) echo "${pair#*=}"; return ;; esac
+    done
+}
+# dc_side_line: `/powah side`'s readout, re-asked until its t= advances.
+dc_side_line() {
+    local out line before tries
+    before=$(ctl messages 20 | jq -r '.chat[]' | grep -E "Machine at 18,100,60 \(side " | head -1)
+    for tries in 1 2 3 4 5; do
+        say "powah side 18 100 60"
+        for _ in $(seq 1 10); do
+            ctl wait 4 >/dev/null
+            out=$(ctl messages 20)
+            line=$(jq -r '.chat[]' <<<"$out" | grep -E "Machine at 18,100,60 \(side " | head -1)
+            if [ -n "$line" ] && [ "$line" != "$before" ]; then
+                echo "$line"
+                return
+            fi
+            before=$line
+        done
+    done
+    echo "$line"
+}
+dc_expect_face() { # dc_expect_face FACE TYPE
+    local line got
+    line=$(dc_side_line)
+    got=$(dc_face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone widget: ignore -> on -> off -> ignore.
+dc_click 182 38 redstone
+line=$(info 18 100 60)
+mode=$(dc_redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = dischargerbuttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the discharger's redstone button set the mode to on, as it should"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}'"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+dc_click 182 38 redstone
+line=$(info 18 100 60)
+mode=$(dc_redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+dc_click 182 38 redstone
+line=$(info 18 100 60)
+mode=$(dc_redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no button changes nothing.
+dc_click 0 0 no-button
+line=$(info 18 100 60)
+[ -z "$(dc_redstone_of "$line")" ] || fail "a click off every button changed the mode: '$line'"
+# The six side widgets: a discharger's default is EXTRACT, so each press toggles
+# its own face to NONE while the other five stay EXTRACT.
+dc_click 186 22 down
+dc_expect_face down none
+dc_expect_face up extract
+dc_click 186 10 up
+dc_expect_face up none
+dc_click 186 16 north
+dc_expect_face north none
+dc_click 192 22 south
+dc_expect_face south none
+dc_click 180 16 west
+dc_expect_face west none
+dc_click 192 16 east
+dc_expect_face east none
+# Every face agrees now (NONE), so the all button moves each back to EXTRACT.
+dc_click 192 10 all
+dc_expect_face down extract
+dc_expect_face east extract
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-dischargerbuttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 47: the furnator screen's buttons =="
+# The furnator's screen is the same `AbstractEnergyScreen` the cell's and the
+# discharger's are, so its eight widgets sit at the same panel offsets; its
+# `SideConfig` comes from `AbstractEnergyProvider` with `Transfer.EXTRACT` (a
+# furnator gives energy only), so a side press toggles a face
+# EXTRACT <-> NONE. `/powah info` reads the redstone mode back and
+# `/powah side` the six faces. The furnator is cleared and re-placed so its
+# saved compound (and its two slots) start fresh.
+ctl command "tp @s 22.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 22 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 22 100 60 powah:furnator_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 22 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+f_expect_face() { # f_expect_face FACE TYPE
+    local line got
+    line=$(side_line 22 100 60)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone widget: ignore -> on -> off -> ignore.
+button_click 182 38 redstone
+line=$(info 22 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = furnatorbuttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the furnator's redstone button set the mode to on, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}' (selftest: must fail)"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+button_click 182 38 redstone
+line=$(info 22 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+button_click 182 38 redstone
+line=$(info 22 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no widget changes nothing.
+button_click 0 0 no-button
+line=$(info 22 100 60)
+[ -z "$(redstone_of "$line")" ] || fail "a click off every widget changed the mode: '$line'"
+# The six side widgets: the furnator's default is EXTRACT, so each press
+# toggles its own face to NONE while the other five stay EXTRACT.
+button_click 186 22 down
+f_expect_face down none
+f_expect_face up extract
+button_click 186 10 up
+f_expect_face up none
+button_click 186 16 north
+f_expect_face north none
+button_click 192 22 south
+f_expect_face south none
+button_click 180 16 west
+f_expect_face west none
+button_click 192 16 east
+f_expect_face east none
+# Every face agrees now (NONE), so the all widget moves each back to EXTRACT.
+button_click 192 10 all
+f_expect_face down extract
+f_expect_face east extract
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-furnatorbuttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+
+echo "== slice 48: a creative cell's use opens its own screen =="
+# The creative cell shares EnergyCellScreen with the seven tiers (slice 42's
+# menu declaration is already on the container this block registers), so its
+# panel is the cell's layout; only its own open route was missing. The rig sits
+# on slice 43's proved platform (18..26 x 56..64 at y=99), the player three
+# blocks north of the block.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:energy_cell_creative
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 20 100 60 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = creativegui ]; then
+    # The inverted half: on a correct package the creative cell DID open its
+    # menu, so demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the creative cell opened a container screen titled '$title', as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected no creative cell screen, got screen '$screen_id' (selftest: must fail)"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the creative cell's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Creative"*) ;;
+    *) fail "the menu title does not name the creative cell: '$title'" ;;
+esac
+[ "$container_slots" = 2 ] ||
+    fail "the menu lists $container_slots container slots, not the creative cell's 2: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 38 ] ||
+    fail "the menu lists $all_slots slots, not the creative cell's 2 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x166 panel, the two charge
+# slots at (4,4)/(4,29), the inventory's first row at (8,59), relative to the
+# panel origin the gui size centres.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+c_expect_slot() { # c_expect_slot N X Y
+    local verdict
+    verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+        '[.widgets[] | select(.id == $id) | .bounds] | first
+         | if . == null then "missing"
+           elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+           else "at \(.[0]),\(.[1])" end' <<<"$ui")
+    [ "$verdict" = ok ] ||
+        fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+    echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+}
+if [ -n "$slot_ids" ]; then
+    c_expect_slot 300 $((ox + 4)) $((oy + 4))
+    c_expect_slot 301 $((ox + 4)) $((oy + 29))
+    c_expect_slot 9 $((ox + 8)) $((oy + 59))
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+echo "== slice 48: the menu slots are the creative cell's two charge slots =="
+carry_and_place 300
+carry_and_place 301
+ctl wait 4
+line=$(info 20 100 60)
+echo "  info: $line"
+case "$line" in
+    *"charge minecraft:stone 0/0, minecraft:stone 0/0"*) ;;
+    *) fail "the stones clicked into menu slots 300/301 are not the creative cell's two charge slots: '$line'" ;;
+esac
+shown=$(ctl screen | jq -r '[.slots[]? | select(.slot >= 300) | "\(.slot)=\(.item // "empty")"] | join(", ")')
+echo "  screen container slots before re-sync: $shown"
+# The client's menu copy can lag a click the server accepted until the menu is
+# opened again (this port's own harness finding), so re-open it and read back.
+ctl close >/dev/null
+ctl wait 4
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+shown=$(ctl screen | jq -r '[.slots[]? | select(.slot >= 300) | "\(.slot)=\(.item // "empty")"] | join(", ")')
+echo "  screen container slots: $shown"
+[ "$shown" = "300=minecraft:stone, 301=minecraft:stone" ] ||
+    fail "the open menu does not show the stones in its two slots: '$shown'"
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-creativegui.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+
+echo "== slice 48: closing the menu returns to the game =="
+ctl close >/dev/null
+ctl wait 6
+closed=$(ctl screen | jq -r '.screen // "none"')
+echo "  after close: screen '$closed'"
+[ "$closed" = playing ] || fail "closing the creative cell menu left screen '$closed', not the game"
+
+echo "== slice 48: a plain stone opens nothing (the differential) =="
+ctl command "setblock 24 100 60 minecraft:stone" >/dev/null
+ctl command "tp @s 24.5 100 57.5" >/dev/null
+ctl wait 4
+echo "  stone interact: $(ctl interact 24 100 60 north)"
+ctl wait 6
+stone_screen=$(ctl screen | jq -r '.screen // "none"')
+echo "  stone screen: $stone_screen"
+[ "$stone_screen" = playing ] || fail "a plain stone opened the screen '$stone_screen'"
+
+echo "== slice 49: the creative cell screen's buttons =="
+# The creative cell's screen is the same `EnergyCellScreen` the seven tiers'
+# is (slice 48 opened it), so its eight widgets sit at the same panel offsets:
+# six 5x5 side buttons and a 5x5 all button outside the 176x166 panel, and a
+# 9x8 redstone button below them. A press is named by `screen_click` on the
+# client and applied by `menu_button` on the server; `/powah side` and
+# `/powah info` read the saved state back. The cell is cleared and re-placed so
+# its saved compound (redstone mode, side config, the slice-48 stones) starts
+# fresh. It gives energy only (`isCreative()` -> Transfer.EXTRACT), so each
+# side press toggles its face EXTRACT <-> NONE.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:energy_cell_creative
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+cr_click() { # cr_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+cr_expect_face() { # cr_expect_face FACE TYPE
+    local line got
+    line=$(side_line 20 100 60)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone widget: ignore -> on -> off -> ignore, read from /powah info.
+cr_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = creativebuttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the creative cell's redstone button set the mode to on, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}' (selftest: must fail)"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+cr_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+cr_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no widget changes nothing (the hit test is not "any click").
+cr_click 0 0 no-button
+line=$(info 20 100 60)
+[ -z "$(redstone_of "$line")" ] || fail "a click off every widget changed the mode: '$line'"
+# The six side widgets, in the jar's Direction order: each toggles its own face.
+cr_click 186 22 down
+cr_expect_face down none
+cr_expect_face up extract
+cr_click 186 10 up
+cr_expect_face up none
+cr_click 186 16 north
+cr_expect_face north none
+cr_click 192 22 south
+cr_expect_face south none
+cr_click 180 16 west
+cr_expect_face west none
+cr_click 192 16 east
+cr_expect_face east none
+# Every face agrees now (NONE), so the all widget moves each back to EXTRACT.
+cr_click 192 10 all
+cr_expect_face down extract
+cr_expect_face east extract
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-creativebuttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 50: a hopper's use opens its wide screen =="
+# EnergyHopperScreen over EnergyHopperContainer (upstream): the WIDE_ENERGY
+# 176x141 panel, no container slots of its own (the pin's menu type needs at
+# least one slot, declared here and hidden by the screen), and the player's 36
+# slots with the inventory's first row at the jar's (8,59) (its hotbar 58 below).
+# The rig sits on slice 43's proved platform, the player three blocks north.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:energy_hopper_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 20 100 60 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = hoppergui ]; then
+    # The inverted half: on a correct package the hopper DID open its menu, so
+    # demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the hopper opened a container screen titled '$title', as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected no hopper screen, got screen '$screen_id' (selftest: must fail)"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the hopper's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Hopper"*) ;;
+    *) fail "the menu title does not name the hopper: '$title'" ;;
+esac
+[ "$container_slots" = 0 ] ||
+    fail "the menu lists $container_slots container slots, not the hopper's 0: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 36 ] ||
+    fail "the menu lists $all_slots slots, not the hopper's 0 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x141 WIDE_ENERGY panel and the
+# inventory's first row at (8,59), relative to the panel origin the gui size centres.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 141) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+h_expect_slot() { # h_expect_slot N X Y
+    local verdict
+    verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+        '[.widgets[] | select(.id == $id) | .bounds] | first
+         | if . == null then "missing"
+           elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+           else "at \(.[0]),\(.[1])" end' <<<"$ui")
+    [ "$verdict" = ok ] ||
+        fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+    echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+}
+if [ -n "$slot_ids" ]; then
+    h_expect_slot 9 $((ox + 8)) $((oy + 59))
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-hoppergui.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+
+echo "== slice 50: closing the hopper menu returns to the game =="
+ctl close >/dev/null
+ctl wait 6
+closed=$(ctl screen | jq -r '.screen // "none"')
+echo "  after close: screen '$closed'"
+[ "$closed" = playing ] || fail "closing the hopper menu left screen '$closed', not the game"
+
+echo "== slice 51: the hopper screen's buttons =="
+# EnergyHopperScreen is an AbstractEnergyScreen (slice 50 opened it), so its
+# eight widgets sit at the same panel offsets as the cell's, the discharger's,
+# the furnator's and the creative cell's: six 5x5 side buttons and a 5x5 all
+# button outside the 176x141 WIDE_ENERGY panel, and a 9x8 redstone button below
+# them. A press is named by `screen_click` on the client and applied by
+# `menu_button` on the server; `/powah side` and `/powah info` read the saved
+# state back. The hopper is cleared and re-placed so its saved compound starts
+# fresh; it is an energy storage, so its faces default to ALL and a side press
+# walks all -> extract -> receive -> none -> all.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:energy_hopper_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 141) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+ho_click() { # ho_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+ho_expect_face() { # ho_expect_face FACE TYPE
+    local line got
+    line=$(side_line 20 100 60)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone widget: ignore -> on -> off -> ignore, read from /powah info.
+ho_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = hopperbuttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the hopper's redstone button set the mode to on, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}' (selftest: must fail)"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+ho_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+ho_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no widget changes nothing (the hit test is not "any click").
+ho_click 0 0 no-button
+line=$(info 20 100 60)
+[ -z "$(redstone_of "$line")" ] || fail "a click off every widget changed the mode: '$line'"
+# The six side widgets: each toggles its own face out of the storage's ALL.
+ho_click 186 22 down
+ho_expect_face down extract
+ho_expect_face up all
+ho_click 186 10 up
+ho_expect_face up extract
+ho_click 186 16 north
+ho_expect_face north extract
+ho_click 192 22 south
+ho_expect_face south extract
+ho_click 180 16 west
+ho_expect_face west extract
+ho_click 192 16 east
+ho_expect_face east extract
+# Every face agrees now (EXTRACT), so the all widget advances each one.
+ho_click 192 10 all
+ho_expect_face down receive
+ho_expect_face east receive
+# A mixed set goes back to ALL instead.
+ho_click 186 22 down
+ho_expect_face down none
+ho_click 192 10 all
+ho_expect_face down all
+ho_expect_face east all
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-hopperbuttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 52: a solar panel's use opens its screen =="
+# SolarScreen over SolarContainer (upstream): the WIDE_ENERGY 176x141 panel, no
+# container slots of its own (the pin's menu type needs at least one slot,
+# declared here and hidden by the screen), and the player's 36 slots with the
+# inventory's first row at the jar's (8,59) (its hotbar 58 below).
+# The rig sits on slice 43's proved platform, the player three blocks north.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:solar_panel_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 20 100 60 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = solargui ]; then
+    # The inverted half: on a correct package the solar panel DID open its menu,
+    # so demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the solar panel opened a container screen titled '$title', as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected no solar screen, got screen '$screen_id' (selftest: must fail)"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the solar panel's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Solar"*) ;;
+    *) fail "the menu title does not name the solar panel: '$title'" ;;
+esac
+[ "$container_slots" = 0 ] ||
+    fail "the menu lists $container_slots container slots, not the solar's 0: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 36 ] ||
+    fail "the menu lists $all_slots slots, not the solar's 0 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x141 WIDE_ENERGY panel and the
+# inventory's first row at (8,59), relative to the panel origin the gui size centres.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 141) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+so_expect_slot() { # so_expect_slot N X Y
+    local verdict
+    verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+        '[.widgets[] | select(.id == $id) | .bounds] | first
+         | if . == null then "missing"
+           elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+           else "at \(.[0]),\(.[1])" end' <<<"$ui")
+    [ "$verdict" = ok ] ||
+        fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+    echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+}
+if [ -n "$slot_ids" ]; then
+    so_expect_slot 9 $((ox + 8)) $((oy + 59))
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+echo "== slice 52: the solar screen's buttons =="
+# SolarScreen is an AbstractEnergyScreen, so its eight widgets sit at the same
+# panel offsets as the cell's, the discharger's, the furnator's, the hopper's and
+# the creative cell's: six 5x5 side buttons and a 5x5 all button outside the
+# 176x141 WIDE_ENERGY panel, and a 9x8 redstone button below them. A press is
+# named by `screen_click` on the client and applied by `menu_button` on the
+# server; `/powah side` and `/powah info` read the saved state back. The panel is
+# cleared and re-placed so its saved compound starts fresh; its
+# `isEnergyPresent` is its DOWN face only (SolarTile), so its faces default to
+# down=extract and the five others=none, and only the down widget (or the all
+# widget) can move a face.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:solar_panel_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 141) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+so_click() { # so_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+so_expect_face() { # so_expect_face FACE TYPE
+    local line got
+    line=$(side_line 20 100 60)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone widget: ignore -> on -> off -> ignore, read from /powah info.
+so_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = solarbuttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the solar's redstone button set the mode to on, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}' (selftest: must fail)"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+so_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+so_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no widget changes nothing (the hit test is not "any click").
+so_click 0 0 no-button
+line=$(info 20 100 60)
+[ -z "$(redstone_of "$line")" ] || fail "a click off every widget changed the mode: '$line'"
+# The side widgets: the solar is an AbstractEnergyProvider, so every face starts
+# EXTRACT and only the DOWN face is an energy side. The down widget toggles
+# EXTRACT <-> NONE; a press on any other face is refused by `SideConfig.setType`.
+so_expect_face down extract
+so_expect_face up none
+so_click 186 22 down
+so_expect_face down none
+so_click 186 22 down
+so_expect_face down extract
+so_click 186 10 up
+so_expect_face up none
+so_click 186 10 up
+so_expect_face up none
+# One present face always agrees with itself, so the all widget advances it.
+so_click 192 10 all
+so_expect_face down none
+so_click 192 10 all
+so_expect_face down extract
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-solarbuttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 53: a thermo generator's use opens its screen =="
+# ThermoScreen over ThermoContainer (upstream): the 176x166 THERMO panel, its
+# one charge slot at the jar's (4,54) and the player's 36 slots with the
+# inventory's first row at the jar's (8,84) (its hotbar 58 below). The rig sits
+# on slice 43's proved platform, the player three blocks north.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:thermo_generator_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 20 100 60 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = thermogui ]; then
+    # The inverted half: on a correct package the thermo generator DID open its
+    # menu, so demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the thermo generator opened a container screen titled '$title', as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected no thermo screen, got screen '$screen_id' (selftest: must fail)"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the thermo generator's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Thermo"*) ;;
+    *) fail "the menu title does not name the thermo generator: '$title'" ;;
+esac
+[ "$container_slots" = 1 ] ||
+    fail "the menu lists $container_slots container slots, not the thermo's 1: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 37 ] ||
+    fail "the menu lists $all_slots slots, not the thermo's 1 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x166 THERMO panel, the charge
+# slot at (4,54) and the inventory's first row at (8,84), relative to the panel
+# origin the gui size centres.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+th_expect_slot() { # th_expect_slot N X Y
+    local verdict
+    verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+        '[.widgets[] | select(.id == $id) | .bounds] | first
+         | if . == null then "missing"
+           elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+           else "at \(.[0]),\(.[1])" end' <<<"$ui")
+    [ "$verdict" = ok ] ||
+        fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+    echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+}
+if [ -n "$slot_ids" ]; then
+    th_expect_slot 300 $((ox + 4)) $((oy + 54))
+    th_expect_slot 9 $((ox + 8)) $((oy + 84))
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+echo "== slice 53: the thermo screen's buttons =="
+# ThermoScreen is an AbstractEnergyScreen, so its eight widgets sit at the same
+# panel offsets as the other families' (slices 44-52): six 5x5 side buttons and
+# a 5x5 all button outside the panel, and a 9x8 redstone button below them. A
+# press is named by `screen_click` on the client and applied by `menu_button` on
+# the server; `/powah side` and `/powah info` read the saved state back. The
+# panel is cleared and re-placed so its saved compound starts fresh: ThermoTile
+# is an AbstractEnergyProvider with every face present, so its faces default to
+# extract and each press toggles a face extract <-> none.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:thermo_generator_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+th_click() { # th_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+th_expect_face() { # th_expect_face FACE TYPE
+    local line got
+    line=$(side_line 20 100 60)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone widget: ignore -> on -> off -> ignore, read from /powah info.
+th_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = thermobuttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the thermo's redstone button set the mode to on, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}' (selftest: must fail)"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+th_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+th_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no widget changes nothing (the hit test is not "any click").
+th_click 0 0 no-button
+line=$(info 20 100 60)
+[ -z "$(redstone_of "$line")" ] || fail "a click off every widget changed the mode: '$line'"
+# The side widgets: every face is present and starts EXTRACT, so each press
+# toggles that face with NONE (a thermo is a provider, not a storage).
+th_expect_face down extract
+th_expect_face up extract
+th_click 186 22 down
+th_expect_face down none
+th_click 186 22 down
+th_expect_face down extract
+th_click 186 10 up
+th_expect_face up none
+# The all widget over a mixed set (down extract, up none, the rest extract)
+# resets every face to ALL (`SideConfig.nextTypeAll`'s else branch)...
+th_click 192 10 all
+th_expect_face down all
+th_expect_face up all
+# ...and over an agreeing set advances each face by `Transfer.next(EXTRACT)`.
+th_click 192 10 all
+th_expect_face down none
+th_expect_face up none
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-thermobuttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 54: a magmator's use opens its screen =="
+# MagmatorScreen over MagmatorContainer (upstream): the 176x166 MAGMATOR panel,
+# its one charge slot at the jar's (4,54) and the player's 36 slots with the
+# inventory's first row at the jar's (8,84) (its hotbar 58 below). The rig sits
+# on slice 43's proved platform, the player three blocks north.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:magmator_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 20 100 60 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = magmatorgui ]; then
+    # The inverted half: on a correct package the magmator DID open its
+    # menu, so demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the magmator opened a container screen titled '$title', as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected no magmator screen, got screen '$screen_id' (selftest: must fail)"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the magmator's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Magmator"*) ;;
+    *) fail "the menu title does not name the magmator: '$title'" ;;
+esac
+[ "$container_slots" = 1 ] ||
+    fail "the menu lists $container_slots container slots, not the magmator's 1: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 37 ] ||
+    fail "the menu lists $all_slots slots, not the magmator's 1 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x166 MAGMATOR panel, the charge
+# slot at (4,54) and the inventory's first row at (8,84), relative to the panel
+# origin the gui size centres.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+mg_expect_slot() { # mg_expect_slot N X Y
+    local verdict
+    verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+        '[.widgets[] | select(.id == $id) | .bounds] | first
+         | if . == null then "missing"
+           elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+           else "at \(.[0]),\(.[1])" end' <<<"$ui")
+    [ "$verdict" = ok ] ||
+        fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+    echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+}
+if [ -n "$slot_ids" ]; then
+    mg_expect_slot 300 $((ox + 4)) $((oy + 54))
+    mg_expect_slot 9 $((ox + 8)) $((oy + 84))
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+echo "== slice 54: the magmator screen's buttons =="
+# MagmatorScreen is an AbstractEnergyScreen, so its eight widgets sit at the same
+# panel offsets as the other families' (slices 44-53): six 5x5 side buttons and
+# a 5x5 all button outside the panel, and a 9x8 redstone button below them. A
+# press is named by `screen_click` on the client and applied by `menu_button` on
+# the server; `/powah side` and `/powah info` read the saved state back. The
+# panel is cleared and re-placed so its saved compound starts fresh: MagmatorTile
+# is an AbstractEnergyProvider with every face present, so its faces default to
+# extract and each press toggles a face extract <-> none.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:magmator_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+mg_click() { # mg_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+mg_expect_face() { # mg_expect_face FACE TYPE
+    local line got
+    line=$(side_line 20 100 60)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone widget: ignore -> on -> off -> ignore, read from /powah info.
+mg_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = magmatorbuttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the magmator's redstone button set the mode to on, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}' (selftest: must fail)"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+mg_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+mg_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no widget changes nothing (the hit test is not "any click").
+mg_click 0 0 no-button
+line=$(info 20 100 60)
+[ -z "$(redstone_of "$line")" ] || fail "a click off every widget changed the mode: '$line'"
+# The side widgets: every face is present and starts EXTRACT, so each press
+# toggles that face with NONE (a magmator is a provider, not a storage).
+mg_expect_face down extract
+mg_expect_face up extract
+mg_click 186 22 down
+mg_expect_face down none
+mg_click 186 22 down
+mg_expect_face down extract
+mg_click 186 10 up
+mg_expect_face up none
+# The all widget over a mixed set (down extract, up none, the rest extract)
+# resets every face to ALL (`SideConfig.nextTypeAll`'s else branch)...
+mg_click 192 10 all
+mg_expect_face down all
+mg_expect_face up all
+# ...and over an agreeing set advances each face by `Transfer.next(EXTRACT)`.
+mg_click 192 10 all
+mg_expect_face down none
+mg_expect_face up none
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-magmatorbuttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 77: the magmator's and the thermo's tank-area click =="
+# AbstractTileScreen.mouseClicked calls menu.interactWithTank for a click in
+# ANY tank area: the magmator's and the thermo generator's are the same
+# (157, 5) 14 x 65 rectangle as the reactor's, which slice 76 proved. A left
+# click empties the cursor's fluid container into the tank (or fills it when
+# the container holds none), a right click only fills it. The click travels as
+# the tank's menu button id; the server's menu_button moves one container
+# between the cursor and the machine's tank. The machine is frozen by its shut
+# redstone gate so it cannot drain the tank between the click and the readout.
+tank_x0=20 tank_y0=100 tank_z0=60
+carried_of() { jq -r '.carried.item // "none"' <<<"$(ctl screen)"; }
+# panel_frame SHOT: screenshot the open machine screen, retried until the gauge
+# reader finds the panel (the offscreen renderer can capture before a repaint).
+panel_frame() { # panel_frame SHOT READER
+    local shot=$1 try
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact $tank_x0 $tank_y0 $tank_z0 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$shot"
+        ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$shot" ] || fail "no screenshot was written to $shot (attempt $try)"
+        if python3 "$PORT/tools/$2" "$shot" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the machine panel: the offscreen renderer is not repainting the open container"
+}
+# magmator_frame SHOT: the same frame reader as above, for the magmator.
+mg_frame() { panel_frame "$1" read-magmator-gauge.py; }
+th_frame() { panel_frame "$1" read-thermo-gauge.py; }
+
+# --- the magmator: a lava bucket into its 4,000 mB tank ---
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock $tank_x0 $tank_y0 $tank_z0 minecraft:air" >/dev/null
+ctl wait 2
+place $tank_x0 $tank_y0 $tank_z0 powah:magmator_starter
+redstone_reply $tank_x0 $tank_y0 $tank_z0 on on
+frozen=$(freeze_of "$(info $tank_x0 $tank_y0 $tank_z0)")
+ctl wait 30
+line=$(info $tank_x0 $tank_y0 $tank_z0)
+[ "$(freeze_of "$line")" = "$frozen" ] ||
+    fail "the magmator did not hold still for the tank click: '$frozen' -> '$(freeze_of "$line")'"
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact $tank_x0 $tank_y0 $tank_z0 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+[ "$(carried_of)" = none ] ||
+    fail "the cursor is not empty before the magmator tank click: '$(carried_of)'"
+ctl give minecraft:lava_bucket 1 >/dev/null
+ctl wait 3
+hb=$(ctl inventory | jq -r '[.hotbar[] | select(.item == "minecraft:lava_bucket") | .slot] | first')
+[ -n "$hb" ] && [ "$hb" != null ] || fail "the lava bucket is not in the hotbar: $(ctl inventory)"
+ctl click-slot "$hb" >/dev/null
+ctl wait 4
+echo "  magmator cursor: $(carried_of)"
+[ "$(carried_of)" = minecraft:lava_bucket ] ||
+    fail "the lava bucket did not reach the cursor: '$(carried_of)'"
+# A click left of the tank area moves nothing (the hit test is the rectangle).
+ctl click-at $((ox + 156)) $((oy + 37)) >/dev/null
+ctl wait 10
+line=$(info $tank_x0 $tank_y0 $tank_z0)
+[ "$(coolant_of "$line")" = 0 ] ||
+    fail "a click outside the magmator's tank area moved fluid: '$line'"
+[ "$(carried_of)" = minecraft:lava_bucket ] ||
+    fail "a click outside the tank area changed the cursor: '$(carried_of)'"
+ctl click-at $((ox + 164)) $((oy + 37)) >/dev/null
+ctl wait 10
+line=$(info $tank_x0 $tank_y0 $tank_z0)
+tank=$(coolant_of "$line")
+echo "  magmator after the tank click: $line"
+want_tank=1000
+if [ "$SELFTEST" = magmatortankclick ]; then
+    echo "  SELFTEST: expecting the magmator tank one mB over the artefact's $want_tank (this must fail)"
+    want_tank=$((want_tank + 1))
+fi
+if [ "${tank:-x}" != "$want_tank" ]; then
+    if [ "$SELFTEST" = magmatortankclick ]; then
+        fail "SELFTEST flipped: the magmator tank read $tank mB, the artefact's 1000, as it should (selftest: must fail)"
+    fi
+    fail "the magmator tank click did not empty the bucket into the tank: want $want_tank mB, got '${tank:-none}' ($line)"
+fi
+echo "  magmator cursor after the fill: $(carried_of)"
+[ "$(carried_of)" = minecraft:bucket ] ||
+    fail "the lava bucket was not left empty on the cursor: '$(carried_of)'"
+# The drawn tank: 1,000 of 4,000 mB is 16 of the 65 rows, read from the frame.
+# The HUD toasts a newly given item ("Hot Stuff", "New Recipe(s) Unlocked")
+# over the tank's upper rows for a few seconds, so the frame is re-read until
+# the fill reads its whole height.
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    mg_shot="$SHOT_DIR/powah-magmator-tank.png"
+    mg_rows=""
+    for _ in $(seq 1 12); do
+        ctl wait 40
+        mg_frame "$mg_shot"
+        mg_rows=$(python3 "$PORT/tools/read-magmator-gauge.py" "$mg_shot" --gui "${gui_w}x${gui_h}" |
+            sed -nE 's/.* tank_rows=([0-9]+).*/\1/p')
+        [ "$mg_rows" = 16 ] && break
+    done
+    echo "  magmator tank frame rows: $mg_rows (want 16 of 65 for 1000 mB)"
+    [ "$mg_rows" = 16 ] ||
+        fail "the magmator's drawn lava tank is $mg_rows rows, not the 16 of 1000 mB"
+    line=$(info $tank_x0 $tank_y0 $tank_z0)
+    [ "$(coolant_of "$line")" = 1000 ] ||
+        fail "the magmator tank changed while the frame was read: '$line'"
+fi
+ctl click-at $((ox + 164)) $((oy + 37)) >/dev/null
+ctl wait 10
+line=$(info $tank_x0 $tank_y0 $tank_z0)
+tank=$(coolant_of "$line")
+echo "  magmator after the second click: $line"
+[ "${tank:-1}" = 0 ] ||
+    fail "the second click did not drain the magmator tank: '${tank:-none}' ($line)"
+echo "  magmator cursor after the drain: $(carried_of)"
+[ "$(carried_of)" = minecraft:lava_bucket ] ||
+    fail "the empty bucket was not filled back: '$(carried_of)'"
+ctl close >/dev/null
+ctl wait 6
+ctl command "clear @s" >/dev/null
+ctl wait 3
+
+# --- the thermo generator: a water bucket into its 4,000 mB tank ---
+ctl command "setblock $tank_x0 $tank_y0 $tank_z0 minecraft:air" >/dev/null
+ctl wait 2
+place $tank_x0 $tank_y0 $tank_z0 powah:thermo_generator_starter
+redstone_reply $tank_x0 $tank_y0 $tank_z0 on on
+frozen=$(freeze_of "$(info $tank_x0 $tank_y0 $tank_z0)")
+ctl wait 30
+line=$(info $tank_x0 $tank_y0 $tank_z0)
+[ "$(freeze_of "$line")" = "$frozen" ] ||
+    fail "the thermo did not hold still for the tank click: '$frozen' -> '$(freeze_of "$line")'"
+ctl interact $tank_x0 $tank_y0 $tank_z0 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+[ "$(carried_of)" = none ] ||
+    fail "the cursor is not empty before the thermo tank click: '$(carried_of)'"
+ctl give minecraft:water_bucket 1 >/dev/null
+ctl wait 3
+hb=$(ctl inventory | jq -r '[.hotbar[] | select(.item == "minecraft:water_bucket") | .slot] | first')
+[ -n "$hb" ] && [ "$hb" != null ] || fail "the water bucket is not in the hotbar: $(ctl inventory)"
+ctl click-slot "$hb" >/dev/null
+ctl wait 4
+echo "  thermo cursor: $(carried_of)"
+[ "$(carried_of)" = minecraft:water_bucket ] ||
+    fail "the water bucket did not reach the cursor: '$(carried_of)'"
+ctl click-at $((ox + 164)) $((oy + 37)) >/dev/null
+ctl wait 10
+line=$(info $tank_x0 $tank_y0 $tank_z0)
+tank=$(coolant_of "$line")
+echo "  thermo after the tank click: $line"
+[ "${tank:-x}" = 1000 ] ||
+    fail "the thermo tank click did not empty the bucket into the tank: want 1000 mB, got '${tank:-none}' ($line)"
+echo "  thermo cursor after the fill: $(carried_of)"
+[ "$(carried_of)" = minecraft:bucket ] ||
+    fail "the water bucket was not left empty on the cursor: '$(carried_of)'"
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    th_shot="$SHOT_DIR/powah-thermo-tank.png"
+    th_rows=""
+    for _ in $(seq 1 12); do
+        ctl wait 40
+        th_frame "$th_shot"
+        th_rows=$(python3 "$PORT/tools/read-thermo-gauge.py" "$th_shot" --gui "${gui_w}x${gui_h}" |
+            sed -nE 's/.* tank_rows=([0-9]+).*/\1/p')
+        [ "$th_rows" = 16 ] && break
+    done
+    echo "  thermo tank frame rows: $th_rows (want 16 of 65 for 1000 mB)"
+    [ "$th_rows" = 16 ] ||
+        fail "the thermo's drawn coolant tank is $th_rows rows, not the 16 of 1000 mB"
+    line=$(info $tank_x0 $tank_y0 $tank_z0)
+    [ "$(coolant_of "$line")" = 1000 ] ||
+        fail "the thermo tank changed while the frame was read: '$line'"
+fi
+ctl click-at $((ox + 164)) $((oy + 37)) >/dev/null
+ctl wait 10
+line=$(info $tank_x0 $tank_y0 $tank_z0)
+tank=$(coolant_of "$line")
+echo "  thermo after the second click: $line"
+[ "${tank:-1}" = 0 ] ||
+    fail "the second click did not drain the thermo tank: '${tank:-none}' ($line)"
+echo "  thermo cursor after the drain: $(carried_of)"
+[ "$(carried_of)" = minecraft:water_bucket ] ||
+    fail "the empty bucket was not filled back: '$(carried_of)'"
+ctl close >/dev/null
+ctl wait 6
+ctl command "clear @s" >/dev/null
+ctl wait 3
+
+echo "== slice 55: a player transmitter's use opens its screen =="
+# PlayerTransmitterScreen over PlayerTransmitterContainer (upstream): the
+# 176x141 PLAYER_TRANSMITTER panel, its one card slot at the jar's (4,29) and
+# the player's 36 slots with the inventory's first row at the jar's (8,59) (its
+# hotbar 58 below). The rig sits on slice 43's proved platform, the player three
+# blocks north.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:player_transmitter_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 20 100 60 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = transmittergui ]; then
+    # The inverted half: on a correct package the player transmitter DID open
+    # its menu, so demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the player transmitter opened a container screen titled '$title', as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected no player transmitter screen, got screen '$screen_id' (selftest: must fail)"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the player transmitter's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Player Transmitter"*) ;;
+    *) fail "the menu title does not name the player transmitter: '$title'" ;;
+esac
+[ "$container_slots" = 1 ] ||
+    fail "the menu lists $container_slots container slots, not the player transmitter's 1: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 37 ] ||
+    fail "the menu lists $all_slots slots, not the player transmitter's 1 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x141 PLAYER_TRANSMITTER panel,
+# the card slot at (4,29) and the inventory's first row at (8,59), relative to
+# the panel origin the gui size centres.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 141) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+pt_expect_slot() { # pt_expect_slot N X Y
+    local verdict
+    verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+        '[.widgets[] | select(.id == $id) | .bounds] | first
+         | if . == null then "missing"
+           elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+           else "at \(.[0]),\(.[1])" end' <<<"$ui")
+    [ "$verdict" = ok ] ||
+        fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+    echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+}
+if [ -n "$slot_ids" ]; then
+    pt_expect_slot 300 $((ox + 4)) $((oy + 29))
+    pt_expect_slot 9 $((ox + 8)) $((oy + 59))
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+echo "== slice 55: the player transmitter screen's buttons =="
+# PlayerTransmitterScreen is an AbstractEnergyScreen, so its eight widgets sit
+# at the same panel offsets as the other families' (slices 44-54): six 5x5 side
+# buttons and a 5x5 all button outside the panel, and a 9x8 redstone button
+# below them. A press is named by `screen_click` on the client and applied by
+# `menu_button` on the server; `/powah side` and `/powah info` read the saved
+# state back. The panel is cleared and re-placed so its saved compound starts
+# fresh: PlayerTransmitterTile is an AbstractEnergyStorage with every face
+# present and Transfer.ALL, so each press walks all -> extract -> receive ->
+# none -> all.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:player_transmitter_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 141) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+pt_click() { # pt_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+pt_expect_face() { # pt_expect_face FACE TYPE
+    local line got
+    line=$(side_line 20 100 60)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone widget: ignore -> on -> off -> ignore, read from /powah info.
+pt_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = transmitterbuttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the transmitter's redstone button set the mode to on, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}' (selftest: must fail)"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+pt_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+pt_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no widget changes nothing (the hit test is not "any click").
+pt_click 0 0 no-button
+line=$(info 20 100 60)
+[ -z "$(redstone_of "$line")" ] || fail "a click off every widget changed the mode: '$line'"
+# The side widgets: the transmitter is a storage whose six faces are present and
+# start ALL, so each press walks the jar's four types.
+pt_expect_face down all
+pt_expect_face up all
+pt_click 186 22 down
+pt_expect_face down extract
+pt_click 186 22 down
+pt_expect_face down receive
+pt_click 186 22 down
+pt_expect_face down none
+pt_click 186 22 down
+pt_expect_face down all
+pt_click 186 10 up
+pt_expect_face up extract
+# The all widget over a mixed set (down all, up extract) resets every face to ALL...
+pt_click 192 10 all
+pt_expect_face down all
+pt_expect_face up all
+# ...and over an agreeing set advances each face by `Transfer.next(ALL)`.
+pt_click 192 10 all
+pt_expect_face down extract
+pt_expect_face up extract
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-transmitterbuttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 56: an ender cell's use opens its screen =="
+# EnderCellScreen over EnderCellContainer (upstream): the 176x164 ENDER_CELL
+# panel, the extender slot at the jar's (0,1000) (off the panel), the two
+# charge slots at (4,4) and (4,29) and the player's 36 slots with the
+# inventory's first row at the jar's (8,82) (its hotbar 58 below).
+# EnderCellBlock inherits AbstractBlock.useWithoutItem, which opens the
+# container getContainer() returns.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:ender_cell_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 20 100 60 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = endercellgui ]; then
+    # The inverted half: on a correct package the ender cell DID open its
+    # menu, so demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the ender cell opened a container screen titled '$title', as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected no ender cell screen, got screen '$screen_id' (selftest: must fail)"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the ender cell's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Ender Cell"*) ;;
+    *) fail "the menu title does not name the ender cell: '$title'" ;;
+esac
+[ "$container_slots" = 3 ] ||
+    fail "the menu lists $container_slots container slots, not the ender cell's 3: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 39 ] ||
+    fail "the menu lists $all_slots slots, not the ender cell's 3 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x164 ENDER_CELL panel, the
+# extender slot at (0,1000), the charge slots at (4,4) and (4,29), and the
+# inventory's first row at (8,82), relative to the panel origin the gui size
+# centres.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 164) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+ec_expect_slot() { # ec_expect_slot N X Y
+    local verdict
+    verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+        '[.widgets[] | select(.id == $id) | .bounds] | first
+         | if . == null then "missing"
+           elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+           else "at \(.[0]),\(.[1])" end' <<<"$ui")
+    [ "$verdict" = ok ] ||
+        fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+    echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+}
+if [ -n "$slot_ids" ]; then
+    ec_expect_slot 301 $((ox + 4)) $((oy + 4))
+    ec_expect_slot 302 $((ox + 4)) $((oy + 29))
+    ec_expect_slot 9 $((ox + 8)) $((oy + 82))
+    # The extender is the menu's slot 0 at the jar's (0,1000): upstream puts it off
+    # the panel. Whether the pin lists its widget is the pin's clipping; what must
+    # never happen is a widget anywhere but the jar's (0,1000).
+    ext_bounds=$(jq -c '[.widgets[] | select(.id == "slot-300") | .bounds] | first' <<<"$ui")
+    if [ -n "$ext_bounds" ] && [ "$ext_bounds" != null ]; then
+        ext_y=$(jq -r '.[1]' <<<"$ext_bounds")
+        echo "  slot-300 (extender at 0,1000): listed at $ext_bounds"
+        awk -v y="$ext_y" -v want="$((oy + 1000))" 'BEGIN { exit !(y >= want - 0.51) }' ||
+            fail "slot-300 is at $ext_bounds, not the jar's (0,1000) (panel origin $ox,$oy)"
+    else
+        echo "  slot-300 (extender at 0,1000): not listed (off the panel)"
+    fi
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+echo "== slice 56: the ender cell screen's buttons =="
+# EnderCellScreen is an AbstractEnergyScreen, so its eight widgets sit at the
+# same panel offsets as the other families' (slices 44-55): six 5x5 side
+# buttons and a 5x5 all button outside the panel, and a 9x8 redstone button
+# below them. A press is named by `screen_click` on the client and applied by
+# `menu_button` on the server; `/powah side` and `/powah info` read the saved
+# state back. The panel is cleared and re-placed so its saved compound starts
+# fresh: the ender cell is an AbstractEnergyStorage with every face present and
+# Transfer.ALL, so each press walks all -> extract -> receive -> none -> all.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:ender_cell_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 164) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+ec_click() { # ec_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+ec_expect_face() { # ec_expect_face FACE TYPE
+    local line got
+    line=$(side_line 20 100 60)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone widget: ignore -> on -> off -> ignore, read from /powah info.
+ec_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = endercellbuttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the ender cell's redstone button set the mode to on, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}' (selftest: must fail)"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+ec_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+ec_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no widget changes nothing (the hit test is not "any click").
+ec_click 0 0 no-button
+line=$(info 20 100 60)
+[ -z "$(redstone_of "$line")" ] || fail "a click off every widget changed the mode: '$line'"
+# The side widgets: the ender cell is a storage whose six faces are present
+# and start ALL, so each press walks the jar's four types.
+ec_expect_face down all
+ec_expect_face up all
+ec_click 186 22 down
+ec_expect_face down extract
+ec_click 186 22 down
+ec_expect_face down receive
+ec_click 186 22 down
+ec_expect_face down none
+ec_click 186 22 down
+ec_expect_face down all
+ec_click 186 10 up
+ec_expect_face up extract
+# The all widget over a mixed set (down all, up extract) resets every face to ALL...
+ec_click 192 10 all
+ec_expect_face down all
+ec_expect_face up all
+# ...and over an agreeing set advances each face by `Transfer.next(ALL)`.
+ec_click 192 10 all
+ec_expect_face down extract
+ec_expect_face up extract
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-endercellbuttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 58: an ender gate's use opens the ender cell's screen =="
+# Upstream: EnderGateBlock.getContainer returns an EnderCellContainer, whose
+# menu type is powah:ender_cell, and Screens registers that type to
+# EnderCellScreen - the jar has no EnderGateScreen and no ENDER_GATE texture.
+# So the gate shows the ender cell's 176x164 panel (the extender at (0,1000),
+# the charge slots at (4,4) and (4,29), the inventory at (8,82)), titled by
+# the gate, and its widgets are the ender cell's eight button rectangles.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:ender_gate_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 20 100 60 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = endergategui ]; then
+    # The inverted half: on a correct package the gate DID open its menu, so
+    # demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the ender gate opened a container screen titled '$title', as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected no ender gate screen, got screen '$screen_id' (selftest: must fail)"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the ender gate's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Ender Gate"*) ;;
+    *) fail "the menu title does not name the ender gate: '$title'" ;;
+esac
+[ "$container_slots" = 3 ] ||
+    fail "the menu lists $container_slots container slots, not the gate's 3: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 39 ] ||
+    fail "the menu lists $all_slots slots, not the gate's 3 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x164 ENDER_CELL panel, the
+# extender slot at (0,1000), the charge slots at (4,4) and (4,29), and the
+# inventory's first row at (8,82), relative to the panel origin the gui size
+# centres.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 164) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+eg_expect_slot() { # eg_expect_slot N X Y
+    local verdict
+    verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+        '[.widgets[] | select(.id == $id) | .bounds] | first
+         | if . == null then "missing"
+           elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+           else "at \(.[0]),\(.[1])" end' <<<"$ui")
+    [ "$verdict" = ok ] ||
+        fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+    echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+}
+if [ -n "$slot_ids" ]; then
+    eg_expect_slot 301 $((ox + 4)) $((oy + 4))
+    eg_expect_slot 302 $((ox + 4)) $((oy + 29))
+    eg_expect_slot 9 $((ox + 8)) $((oy + 82))
+    ext_bounds=$(jq -c '[.widgets[] | select(.id == "slot-300") | .bounds] | first' <<<"$ui")
+    if [ -n "$ext_bounds" ] && [ "$ext_bounds" != null ]; then
+        ext_y=$(jq -r '.[1]' <<<"$ext_bounds")
+        echo "  slot-300 (extender at 0,1000): listed at $ext_bounds"
+        awk -v y="$ext_y" -v want="$((oy + 1000))" 'BEGIN { exit !(y >= want - 0.51) }' ||
+            fail "slot-300 is at $ext_bounds, not the jar's (0,1000) (panel origin $ox,$oy)"
+    else
+        echo "  slot-300 (extender at 0,1000): not listed (off the panel)"
+    fi
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+eg_click() { # eg_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+eg_expect_face() { # eg_expect_face FACE TYPE
+    local line got
+    line=$(side_line 20 100 60)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# EnderGateTile.isEnergyPresent is the block's facing face only (north, the
+# default the setblock places), so the saved defaults are all on north and
+# none on the other five.
+eg_expect_face north all
+eg_expect_face down none
+# The redstone widget: ignore -> on, read from /powah info.
+eg_click 182 38 redstone
+line=$(info 20 100 60)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+# A side press is honoured on the facing face only: north walks all -> extract...
+eg_click 186 14 north
+eg_expect_face north extract
+# ...and a press on down is refused, so its type stays none.
+eg_click 186 22 down
+eg_expect_face down none
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-endergategui.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 57: a formed reactor's use opens its screen =="
+# ReactorScreen over ReactorContainer (upstream): the 176x166 REACTOR panel,
+# the five machine slots at the jar's (4,54), (73,29), (31,6), (31,52) and
+# (120,52), and the player's 36 slots with the inventory's first row at
+# (8,84). A placed reactor promotes itself to the core, builds its 3x4x3
+# volume, and ReactorBlock.useWithoutItem opens the container getContainer()
+# returns. The press is on an outer part, not the core: ctl interact raycasts,
+# and a built reactor's core is enclosed by its own parts (measured: "no face
+# of block [8, 100, 10] is visible from here"), so the part-forward route is
+# the one a player actually has.
+wait_built() { # wait_built X Y Z
+    local line
+    for _ in $(seq 1 40); do
+        line=$(info "$1" "$2" "$3")
+        case "$line" in *"built true"*) echo "  reactor built: $line"; return 0 ;; esac
+        ctl wait 20 >/dev/null
+    done
+    fail "the reactor at $1,$2,$3 never built: $line"
+}
+ctl command "tp @s 8.5 100 6.5" >/dev/null
+ctl wait 4
+ctl command "fill 6 100 8 10 104 12 minecraft:air" >/dev/null
+ctl wait 2
+place 8 100 10 powah:reactor_starter
+wait_built 8 100 10
+ctl command "clear @s" >/dev/null
+ctl wait 3
+echo "  interact: $(ctl interact 8 100 9 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+echo "  screen json: $(jq -c '{screen, title, slots: (.slots | length), container: [.slots[]? | select(.slot >= 300) | .slot]}' <<<"$screen_json" 2>/dev/null || echo "$screen_json" | head -c 400)"
+screen_id=$(jq -r '.screen // "none"' <<<"$screen_json")
+title=$(jq -r '[.title[]?.text] | join("")' <<<"$screen_json")
+container_slots=$(jq '[.slots[]? | select(.slot >= 300)] | length' <<<"$screen_json")
+all_slots=$(jq '[.slots[]?] | length' <<<"$screen_json")
+
+if [ "$SELFTEST" = reactorgui ]; then
+    # The inverted half: on a correct package the reactor DID open its menu, so
+    # demanding it stayed closed must fail here (EXIT:1).
+    [ "$screen_id" != container ] ||
+        fail "SELFTEST flipped: the reactor opened a container screen titled '$title', as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected no reactor screen, got screen '$screen_id' (selftest: must fail)"
+fi
+
+[ "$screen_id" = container ] ||
+    fail "the reactor's use did not open a container screen: screen '$screen_id' ($screen_json)"
+case "$title" in
+    *"Reactor"*) ;;
+    *) fail "the menu title does not name the reactor: '$title'" ;;
+esac
+[ "$container_slots" = 5 ] ||
+    fail "the menu lists $container_slots container slots, not the reactor's 5: $(jq -c '.slots' <<<"$screen_json" | head -c 400)"
+[ "$all_slots" = 41 ] ||
+    fail "the menu lists $all_slots slots, not the reactor's 5 + the player's 36: $(jq -c '.slots | length' <<<"$screen_json")"
+
+# The mod's own Screen laid the menu out: the 176x166 REACTOR panel, the five
+# machine slots at the jar's positions and the inventory's first row at (8,84),
+# relative to the panel origin the gui size centres.
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+slot_ids=$(jq -r '[.widgets[] | select(.id | startswith("slot-")) | .id] | join(",")' <<<"$ui")
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy; slot widgets: ${slot_ids:-none}"
+rb_expect_slot() { # rb_expect_slot N X Y
+    local verdict
+    verdict=$(jq -r --arg id "slot-$1" --argjson x "$2" --argjson y "$3" \
+        '[.widgets[] | select(.id == $id) | .bounds] | first
+         | if . == null then "missing"
+           elif (([.[0] - $x, .[1] - $y] | map(if . < 0 then -. else . end) | max) <= 0.51) then "ok"
+           else "at \(.[0]),\(.[1])" end' <<<"$ui")
+    [ "$verdict" = ok ] ||
+        fail "slot-$1 is $verdict, not $2,$3 (panel origin $ox,$oy)"
+    echo "  slot-$1 at $(jq -r --arg id "slot-$1" '[.widgets[] | select(.id == $id) | .bounds] | first | @csv' <<<"$ui")"
+}
+if [ -n "$slot_ids" ]; then
+    rb_expect_slot 300 $((ox + 4)) $((oy + 54))
+    rb_expect_slot 301 $((ox + 73)) $((oy + 29))
+    rb_expect_slot 302 $((ox + 31)) $((oy + 6))
+    rb_expect_slot 303 $((ox + 31)) $((oy + 52))
+    rb_expect_slot 304 $((ox + 120)) $((oy + 52))
+    rb_expect_slot 9 $((ox + 8)) $((oy + 84))
+else
+    echo "  ctl ui exposes no slot widgets for this mod screen; the layout is the read-opened frame's"
+fi
+
+echo "== slice 57: the reactor screen's buttons =="
+# ReactorScreen is an AbstractEnergyScreen, so its eight standard widgets sit at
+# the same panel offsets as the other families' (slices 44-56): six 5x5 side
+# buttons and a 5x5 all button outside the panel, and a 9x8 redstone button
+# below them. A press is named by `screen_click` on the client and applied by
+# `menu_button` on the server; `/powah side` and `/powah info` read the saved
+# state back. The reactor is an AbstractEnergyProvider: its faces default to
+# EXTRACT (a give-only machine), so `Transfer.next(EXTRACT)` toggles a face
+# EXTRACT -> NONE -> EXTRACT, while the all widget still resets disagreement to
+# ALL and advances agreement ALL -> NONE.
+rb_click() { # rb_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+rb_expect_face() { # rb_expect_face FACE TYPE
+    local line got
+    line=$(side_line 8 100 10)
+    got=$(face_of "$line" "$1")
+    echo "  side $1: ${got:-missing} ($line)"
+    [ "$got" = "$2" ] || fail "expected the $1 face to be '$2', got '${got:-missing}': $line"
+}
+# The redstone widget: ignore -> on -> off -> ignore, read from /powah info.
+rb_click 182 38 redstone
+line=$(info 8 100 10)
+mode=$(redstone_of "$line")
+echo "  redstone after one click: ${mode:-ignore} ($line)"
+if [ "$SELFTEST" = reactorbuttons ]; then
+    [ "$mode" != on ] ||
+        fail "SELFTEST flipped: the reactor's redstone button set the mode to on, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the redstone button to leave the mode at ignore, got '${mode:-ignore}' (selftest: must fail)"
+fi
+[ "$mode" = on ] || fail "the first redstone click did not set ON: '$line'"
+rb_click 182 38 redstone
+line=$(info 8 100 10)
+mode=$(redstone_of "$line")
+echo "  redstone after two clicks: ${mode:-ignore}"
+[ "$mode" = off ] || fail "the second redstone click did not set OFF: '$line'"
+rb_click 182 38 redstone
+line=$(info 8 100 10)
+mode=$(redstone_of "$line")
+echo "  redstone after three clicks: ${mode:-ignore}"
+[ -z "$mode" ] || fail "the third redstone click did not return to IGNORE: '$line'"
+# A press over no widget changes nothing (the hit test is not "any click").
+rb_click 0 0 no-button
+line=$(info 8 100 10)
+[ -z "$(redstone_of "$line")" ] || fail "a click off every widget changed the mode: '$line'"
+# The side widgets: a provider's faces start EXTRACT and toggle with NONE.
+rb_expect_face down extract
+rb_expect_face up extract
+rb_click 186 22 down
+rb_expect_face down none
+rb_click 186 22 down
+rb_expect_face down extract
+rb_click 186 10 up
+rb_expect_face up none
+# The all widget over a mixed set (down extract, up none) resets every face to ALL...
+rb_click 192 10 all
+rb_expect_face down all
+rb_expect_face up all
+# ...and over an agreeing set advances each face ALL -> NONE for a provider.
+rb_click 192 10 all
+rb_expect_face down none
+rb_expect_face up none
+
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-reactorbuttons.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+ctl close >/dev/null
+ctl wait 6
+# Leave the arena as it was found: the whole 3x4x3 volume (core included) is air.
+ctl command "fill 6 100 8 10 104 12 minecraft:air" >/dev/null
+ctl wait 4
+
+echo "== slice 59: the reactor's gen-mode widget =="
+# ReactorScreen.init adds an 8x8 IconButton at (leftPos - 11, topPos + 10) -
+# outside the panel, the screen's ninth button. Its press is the jar's
+# SwitchGenModePacket -> ReactorTile.setGenModeOn (a toggle of the saved
+# `gen_mode`), and gen mode arms checkGenMode's hysteresis: at a full buffer
+# `generate` turns false and the whole process block (fuel loading included)
+# stops; at <= 70% it turns true again. /powah info reads both flags back.
+place 8 100 10 powah:reactor_starter
+wait_built 8 100 10
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl command "tp @s 8.5 100 6.5" >/dev/null
+ctl wait 4
+echo "  interact: $(ctl interact 8 100 9 north)"
+ctl wait 8
+screen_json=$(ctl screen)
+[ "$(jq -r '.screen // "none"' <<<"$screen_json")" = container ] ||
+    fail "the reactor's screen did not open: $screen_json"
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+gen_mode_of() { sed -nE 's/.*, gen mode ([a-z]+),.*/\1/p' <<<"$1"; }
+generate_of() { sed -nE 's/.*, generate ([a-z]+),.*/\1/p' <<<"$1"; }
+running_of() { sed -nE 's/.*, running ([a-z]+),.*/\1/p' <<<"$1"; }
+fuel_ticks_of() { sed -nE 's/.*, fuel ([0-9]+)\/[0-9]+.*/\1/p' <<<"$1"; }
+gm_click() {
+    local x=$((ox - 7)) y=$((oy + 14))
+    echo "  click gen-mode at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+# Full buffer first, with no fuel aboard: nothing produces, so the harness
+# set is exact.
+set_energy 8 100 10 250000
+gm_click
+line=$(info 8 100 10)
+echo "  gen mode after one click: $(gen_mode_of "$line") ($line)"
+if [ "$SELFTEST" = reactorgenmode ]; then
+    [ "$(gen_mode_of "$line")" != on ] ||
+        fail "SELFTEST flipped: the reactor's gen-mode widget turned the mode on, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the gen-mode widget to leave the mode off, got '$(gen_mode_of "$line")' (selftest: must fail)"
+fi
+[ "$(gen_mode_of "$line")" = on ] || fail "the gen-mode click did not turn it on: '$line'"
+for _ in $(seq 1 10); do
+    [ "$(generate_of "$line")" = false ] && break
+    ctl wait 10
+    line=$(info 8 100 10)
+done
+echo "  full buffer: generate $(generate_of "$line")"
+[ "$(generate_of "$line")" = false ] ||
+    fail "a full buffer in gen mode left generate true: '$line'"
+# The fuel window is frozen: the slot's fuel is not loaded at all.
+ctl command "item replace block 8 100 10 container.1 with powah:uraninite 4" >/dev/null
+gm_before_fuel=$(fuel_ticks_of "$(info 8 100 10)")
+ctl wait 40
+line=$(info 8 100 10)
+echo "  frozen fuel window: ${gm_before_fuel:-?} -> $(fuel_ticks_of "$line")"
+[ "$(fuel_ticks_of "$line")" = "$gm_before_fuel" ] ||
+    fail "the fuel window moved at a full buffer in gen mode: '$gm_before_fuel' -> '$(fuel_ticks_of "$line")' ($line)"
+# Turning gen mode off at a full buffer clears the stop it armed (the
+# upstream stuck-state fix): upstream's checkGenMode writes `generate` only
+# while the mode is on, so the toggle itself must restore it.
+gm_click
+line=$(info 8 100 10)
+echo "  gen mode off at a full buffer: gen mode $(gen_mode_of "$line"), generate $(generate_of "$line")"
+[ "$(gen_mode_of "$line")" = off ] || fail "the second gen-mode click did not turn it off: '$line'"
+[ "$(generate_of "$line")" = true ] ||
+    fail "gen mode off left generate false (the upstream stuck state): '$line'"
+gm_after_fuel=$(fuel_ticks_of "$line")
+# Refill the fuel slot: the items the earlier legs loaded are spent, and with
+# generate back on the window must load them at the full buffer.
+ctl command "item replace block 8 100 10 container.1 with powah:uraninite 4" >/dev/null
+ctl wait 20
+line=$(info 8 100 10)
+echo "  fuel window after the mode is off: $gm_after_fuel -> $(fuel_ticks_of "$line")"
+[ "$(fuel_ticks_of "$line")" -gt "$gm_after_fuel" ] ||
+    fail "the fuel window stayed frozen after gen mode was turned off: '$gm_after_fuel' -> '$(fuel_ticks_of "$line")'"
+# Back on at a full buffer, then drained below 70%: the hysteresis re-arms
+# generation and the window moves again.
+gm_click
+for _ in $(seq 1 10); do
+    line=$(info 8 100 10)
+    [ "$(generate_of "$line")" = false ] && break
+    ctl wait 10
+done
+[ "$(generate_of "$line")" = false ] ||
+    fail "gen mode on at a full buffer left generate true: '$line'"
+# /powah set, not set_energy: a producing reactor never reads back an exact
+# value, so the loop asserts the threshold instead of equality.
+for _ in $(seq 1 10); do
+    say "powah set 100000 8 100 10"
+    ctl wait 6
+    line=$(info 8 100 10)
+    [ "$(energy_of "$line")" -lt 175000 ] && break
+done
+echo "  drained: $(energy_of "$line") FE, generate $(generate_of "$line"), running $(running_of "$line"), fuel $(fuel_ticks_of "$line")"
+[ "$(energy_of "$line")" -lt 175000 ] || fail "the buffer never dropped below 70%: '$line'"
+[ "$(generate_of "$line")" = true ] || fail "generate did not come back below 70%: '$line'"
+gm_resume_fuel=$(fuel_ticks_of "$line")
+ctl wait 20
+line=$(info 8 100 10)
+[ "$(fuel_ticks_of "$line")" -ne "$gm_resume_fuel" ] ||
+    fail "the fuel window did not resume below 70%: '$gm_resume_fuel' unchanged"
+echo "  resumed fuel window: $gm_resume_fuel -> $(fuel_ticks_of "$line")"
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-reactorgenmode.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+ctl command "fill 6 100 8 10 104 12 minecraft:air" >/dev/null
+ctl wait 4
+
+echo "== slice 60: the ender cell's channel buttons =="
+# EnderCellScreen.init adds one 12x12 IconButton per channel at
+# (leftPos + 5 + i * 14, topPos + 55); its press is the jar's SetChannelPacket
+# -> AbstractEnderTile.getChannel().set(i) (a RangedInt(12), gated by the
+# tier's getMaxChannels()). /powah info reads the saved channel back.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:ender_cell_basic
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 164) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+channel_of() { sed -nE 's/.*channel ([0-9]+)\/[0-9]+.*/\1/p' <<<"$1"; }
+ch_click() { # ch_click DX DY LABEL
+    local x=$((ox + $1)) y=$((oy + $2))
+    echo "  click $3 at $x,$y"
+    ctl click-at "$x" "$y" >/dev/null
+    ctl wait 10
+}
+ch_expect() { # ch_expect N LABEL
+    local line got
+    line=$(info 20 100 60)
+    got=$(channel_of "$line")
+    echo "  channel after $2: ${got:-missing} ($line)"
+    [ "$got" = "$1" ] || fail "expected channel $1 after $2, got '${got:-missing}': $line"
+}
+# A basic cell offers two channels: buttons 0 and 1 at the jar's row.
+ch_expect 0 start
+ch_click 11 61 channel-0
+ch_expect 0 channel-0
+ch_click 25 61 channel-1
+line=$(info 20 100 60)
+if [ "$SELFTEST" = endercellchannel ]; then
+    [ "$(channel_of "$line")" != 1 ] ||
+        fail "SELFTEST flipped: the ender cell's channel button set the channel to 1, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the channel button to leave the channel at 0, got '$(channel_of "$line")' (selftest: must fail)"
+fi
+ch_expect 1 channel-1
+ch_click 11 61 channel-0
+ch_expect 0 channel-0
+ch_click 39 61 third-button
+ch_expect 0 third-button
+if [ -n "${SHOT_DIR:-}" ]; then
+    mkdir -p "$SHOT_DIR"
+    shot="$SHOT_DIR/powah-endercellchannel.png"
+    ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed"
+    echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot" 2>/dev/null || echo '?') B sha256 $(sha256sum "$shot" 2>/dev/null | cut -d' ' -f1)"
+fi
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 61: a battery item extends an ender cell's channel =="
+# `IEnderExtender` is not the energy cell item only: `BatteryItem` implements it
+# too, so a battery in slot 0 adds its tier's capacity (and its own charge) to the
+# channel and is consumed, exactly like a cell item. Channel 10 is a fresh channel
+# of a nitro cell (12 channels), so its capacity starts at 0.
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:ender_cell_nitro
+channel_reply 20 100 60 10 "Channel set to 10 of 0..=11."
+before=$(info 20 100 60)
+cap_before=$(capacity_of "$before")
+echo "  before: $before"
+[ "$cap_before" = 0 ] || fail "a fresh channel must start at capacity 0, got '$before'"
+ctl command "item replace block 20 100 60 container.0 with powah:battery_basic 1" >/dev/null
+ctl wait 6
+after=$(info 20 100 60)
+cap_after=$(capacity_of "$after")
+ext_slot=$(ctl container 20 100 60 | jq -c '[.slots[] | select(.slot == 0)] | first')
+echo "  after: $after"
+echo "  extender slot: $ext_slot"
+if [ "$SELFTEST" = batteryextender ]; then
+    [ "$cap_after" != 4000000 ] ||
+        fail "SELFTEST flipped: the battery extended the channel by its 4,000,000 FE, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the battery to leave the channel's capacity alone, got '${cap_after:-missing}' (selftest: must fail)"
+fi
+[ "$cap_after" = 4000000 ] ||
+    fail "a powah:battery_basic in the extender slot must add exactly its 4,000,000 FE capacity, got '${cap_after:-missing}' ($after)"
+[ "$(jq -r '.item // ""' <<<"$ext_slot")" = "" ] ||
+    fail "the extender battery must be consumed after one tick, slot reads $ext_slot"
+
+echo "== slice 62: an extender's own charge joins the channel =="
+# `AbstractEnderTile.onSlotChanged` does `energy.setCapacity(capacity + getExtendedCapacity(stack))`
+# and then `energy.setStored(stored + getExtendedEnergy(stack))`: an extender gives the channel
+# both halves and is consumed. Two extends on one fresh channel: an uncharged battery first
+# (capacity only), the channel's stored value set to 100,000, then a battery charged to 5,000
+# relayed from the charge slot (slot 1 - the slot `/powah item` targets, never the extender) into
+# the extender slot. The final read is 105000/8000000: 100,000 + 5,000 stored over
+# 2 x 4,000,000 capacity. The charged battery is parked in the hotbar while the channel is set,
+# so the cell's charge step cannot move the 100,000 before the extension returns it.
+# The battery is relayed through the player's hotbar because `item replace block ... from block
+# ...` COPIES a mod container's stack here (measured 2026-12-19: the source slot kept its
+# battery, which went on draining the channel).
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:ender_cell_nitro
+channel_reply 20 100 60 11 "Channel set to 11 of 0..=11."
+say "powah set 0 20 100 60"
+ctl wait 10
+before=$(info 20 100 60)
+echo "  before: $before"
+[ "$(capacity_of "$before")" = 0 ] ||
+    fail "a fresh channel must start at capacity 0, got '$before'"
+# extend 1: an uncharged battery gives capacity only.
+ctl command "item replace block 20 100 60 container.0 with powah:battery_basic 1" >/dev/null
+ctl wait 6
+first=$(info 20 100 60)
+echo "  after the first extend: $first"
+[ "$(energy_of "$first")" = 0 ] ||
+    fail "an uncharged extender must leave the channel's stored value at 0, got '$first'"
+[ "$(capacity_of "$first")" = 4000000 ] ||
+    fail "one battery extender must add exactly 4,000,000 FE of capacity, got '$first'"
+# the charge slot's battery is charged while the channel is still empty, so /powah item cannot
+# race the cell's own charge step for it; it is then parked in the hotbar and the slot cleared,
+# because a battery left in a charge slot drains the channel the moment it is set.
+ctl command "item replace block 20 100 60 container.1 with powah:battery_basic 1" >/dev/null
+item_energy 20 100 60 5000 powah:battery_basic
+ctl command "item replace entity @s hotbar.0 with minecraft:air" >/dev/null
+ctl command "item replace entity @s hotbar.0 from block 20 100 60 container.1" >/dev/null
+ctl command "item replace block 20 100 60 container.1 with minecraft:air" >/dev/null
+# the channel's stored value between the two extends.
+say "powah set 100000 20 100 60"
+ctl wait 6
+set_line=$(info 20 100 60)
+echo "  set: $set_line"
+[ "$(energy_of "$set_line")" = 100000 ] ||
+    fail "/powah set must put 100,000 FE into the channel, got '$set_line'"
+# extend 2: the charged battery adds capacity and its own charge.
+ctl command "item replace block 20 100 60 container.0 from entity @s hotbar.0" >/dev/null
+ctl wait 6
+after=$(info 20 100 60)
+ext_slot=$(ctl container 20 100 60 | jq -c '[.slots[] | select(.slot == 0)] | first')
+echo "  after: $after"
+echo "  extender slot: $ext_slot"
+if [ "$SELFTEST" = batteryenergy ]; then
+    [ "$(energy_of "$after")" != 105000 ] ||
+        fail "SELFTEST flipped: the extender's 5,000 FE joined the channel's stored value, as it should (selftest: must fail)"
+    fail "SELFTEST flipped: expected the channel to gain no FE from the extender, got '$(energy_of "$after")' ($after) (selftest: must fail)"
+fi
+[ "$(energy_of "$after")" = 105000 ] ||
+    fail "a charged extender must add its 5,000 FE to the channel: expected 105000, got '$(energy_of "$after")' ($after)"
+[ "$(capacity_of "$after")" = 8000000 ] ||
+    fail "two battery extenders must add 8,000,000 FE of capacity: expected 8000000, got '$(capacity_of "$after")' ($after)"
+[ "$(jq -r '.item // ""' <<<"$ext_slot")" = "" ] ||
+    fail "the extender battery must be consumed after one tick, slot reads $ext_slot"
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
 
 echo "== place the furnator, the cable and the cell in a line =="
 place 0 100 0 powah:furnator_starter
@@ -3422,4 +6381,1227 @@ if [ "$SELFTEST" != side ]; then
     [ "$charged" -gt 0 ] || fail "opening the north face again did not start the charge"
 fi
 
-echo "PASS: a fuelled furnator made FE, the cable carried it into the cell, an unfuelled furnator made nothing, a cell without a cable stayed empty, a full cell stayed full, a charged cell drained through a cable into an empty one, a three-cable network carried a charge across its run with the two cells' sum unchanged and a cell off the network empty, the six material items exist, every material and machine recipe crafted its declared output and consumed its ingredients, each machine dropped itself, every energy cell tier clamped 2,000,000,000 FE at its own capacity and carried its own transfer, two adjacent cells swapped within their own transfer cap without creating FE, every cell tier dropped itself, a starter rod filled the orb to exactly its recipe's 10,000 FE and stood at 0, an orb with no rod and an orb with no recipe produced nothing while its rod kept its charge, a nitro rod made a blazing crystal at exactly 120,000 FE and kept the other 80,000, the blaze-rod blazing recipe, the niotic, spirited and nitro crystals all energised, every new block and item exists, every carried recipe including the five previously blocked cells crafts its declared output and consumes its ingredients, every furnator tier clamped 2,000,000,000 FE at its own generation capacity, a nitro furnator made exactly 40,000 FE in one tick of a coal and a starter furnator kept energy + carbon at 48,000 while filling slowly, every cable tier read back its own rate, a basic network refused to relay through a starter cable and delivered once that cable was basic, every new furnator, cable and discharger tier dropped itself, a starter furnator charged the item in its charge slot at exactly min(transfer, stored, room) with the FE coming out of its own buffer and left an item with no buffer alone, a cell charged two slots out of one budget, a 5,000 FE furnator and a 4,000 FE cell broken in survival carried their buffers on their own items and gave them back on placement while their spilled stacks did not, an item doctored to 2,000,000,000 FE clamped to its tier's 20,000 on placement and a fresh item placed an empty machine, a starter hopper spent exactly 500 FE a tick on the cell item in the chest it faced and the two halves of the 5,000 it held added up, a hopper facing away from the chest charged nothing and a stone in the chest took nothing, every hopper tier dropped itself, a 7,000 FE hopper carried its buffer back on its own item, a starter solar panel under an open noon sky generated exactly 20 FE a tick measured against the game clock and filled its last 20 of room without overflowing, a stone above it and midnight each left it at exactly 5,000 for 60 ticks, a cell under a panel charged while a cell beside it stayed empty and the panel took no fill, a nitro panel clamped 2,000,000,000 FE at 40,000,000 and named its 2,000 FE/t, every solar panel tier dropped itself, the photoelectric pane and all seven panels crafted, two ender cells on one channel held and showed the same 100,000 FE while a cell on another channel read 0, a cell moved to the fresh channel read 0 while its peer kept exactly 100,000 and moving it back found the channel's FE again, an ender cell's extender item gave its channel 4,000,000 FE of capacity and its charge slot took 1,000 a tick out of the channel, the channel gave its tier's 4,000 a tick and lost exactly what the sink gained, an ender gate fed only the hopper on its facing side at the cable row's 500 a tick, the nitro ender cell and gate named 12 channels and their 2,000,000/1,000,000 FE a tick, both ender tags matched in game, every ender cell and gate tier dropped itself, a starter player transmitter read its slot empty with no card, a card bound to the operator by its own use named them in the transmitter's readout, the transmitter spent exactly 500 FE a tick out of its 10,000 on the cell item in that player's inventory and the item gained whole 500 FE steps with the two halves adding up, a blank card charged nothing and spent nothing, a nitro transmitter clamped 2,000,000,000 FE and named its 1,000,000 FE/t charging rate, powah:player_transmitters matched in game, a broken 7,000 FE transmitter carried its buffer back on its own item, every transmitter tier dropped itself, an aerial pearl used on a zombie gave the player aerial pearl and killed it, the redstone mode saved and read back through /powah redstone with the readout naming it only when it was not the default, a shut gate holding the transmitter, the furnator, the cell, the cable, the discharger, the hopper, the solar panel and the ender cell at their own work and every one of them running again when the gate opened, a comparator beside a 500,000 FE cell read the strength its readout printed, the reading tracked the buffer to 15 at full and 3 at a quarter, a stone read nothing, a cable answered nothing even with a full chest behind it, a full rod answered its own buffer fraction 15 and a half-full rod 7 even though its readout prints no comparator, an orb with three blaze powder read its three non-empty stacks as 3, a cable still answered nothing, a cell's six face types were read back from the opt-in readout with a fresh clock, a cell defaults to all on six faces while a furnator defaults to give-only, a north face set to none kept its cell and sink at 0 FE over 20 ticks while the source stayed charged, the south face still delivered exactly 500 x dt without creating FE, and opening the north face again started the charge, and every guessed id is unknown without the package"
+echo "== slice 63: the energy cell screen's drawn FE gauge and text =="
+# `EnergyCellScreen` draws its own FE gauge and two text lines over the panel:
+# the 139 x 37 gauge region at v=141 of the energy_cell texture, at panel
+# (31, 6), cropped to `(int)(subSized * 139)` (`Texture.drawScalableW`), and
+# `stored/capacity FE` at (38, 13) plus `transfer FE/t` at (38, 27). A starter
+# cell holding 500,000 of its 1,000,000 FE is half full, so the gauge must draw
+# 69 of its 139 columns (139 / 2 = 69.5, truncated). The menu data crosses the
+# wire as shorts, so the port publishes stored/capacity/transfer as low/high
+# pairs and this frame is the read-back of both halves.
+ctl command "fill 18 99 56 26 99 64 minecraft:stone" >/dev/null
+ctl command "fill 18 100 56 26 103 64 minecraft:air" >/dev/null
+ctl tp 24.5 100 57.5 >/dev/null
+ctl wait 4
+place 24 100 60 powah:energy_cell_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+set_energy 24 100 60 500000
+ctl interact 24 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+[ -n "${SHOT_DIR:-}" ] ||
+    fail "the gauge leg reads the frame back, so SHOT_DIR must name where ctl screenshot writes"
+mkdir -p "$SHOT_DIR"
+shot="$SHOT_DIR/powah-cellgauge.png"
+# `screenshot` writes the next rendered frame, and under `--offscreen` a just-opened
+# container does not always force a repaint (measured on ironfurnaces): capture in a
+# bounded retry loop and accept only a frame that carries the cell panel backdrop.
+gauge_frame() {
+    local try
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact 24 100 60 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$shot"
+        ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$shot" ] || fail "no screenshot was written to $shot (attempt $try)"
+        if python3 "$PORT/tools/read-gauge.py" "$shot" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no cell panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the energy cell panel: the offscreen renderer is not repainting the open container"
+}
+gauge_frame
+gauge_line=$(python3 "$PORT/tools/read-gauge.py" "$shot" --gui "${gui_w}x${gui_h}")
+echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot") B sha256 $(sha256sum "$shot" | cut -d' ' -f1)"
+echo "  gauge frame: $gauge_line"
+gauge_gui=$(sed -nE 's/.*gauge_gui=([0-9]+).*/\1/p' <<<"$gauge_line")
+text_px=$(sed -nE 's/.*text_px=([0-9]+).*/\1/p' <<<"$gauge_line")
+want=69
+[ "$SELFTEST" = cellgauge ] && want=70
+echo "  gauge columns: $gauge_gui (want $want of 139), text pixels: $text_px"
+if [ "$gauge_gui" != "$want" ]; then
+    if [ "$SELFTEST" = cellgauge ]; then
+        fail "SELFTEST flipped: the gauge drew $gauge_gui columns, the artefact's 69, as it should (selftest: must fail)"
+    fi
+    fail "the half-full cell's gauge drew $gauge_gui of 139 columns, want $want"
+fi
+# A bare panel reads a handful of stray pixels in those rows (measured 4 on the
+# no-gauge frame); two drawn lines are hundreds.
+[ "$text_px" -gt 100 ] ||
+    fail "the cell screen drew no text lines: only $text_px non-background pixels in the two text rows"
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 64: the furnator screen's drawn gauges and burning buffer =="
+# `FurnatorScreen.drawBackground` draws, over the 176 x 166 furnator panel: the
+# 14 x 39 FE gauge at (5, 5) and the 4 x 16 carbon gauge at (110, 18), both
+# `drawScalableH` (the bottom `(int)(subSized * height)` rows), and the 11 x 18
+# burning buffer at (94, 43) while carbon is left. A furnator holding exactly
+# 5,000 of its 20,000 FE draws (int)(0.25 * 39) = 9 FE rows, and its coal's
+# carbon draws (int)(carbon / 48,000 * 16) carbon rows. Both readings are made
+# exact by shutting the burn gate first (mode off + a redstone block beside it),
+# so the frame cannot drift from the values /powah info printed.
+ctl command "fill 18 99 56 26 99 64 minecraft:stone" >/dev/null
+ctl command "fill 18 100 56 26 103 64 minecraft:air" >/dev/null
+ctl command "setblock 19 100 60 minecraft:air" >/dev/null
+ctl tp 20.5 100 57.5 >/dev/null
+ctl wait 4
+place 20 100 60 powah:furnator_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+put_fuel 20 100 60 minecraft:coal 1
+ctl wait 10
+burning=$(info 20 100 60)
+echo "  burning: $burning"
+[ "$(carbon_of "$burning")" -gt 0 ] || fail "the coal did not start the furnator: $burning"
+redstone_reply 20 100 60 off "Redstone mode set to off."
+ctl command "setblock 19 100 60 minecraft:redstone_block" >/dev/null
+ctl wait 4
+set_energy 20 100 60 5000
+ctl wait 4
+frozen=$(info 20 100 60)
+echo "  frozen: $frozen"
+stored=$(energy_of "$frozen")
+carbon=$(carbon_of "$frozen")
+[ "$stored" = 5000 ] || fail "the gated furnator did not hold the 5,000 FE set: $frozen"
+[ "$carbon" -gt 0 ] || fail "the fuel's carbon is gone before the frame: $frozen"
+want_fe=$((stored * 39 / 20000))
+want_carbon=$((carbon * 16 / 48000))
+
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+[ -n "${SHOT_DIR:-}" ] ||
+    fail "the gauge leg reads the frame back, so SHOT_DIR must name where ctl screenshot writes"
+mkdir -p "$SHOT_DIR"
+shot="$SHOT_DIR/powah-furnatorgauge.png"
+# `screenshot` writes the next rendered frame, and under `--offscreen` a
+# just-opened container does not always force a repaint: capture in a bounded
+# retry loop and accept only a frame that carries the furnator panel backdrop.
+furnator_frame() { # furnator_frame SHOT
+    local try
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact 20 100 60 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$1"
+        ctl screenshot "$1" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$1" ] || fail "no screenshot was written to $1 (attempt $try)"
+        if python3 "$PORT/tools/read-furnator-gauge.py" "$1" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no furnator panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the furnator panel: the offscreen renderer is not repainting the open container"
+}
+furnator_frame "$shot"
+gauge_line=$(python3 "$PORT/tools/read-furnator-gauge.py" "$shot" --gui "${gui_w}x${gui_h}")
+echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot") B sha256 $(sha256sum "$shot" | cut -d' ' -f1)"
+echo "  gauge frame: $gauge_line"
+frame_field() { sed -nE "s/.* $1=([0-9]+).*/\1/p" <<<"$2"; }
+fe_rows=$(frame_field fe_rows "$gauge_line")
+carbon_rows=$(frame_field carbon_rows "$gauge_line")
+buffer_px=$(frame_field buffer_px "$gauge_line")
+if [ "$SELFTEST" = furnatorgauge ]; then
+    echo "  SELFTEST: expecting the FE gauge one row over the artefact's $want_fe (this must fail)"
+    want_fe=$((want_fe + 1))
+fi
+echo "  FE rows: $fe_rows (want $want_fe of 39 for $stored/20000 FE)"
+if [ "$fe_rows" != "$want_fe" ]; then
+    if [ "$SELFTEST" = furnatorgauge ]; then
+        fail "SELFTEST flipped: the FE gauge drew $fe_rows rows, the artefact's $((want_fe - 1)), as it should (selftest: must fail)"
+    fi
+    fail "the 5,000 FE furnator's gauge drew $fe_rows of 39 rows, want $want_fe"
+fi
+echo "  carbon rows: $carbon_rows (want $want_carbon of 16 for carbon $carbon)"
+[ "$carbon_rows" = "$want_carbon" ] ||
+    fail "the carbon gauge drew $carbon_rows of 16 rows for carbon $carbon, want $want_carbon"
+[ "$buffer_px" -gt 0 ] ||
+    fail "the burning buffer drew nothing while carbon is left ($carbon)"
+
+# The FE gauge's hover tooltip (`FurnatorScreen.renderTooltip`): scroll-at parks
+# the cursor on the gauge (0 steps: a cursor move, no wheel) and the engine
+# renders the pushed lines as a vanilla tooltip; a plain-point hover is the
+# differential. There is no parsed tooltip-text readback, so the box is proven
+# by its dark pixels and the text by the read-open frame.
+hover_dark() { # hover_dark SHOT X Y
+    ctl scroll-at "$2" "$3" 0 >/dev/null || fail "hover scroll-at $2,$3 failed"
+    ctl wait 20 >/dev/null
+    rm -f "$1"
+    ctl screenshot "$1" >/dev/null || fail "tooltip screenshot failed"
+    frame_field tooltip_dark "$(python3 "$PORT/tools/read-furnator-gauge.py" "$1" --gui "${gui_w}x${gui_h}")"
+}
+tip_shot="$SHOT_DIR/powah-furnatortooltip.png"
+plain_shot="$SHOT_DIR/powah-furnatorplain.png"
+gauge_tip=$(hover_dark "$tip_shot" $((ox + 12)) $((oy + 25)))
+plain_tip=$(hover_dark "$plain_shot" $((ox + 60)) $((oy + 8)))
+echo "  tooltip dark pixels: FE gauge hover $gauge_tip, plain hover $plain_tip"
+[ -n "$gauge_tip" ] && [ -n "$plain_tip" ] ||
+    fail "the tooltip frame counters did not parse: '$gauge_tip' / '$plain_tip'"
+[ $((gauge_tip - plain_tip)) -gt 500 ] ||
+    fail "the FE gauge hover drew no tooltip box: $gauge_tip dark pixels vs $plain_tip on a plain point"
+ctl close >/dev/null
+ctl wait 6 >/dev/null
+ctl command "setblock 19 100 60 minecraft:air" >/dev/null
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2 >/dev/null
+
+echo "== slice 65: the discharger screen's drawn FE gauge and text =="
+# `DischargerScreen` draws its own FE gauge and two text lines over the panel:
+# the 164 x 37 gauge region at v=166 of the discharger texture, at panel (6, 6),
+# cropped from the left to `(int)(subSized * 164)` (`Texture.drawScalableW`), and
+# `stored/capacity FE` at (12, 13) plus `transfer FE/t` at (12, 27). A starter
+# discharger holding 500,000 of its 1,000,000 FE is half full, so the gauge must
+# draw 82 of its 164 columns. The menu data crosses the wire as shorts, so the
+# port publishes stored/capacity/transfer as low/high pairs.
+ctl command "fill 18 99 56 26 99 64 minecraft:stone" >/dev/null
+ctl command "fill 18 100 56 26 103 64 minecraft:air" >/dev/null
+ctl tp 18.5 100 57.5 >/dev/null
+ctl wait 4
+place 18 100 60 powah:energy_discharger_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+set_energy 18 100 60 500000
+ctl interact 18 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+[ -n "${SHOT_DIR:-}" ] ||
+    fail "the gauge leg reads the frame back, so SHOT_DIR must name where ctl screenshot writes"
+mkdir -p "$SHOT_DIR"
+shot="$SHOT_DIR/powah-dischargergauge.png"
+# `screenshot` writes the next rendered frame, and under `--offscreen` a
+# just-opened container does not always force a repaint: capture in a bounded
+# retry loop and accept only a frame that carries the discharger panel backdrop.
+discharger_frame() {
+    local try
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact 18 100 60 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$shot"
+        ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$shot" ] || fail "no screenshot was written to $shot (attempt $try)"
+        if python3 "$PORT/tools/read-discharger-gauge.py" "$shot" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no discharger panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the discharger panel: the offscreen renderer is not repainting the open container"
+}
+discharger_frame
+gauge_line=$(python3 "$PORT/tools/read-discharger-gauge.py" "$shot" --gui "${gui_w}x${gui_h}")
+echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot") B sha256 $(sha256sum "$shot" | cut -d' ' -f1)"
+echo "  gauge frame: $gauge_line"
+gauge_gui=$(sed -nE 's/.*gauge_gui=([0-9]+).*/\1/p' <<<"$gauge_line")
+text_px=$(sed -nE 's/.*text_px=([0-9]+).*/\1/p' <<<"$gauge_line")
+want=82
+[ "$SELFTEST" = dischargergauge ] && want=83
+echo "  gauge columns: $gauge_gui (want $want of 164), text pixels: $text_px"
+if [ "$gauge_gui" != "$want" ]; then
+    if [ "$SELFTEST" = dischargergauge ]; then
+        fail "SELFTEST flipped: the gauge drew $gauge_gui columns, the artefact's 82, as it should (selftest: must fail)"
+    fi
+    fail "the half-full discharger's gauge drew $gauge_gui of 164 columns, want $want"
+fi
+# A bare panel reads a handful of stray pixels in those rows (measured 4 on the
+# no-gauge frame); two drawn lines are hundreds.
+[ "$text_px" -gt 100 ] ||
+    fail "the discharger screen drew no text lines: only $text_px non-background pixels in the two text rows"
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 66: the hopper screen's drawn FE gauge and text =="
+# `EnergyHopperScreen` draws its own FE gauge and two text lines over the wide
+# panel: the 164 x 37 gauge region at v=141 of wide_energy.png, at panel (6, 6),
+# cropped from the left to `(int)(subSized * 164)` (`Texture.drawScalableW`), and
+# `stored/capacity FE` at (12, 13) plus `transfer FE/t` at (12, 27). A starter
+# hopper holding 500,000 of its 1,000,000 FE is half full, so the gauge must
+# draw 82 of its 164 columns. The menu data crosses the wire as shorts, so the
+# port publishes stored/capacity/transfer as low/high pairs.
+ctl command "fill 18 99 56 26 99 64 minecraft:stone" >/dev/null
+ctl command "fill 18 100 56 26 103 64 minecraft:air" >/dev/null
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+place 20 100 60 powah:energy_hopper_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+set_energy 20 100 60 500000
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 141) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+[ -n "${SHOT_DIR:-}" ] ||
+    fail "the gauge leg reads the frame back, so SHOT_DIR must name where ctl screenshot writes"
+mkdir -p "$SHOT_DIR"
+shot="$SHOT_DIR/powah-hoppergauge.png"
+# `screenshot` writes the next rendered frame, and under `--offscreen` a
+# just-opened container does not always force a repaint: capture in a bounded
+# retry loop and accept only a frame that carries the hopper panel backdrop.
+hopper_frame() {
+    local try
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact 20 100 60 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$shot"
+        ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$shot" ] || fail "no screenshot was written to $shot (attempt $try)"
+        if python3 "$PORT/tools/read-wide-energy-gauge.py" "$shot" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no hopper panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the hopper panel: the offscreen renderer is not repainting the open container"
+}
+hopper_frame
+gauge_line=$(python3 "$PORT/tools/read-wide-energy-gauge.py" "$shot" --gui "${gui_w}x${gui_h}")
+echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot") B sha256 $(sha256sum "$shot" | cut -d' ' -f1)"
+echo "  gauge frame: $gauge_line"
+gauge_gui=$(sed -nE 's/.*gauge_gui=([0-9]+).*/\1/p' <<<"$gauge_line")
+text_px=$(sed -nE 's/.*text_px=([0-9]+).*/\1/p' <<<"$gauge_line")
+want=82
+[ "$SELFTEST" = hoppergauge ] && want=83
+echo "  gauge columns: $gauge_gui (want $want of 164), text pixels: $text_px"
+if [ "$gauge_gui" != "$want" ]; then
+    if [ "$SELFTEST" = hoppergauge ]; then
+        fail "SELFTEST flipped: the gauge drew $gauge_gui columns, the artefact's 82, as it should (selftest: must fail)"
+    fi
+    fail "the half-full hopper's gauge drew $gauge_gui of 164 columns, want $want"
+fi
+# A bare panel reads a handful of stray pixels in those rows (measured 4 on the
+# no-gauge frame); two drawn lines are hundreds.
+[ "$text_px" -gt 100 ] ||
+    fail "the hopper screen drew no text lines: only $text_px non-background pixels in the two text rows"
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 67: the solar panel screen's drawn FE gauge and text =="
+# `SolarScreen` draws its own FE gauge and two text lines over the wide panel:
+# the 164 x 37 gauge region at v=141 of wide_energy.png, at panel (6, 6),
+# cropped from the left to `(int)(subSized * 164)` (`Texture.drawScalableW`), and
+# `stored/capacity FE` at (12, 13) plus `transfer FE/t` at (12, 27). A starter
+# solar panel is a generator: 20,000 FE capacity and 80 FE/t transfer, so a
+# panel holding 10,000 FE is half full and the gauge must draw 82 of its 164
+# columns. A stone above the panel keeps the sky off it, so its buffer cannot
+# drift while the frame is read. The menu data crosses the wire as shorts, so
+# the port publishes stored/capacity/transfer as low/high pairs.
+ctl command "fill 18 99 56 26 99 64 minecraft:stone" >/dev/null
+ctl command "fill 18 100 56 26 103 64 minecraft:air" >/dev/null
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+place 20 100 60 powah:solar_panel_starter
+ctl command "setblock 20 101 60 minecraft:stone" >/dev/null
+ctl command "clear @s" >/dev/null
+ctl wait 3
+set_energy 20 100 60 10000
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 141) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+[ -n "${SHOT_DIR:-}" ] ||
+    fail "the gauge leg reads the frame back, so SHOT_DIR must name where ctl screenshot writes"
+mkdir -p "$SHOT_DIR"
+shot="$SHOT_DIR/powah-solargauge.png"
+# `screenshot` writes the next rendered frame, and under `--offscreen` a
+# just-opened container does not always force a repaint: capture in a bounded
+# retry loop and accept only a frame that carries the solar panel backdrop.
+solar_frame() {
+    local try
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact 20 100 60 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$shot"
+        ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$shot" ] || fail "no screenshot was written to $shot (attempt $try)"
+        if python3 "$PORT/tools/read-wide-energy-gauge.py" "$shot" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no solar panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the solar panel: the offscreen renderer is not repainting the open container"
+}
+solar_frame
+gauge_line=$(python3 "$PORT/tools/read-wide-energy-gauge.py" "$shot" --gui "${gui_w}x${gui_h}")
+echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot") B sha256 $(sha256sum "$shot" | cut -d' ' -f1)"
+echo "  gauge frame: $gauge_line"
+gauge_gui=$(sed -nE 's/.*gauge_gui=([0-9]+).*/\1/p' <<<"$gauge_line")
+text_px=$(sed -nE 's/.*text_px=([0-9]+).*/\1/p' <<<"$gauge_line")
+want=82
+[ "$SELFTEST" = solargauge ] && want=83
+echo "  gauge columns: $gauge_gui (want $want of 164), text pixels: $text_px"
+if [ "$gauge_gui" != "$want" ]; then
+    if [ "$SELFTEST" = solargauge ]; then
+        fail "SELFTEST flipped: the gauge drew $gauge_gui columns, the artefact's 82, as it should (selftest: must fail)"
+    fi
+    fail "the half-full solar panel's gauge drew $gauge_gui of 164 columns, want $want"
+fi
+# A bare panel reads a handful of stray pixels in those rows (measured 4 on the
+# no-gauge frame); two drawn lines are hundreds.
+[ "$text_px" -gt 100 ] ||
+    fail "the solar panel screen drew no text lines: only $text_px non-background pixels in the two text rows"
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 68: the thermo generator screen's drawn FE gauge, coolant tank and percent text =="
+# `ThermoScreen` draws its own FE gauge, its coolant tank and a percent line over
+# the panel: the 14 x 39 gauge region at (176, 0) of thermo.png at panel (5, 5),
+# cropped from the bottom to `(int)(subSized * 39)` (`Texture.drawScalableH`); the
+# 14 x 65 coolant area at (157, 5) filled from the bottom to the tank's fraction
+# (`Draw.gaugeV`); and `(100 * generating) / generation` + `% (` + generating +
+# ` FE/t)` at (34, 10). A starter thermo over a magma block with a water bucket in
+# its tank records generating 16 (heat 800 x coolant ratio 1 x 20 FE/t), so the
+# line is `80% (16 FE/t)`. Its redstone mode is then turned OFF with a redstone
+# block beside it, which the readout must confirm (`redstone off (powered)`):
+# the saved buffer, tank and generating figure cannot drift while the frame is
+# read. The buffer is set to exactly 10,000 of its 20,000 FE, so the FE gauge must
+# draw (int)(0.5 * 39) = 19 of its 39 rows from the bottom, and the 1,000 mB tank
+# (int)(0.25 * 65) = 16 of its 65 rows. The menu data crosses the wire as shorts,
+# so the port publishes stored/capacity/generating/coolant as low/high pairs.
+ctl command "fill 18 99 56 26 99 64 minecraft:stone" >/dev/null
+ctl command "fill 18 100 56 26 103 64 minecraft:air" >/dev/null
+ctl command "setblock 20 99 60 minecraft:magma_block" >/dev/null
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+place 20 100 60 powah:thermo_generator_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl give minecraft:water_bucket 1 >/dev/null
+ctl wait 3
+ctl select minecraft:water_bucket >/dev/null
+ctl wait 2
+echo "  interact(water bucket): $(ctl interact 20 100 60 north)"
+ctl wait 10
+ctl command "setblock 19 100 60 minecraft:redstone_block" >/dev/null
+redstone_reply 20 100 60 off off
+set_energy 20 100 60 10000
+line=$(info 20 100 60)
+echo "  frozen: $line"
+case "$line" in
+    *"redstone off (powered)"*) ;;
+    *) fail "the thermo's redstone gate is not shut, so the frame could drift: $line" ;;
+esac
+coolant=$(coolant_of "$line")
+generating=$(generating_of "$line")
+[ -n "$coolant" ] && [ -n "$generating" ] ||
+    fail "expected the thermo's readout to carry its tank and generating figure: $line"
+ctl command "clear @s" >/dev/null
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+[ -n "${SHOT_DIR:-}" ] ||
+    fail "the gauge leg reads the frame back, so SHOT_DIR must name where ctl screenshot writes"
+mkdir -p "$SHOT_DIR"
+shot="$SHOT_DIR/powah-thermogauge.png"
+# `screenshot` writes the next rendered frame, and under `--offscreen` a
+# just-opened container does not always force a repaint: capture in a bounded
+# retry loop and accept only a frame that carries the thermo panel backdrop.
+thermo_frame() {
+    local try
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact 20 100 60 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$shot"
+        ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$shot" ] || fail "no screenshot was written to $shot (attempt $try)"
+        if python3 "$PORT/tools/read-thermo-gauge.py" "$shot" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no thermo panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the thermo panel: the offscreen renderer is not repainting the open container"
+}
+thermo_frame
+gauge_line=$(python3 "$PORT/tools/read-thermo-gauge.py" "$shot" --gui "${gui_w}x${gui_h}")
+echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot") B sha256 $(sha256sum "$shot" | cut -d' ' -f1)"
+echo "  gauge frame: $gauge_line"
+fe_rows=$(sed -nE 's/.*fe_rows=([0-9]+).*/\1/p' <<<"$gauge_line")
+tank_rows=$(sed -nE 's/.*tank_rows=([0-9]+).*/\1/p' <<<"$gauge_line")
+percent_px=$(sed -nE 's/.*percent_px=([0-9]+).*/\1/p' <<<"$gauge_line")
+want_fe=19
+[ "$SELFTEST" = thermogauge ] && want_fe=20
+want_tank=$((coolant * 65 / 4000))
+echo "  FE rows: $fe_rows (want $want_fe of 39 for 10,000/20,000 FE)"
+echo "  coolant rows: $tank_rows (want $want_tank of 65 for $coolant mB)"
+echo "  percent text pixels: $percent_px (for $((100 * generating / 20))% ($generating FE/t))"
+if [ "$fe_rows" != "$want_fe" ]; then
+    if [ "$SELFTEST" = thermogauge ]; then
+        fail "SELFTEST flipped: the FE gauge drew $fe_rows rows, the artefact's 19, as it should (selftest: must fail)"
+    fi
+    fail "the half-full thermo's FE gauge drew $fe_rows of 39 rows, want $want_fe"
+fi
+[ "$tank_rows" = "$want_tank" ] ||
+    fail "the thermo's coolant tank drew $tank_rows of 65 rows, want $want_tank for $coolant mB"
+[ "$percent_px" -gt 10 ] ||
+    fail "the thermo screen drew no percent line: only $percent_px dark text pixels in its row"
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 69: the magmator screen's drawn FE gauge, burning buffer and lava tank =="
+# `MagmatorScreen` draws its own FE gauge (the furnator sheet's 14 x 39 region
+# at (176, 0) at panel (5, 5), cropped from the bottom to `(int)(subSized * 39)`
+# by `Texture.drawScalableH`), its 11 x 18 burning buffer at (83, 29) while the
+# lava buffer has FE left, and the 14 x 65 tank area at (157, 5) filled from the
+# bottom to the tank's fraction (`Draw.gaugeV`). A starter magmator takes a lava
+# bucket (1,000 mB) and burns a while so its lava buffer is non-empty; its
+# redstone mode is then turned OFF with a redstone block beside it, which the
+# readout must confirm (`redstone off (powered)`): the saved buffer and tank
+# cannot drift while the frame is read. The FE buffer is set to exactly 5,000 of
+# its 20,000 FE, so the gauge must draw (int)(0.25 * 39) = 9 of its 39 rows from
+# the bottom; the tank rows are the frozen readout's own millibuckets. The menu
+# data crosses the wire as shorts, so the port publishes stored/capacity/tank/
+# buffer as low/high pairs.
+ctl command "fill 18 99 56 26 103 64 minecraft:air" >/dev/null
+ctl command "fill 18 99 56 26 99 64 minecraft:stone" >/dev/null
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:magmator_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl give minecraft:lava_bucket 1 >/dev/null
+ctl wait 3
+ctl select minecraft:lava_bucket >/dev/null
+ctl wait 2
+echo "  interact(lava bucket): $(ctl interact 20 100 60 north)"
+ctl wait 10
+ctl command "setblock 19 100 60 minecraft:redstone_block" >/dev/null
+redstone_reply 20 100 60 off off
+set_energy 20 100 60 5000
+line=$(info 20 100 60)
+echo "  frozen: $line"
+case "$line" in
+    *"redstone off (powered)"*) ;;
+    *) fail "the magmator's redstone gate is not shut, so the frame could drift: $line" ;;
+esac
+lava=$(coolant_of "$line")
+buffer=$(buffer_of "$line")
+[ -n "$lava" ] && [ -n "$buffer" ] ||
+    fail "expected the magmator's readout to carry its tank and lava buffer: $line"
+[ "$buffer" -gt 0 ] ||
+    fail "the magmator's lava buffer is empty, so its burning buffer cannot draw: $line"
+ctl command "clear @s" >/dev/null
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+[ -n "${SHOT_DIR:-}" ] ||
+    fail "the gauge leg reads the frame back, so SHOT_DIR must name where ctl screenshot writes"
+mkdir -p "$SHOT_DIR"
+shot="$SHOT_DIR/powah-magmatorgauge.png"
+# `screenshot` writes the next rendered frame, and under `--offscreen` a
+# just-opened container does not always force a repaint: capture in a bounded
+# retry loop and accept only a frame that carries the magmator panel backdrop.
+magmator_frame() {
+    local try
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact 20 100 60 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$shot"
+        ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$shot" ] || fail "no screenshot was written to $shot (attempt $try)"
+        if python3 "$PORT/tools/read-magmator-gauge.py" "$shot" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no magmator panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the magmator panel: the offscreen renderer is not repainting the open container"
+}
+magmator_frame
+gauge_line=$(python3 "$PORT/tools/read-magmator-gauge.py" "$shot" --gui "${gui_w}x${gui_h}")
+echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot") B sha256 $(sha256sum "$shot" | cut -d' ' -f1)"
+echo "  gauge frame: $gauge_line"
+fe_rows=$(sed -nE 's/.*fe_rows=([0-9]+).*/\1/p' <<<"$gauge_line")
+tank_rows=$(sed -nE 's/.*tank_rows=([0-9]+).*/\1/p' <<<"$gauge_line")
+buffer_px=$(sed -nE 's/.*buffer_px=([0-9]+).*/\1/p' <<<"$gauge_line")
+want_fe=9
+[ "$SELFTEST" = magmatorgauge ] && want_fe=10
+want_tank=$((lava * 65 / 4000))
+echo "  FE rows: $fe_rows (want $want_fe of 39 for 5,000/20,000 FE)"
+echo "  tank rows: $tank_rows (want $want_tank of 65 for $lava mB lava)"
+echo "  buffer pixels: $buffer_px (for the burning buffer, lava buffer $buffer)"
+if [ "$fe_rows" != "$want_fe" ]; then
+    if [ "$SELFTEST" = magmatorgauge ]; then
+        fail "SELFTEST flipped: the FE gauge drew $fe_rows rows, the artefact's 9, as it should (selftest: must fail)"
+    fi
+    fail "the half-full magmator's FE gauge drew $fe_rows of 39 rows, want $want_fe"
+fi
+[ "$tank_rows" = "$want_tank" ] ||
+    fail "the magmator's lava tank drew $tank_rows of 65 rows, want $want_tank for $lava mB"
+[ "$buffer_px" -ge 50 ] ||
+    fail "the magmator's burning buffer drew no flame: $buffer_px pixels"
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 70: the player transmitter screen's drawn FE gauge, card icon and text =="
+# `PlayerTransmitterScreen` draws the 139 x 37 FE gauge region (v=141 of
+# player_transmitter.png) at panel (31, 6) cropped from the left to
+# `(int)(subSized * 139)` (`Texture.drawScalableW`), the 6 x 6 card-present icon
+# (176,0) at (9, 5) when the card slot is non-empty, and `stored/capacity FE` at
+# (38, 13) plus `maxExtract FE/t` at (38, 27). A starter transmitter is a
+# 1,000,000 FE battery, so half is 500,000 FE: the gauge must draw
+# (int)(0.5 * 139) = 69 columns. Its redstone mode is turned OFF with a
+# redstone block beside it, which the readout must confirm (`redstone off
+# (powered)`): the saved buffer cannot drift while the frame is read. The card
+# icon is proved by a differential: the frame with no card in slot 0 reads 0
+# green pixels in its 6 x 6 box, and the frame after a binding card is clicked
+# into the slot reads the icon.
+ctl command "fill 18 99 56 26 103 64 minecraft:air" >/dev/null
+ctl command "fill 18 99 56 26 99 64 minecraft:stone" >/dev/null
+ctl command "tp @s 20.5 100 57.5" >/dev/null
+ctl wait 4
+ctl command "setblock 20 100 60 minecraft:air" >/dev/null
+ctl wait 2
+place 20 100 60 powah:player_transmitter_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl command "setblock 19 100 60 minecraft:redstone_block" >/dev/null
+redstone_reply 20 100 60 off off
+set_energy 20 100 60 500000
+line=$(info 20 100 60)
+echo "  frozen: $line"
+case "$line" in
+    *"redstone off (powered)"*) ;;
+    *) fail "the transmitter's redstone gate is not shut, so the frame could drift: $line" ;;
+esac
+capacity=$(capacity_of "$line")
+[ "$capacity" = 1000000 ] ||
+    fail "expected a starter transmitter's 1,000,000 FE capacity, got '$capacity': $line"
+ctl command "clear @s" >/dev/null
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 141) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+[ -n "${SHOT_DIR:-}" ] ||
+    fail "the gauge leg reads the frame back, so SHOT_DIR must name where ctl screenshot writes"
+mkdir -p "$SHOT_DIR"
+# `screenshot` writes the next rendered frame, and under `--offscreen` a
+# just-opened container does not always force a repaint: capture in a bounded
+# retry loop and accept only a frame that carries the transmitter panel backdrop.
+transmitter_frame() { # transmitter_frame NAME
+    local try shot="$SHOT_DIR/$1"
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact 20 100 60 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$shot"
+        ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$shot" ] || fail "no screenshot was written to $shot (attempt $try)"
+        if python3 "$PORT/tools/read-transmitter-gauge.py" "$shot" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no transmitter panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the transmitter panel: the offscreen renderer is not repainting the open container"
+}
+transmitter_frame powah-transmittergauge-nocard.png
+no_card_line=$(python3 "$PORT/tools/read-transmitter-gauge.py" "$SHOT_DIR/powah-transmittergauge-nocard.png" --gui "${gui_w}x${gui_h}")
+echo "  no-card frame: $no_card_line"
+no_card_icon=$(sed -nE 's/.*icon_px=([0-9]+).*/\1/p' <<<"$no_card_line")
+echo "  card icon pixels with no card: $no_card_icon (want 0)"
+[ "$no_card_icon" = 0 ] ||
+    fail "the card icon drew $no_card_icon pixels with an empty card slot"
+# Click a binding card into the transmitter's one slot (menu slot 300), the way
+# slice 43 clicked a stone into the furnator's.
+ctl give powah:binding_card 1 >/dev/null
+ctl wait 3
+ctl select powah:binding_card >/dev/null
+ctl wait 2
+sel=$(ctl inventory | jq -r '.selected')
+hb=$((sel - 1))
+echo "  binding card in hotbar slot $hb -> container slot 300"
+ctl click-slot "$hb" >/dev/null
+ctl wait 2
+ctl click-slot 300 >/dev/null
+ctl wait 6
+transmitter_frame powah-transmittergauge.png
+gauge_line=$(python3 "$PORT/tools/read-transmitter-gauge.py" "$SHOT_DIR/powah-transmittergauge.png" --gui "${gui_w}x${gui_h}")
+echo "  screenshot: powah-transmittergauge.png $(stat -c %s "$SHOT_DIR/powah-transmittergauge.png") B sha256 $(sha256sum "$SHOT_DIR/powah-transmittergauge.png" | cut -d' ' -f1)"
+echo "  gauge frame: $gauge_line"
+cols=$(sed -nE 's/.*gauge_gui=([0-9]+).*/\1/p' <<<"$gauge_line")
+icon_px=$(sed -nE 's/.*icon_px=([0-9]+).*/\1/p' <<<"$gauge_line")
+text_px=$(sed -nE 's/.*text_px=([0-9]+).*/\1/p' <<<"$gauge_line")
+want=69
+[ "$SELFTEST" = transmittergauge ] && want=70
+echo "  gauge columns: $cols (want $want of 139 for 500,000/1,000,000 FE)"
+echo "  card icon pixels: $icon_px (want > 0 with a card in slot 0)"
+echo "  text pixels: $text_px (both lines)"
+if [ "$cols" != "$want" ]; then
+    if [ "$SELFTEST" = transmittergauge ]; then
+        fail "SELFTEST flipped: the FE gauge drew $cols columns, the artefact's 69, as it should (selftest: must fail)"
+    fi
+    fail "the half-full transmitter's FE gauge drew $cols of 139 columns, want $want"
+fi
+[ "$icon_px" -ge 20 ] ||
+    fail "the transmitter's card-present icon drew no pixels: $icon_px"
+[ "$text_px" -gt 100 ] ||
+    fail "the transmitter screen drew no text lines: only $text_px non-background pixels in the two text rows"
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 71: the ender cell screen's drawn FE gauge and text =="
+# `EnderCellScreen` draws the 139 x 37 FE gauge region (v=164 of
+# ender_cell.png) at panel (31, 6) cropped from the left to
+# `(int)(subSized * 139)` (`Texture.drawScalableW`), and `stored/capacity FE` at
+# (38, 13) plus `maxExtract FE/t` at (38, 27) in its 45 %-alpha cyan. A fresh
+# channel starts at capacity 0, so an energy cell item is inserted into the
+# extender slot first and the capacity is then the readout's own figure (the
+# channel is shared with earlier phases, which may have extended it already):
+# the gauge must draw exactly 69 of its 139 columns for stored = capacity / 2.
+# Earlier ender phases left cells and a gate on channel 0 with hoppers beside
+# them, so they are cleared first: a channel draining under the frame would not
+# hold its value.
+for ec_old in "30 100 30" "30 100 34" "30 100 38" "24 100 30" "14 100 10" "14 100 14" "12 100 48"; do
+    ctl command "setblock $ec_old minecraft:air" >/dev/null
+done
+ctl wait 4
+ctl command "fill 18 99 56 26 103 64 minecraft:air" >/dev/null
+ctl command "fill 18 99 56 26 99 64 minecraft:stone" >/dev/null
+ctl tp 20.5 100 57.5 >/dev/null
+ctl wait 4
+place 20 100 60 powah:ender_cell_starter
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl command "item replace block 20 100 60 container.0 with powah:energy_cell_starter 1" >/dev/null
+ctl wait 6
+ctl command "setblock 19 100 60 minecraft:redstone_block" >/dev/null
+redstone_reply 20 100 60 off off
+line=$(info 20 100 60)
+capacity=$(capacity_of "$line")
+echo "  channel: $line"
+[ "${capacity:-0}" -gt 0 ] ||
+    fail "the extender gave the channel no capacity, so there is nothing to halve: $line"
+half=$((capacity / 2))
+set_energy 20 100 60 "$half"
+line=$(info 20 100 60)
+echo "  frozen: $line"
+case "$line" in
+    *"redstone off (powered)"*) ;;
+    *) fail "the ender cell's redstone gate is not shut, so the channel could drift: $line" ;;
+esac
+[ "$(energy_of "$line")" = "$half" ] ||
+    fail "the channel does not hold exactly half its $capacity FE capacity: '$line'"
+ctl command "clear @s" >/dev/null
+ctl interact 20 100 60 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 164) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+[ -n "${SHOT_DIR:-}" ] ||
+    fail "the gauge leg reads the frame back, so SHOT_DIR must name where ctl screenshot writes"
+mkdir -p "$SHOT_DIR"
+shot="$SHOT_DIR/powah-endercellgauge.png"
+# `screenshot` writes the next rendered frame, and under `--offscreen` a
+# just-opened container does not always force a repaint: capture in a bounded
+# retry loop and accept only a frame that carries the ender cell panel backdrop.
+ender_cell_frame() {
+    local try
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact 20 100 60 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$shot"
+        ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$shot" ] || fail "no screenshot was written to $shot (attempt $try)"
+        if python3 "$PORT/tools/read-ender-cell-gauge.py" "$shot" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no ender cell panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the ender cell panel: the offscreen renderer is not repainting the open container"
+}
+ender_cell_frame
+gauge_line=$(python3 "$PORT/tools/read-ender-cell-gauge.py" "$shot" --gui "${gui_w}x${gui_h}")
+echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot") B sha256 $(sha256sum "$shot" | cut -d' ' -f1)"
+echo "  gauge frame: $gauge_line"
+cols=$(sed -nE 's/.*gauge_gui=([0-9]+).*/\1/p' <<<"$gauge_line")
+text_px=$(sed -nE 's/.*text_px=([0-9]+).*/\1/p' <<<"$gauge_line")
+want=69
+[ "$SELFTEST" = endercellgauge ] && want=70
+echo "  gauge columns: $cols (want $want of 139 for $half/$capacity FE)"
+echo "  text pixels: $text_px (both lines)"
+if [ "$cols" != "$want" ]; then
+    if [ "$SELFTEST" = endercellgauge ]; then
+        fail "SELFTEST flipped: the FE gauge drew $cols columns, the artefact's 69, as it should (selftest: must fail)"
+    fi
+    fail "the half-full ender cell's FE gauge drew $cols of 139 columns, want $want"
+fi
+[ "$text_px" -gt 100 ] ||
+    fail "the ender cell screen drew no text lines: only $text_px non-background pixels in the two text rows"
+ctl close >/dev/null
+ctl wait 6
+
+echo "== slice 72: the reactor screen's drawn gauges =="
+# `ReactorScreen.drawBackground` draws six gauges with `Texture.drawScalableH`
+# - each cropped from the bottom to `(int)(subSized * height)` - from
+# reactor.png: the 14 x 39 FE gauge at (5,5), the 5 x 48 fuel window at
+# (103,13), the 5 x 16 carbon gauge at (51,6), the 5 x 16 redstone gauge at
+# (51,52), the 5 x 16 solid coolant gauge at (140,52) and the 4 x 18
+# temperature gauge at (114,28). A placed starter reactor is fed all four
+# inputs and runs until it is warm; its redstone mode is then set ON with
+# nothing powering it, which shuts `checkRedstone`'s gate and freezes every
+# ticker (proved by two readbacks that agree), and its buffer is set to exactly
+# half its capacity. The frame must draw exactly the rows each readout value
+# names.
+ctl command "tp @s 8.5 100 6.5" >/dev/null
+ctl wait 4
+ctl command "fill 6 100 8 10 104 12 minecraft:air" >/dev/null
+ctl wait 2
+place 8 100 10 powah:reactor_starter
+wait_built 8 100 10
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl command "item replace block 8 100 10 container.1 with powah:uraninite 8" >/dev/null
+ctl command "item replace block 8 100 10 container.2 with minecraft:coal 4" >/dev/null
+ctl command "item replace block 8 100 10 container.3 with minecraft:redstone 4" >/dev/null
+ctl command "item replace block 8 100 10 container.4 with minecraft:ice 4" >/dev/null
+# The readout's own fields, in its printed milli units (reactor_line).
+reactor_gauge() { # reactor_gauge NAME LINE  -> value/max
+    sed -nE "s/.* $1 ([0-9]+)\/([0-9]+).*/\1\/\2/p" <<<"$2"
+}
+reactor_temp_milli() { sed -nE 's/.* temp ([0-9]+)\/[0-9]+,.*/\1/p' <<<"$1"; }
+# Warm up: the temperature climbs 1 a tick toward its target (the 18-row
+# temperature gauge needs 56 mC for one row).
+line=$(info 8 100 10)
+temp=$(reactor_temp_milli "$line")
+for _ in $(seq 1 20); do
+    [ "${temp:-0}" -ge 200000 ] && break
+    ctl wait 10
+    line=$(info 8 100 10)
+    temp=$(reactor_temp_milli "$line")
+done
+echo "  warm: $line"
+[ "${temp:-0}" -ge 200000 ] ||
+    fail "the reactor never warmed up to 200 mC: $line"
+# Slice 73: fill the coolant tank. A water bucket on a reactor part fills the
+# core's one-bucket tank (slice 25: the part forwards to its core), so the
+# tank area has a real fluid to draw.
+ctl give minecraft:water_bucket 1 >/dev/null
+ctl wait 3
+ctl select minecraft:water_bucket >/dev/null
+ctl wait 2
+echo "  interact(water bucket): $(ctl interact 8 100 9 north)"
+ctl wait 10
+ctl command "clear @s" >/dev/null
+ctl wait 2
+line=$(info 8 100 10)
+tank=$(coolant_of "$line")
+[ "${tank:-0}" -gt 0 ] ||
+    fail "the water bucket did not fill the reactor's tank: $line"
+echo "  tank: $line"
+# Shut the gate: mode ON with nothing powering the reactor closes its gate, so
+# every ticker and the buffer hold still while the frame is read.
+redstone_reply 8 100 10 on on
+frozen=$(freeze_of "$(info 8 100 10)")
+ctl wait 30
+line=$(info 8 100 10)
+[ "$(freeze_of "$line")" = "$frozen" ] ||
+    fail "the reactor did not hold still behind its shut redstone gate: '$frozen' -> '$(freeze_of "$line")'"
+case "$line" in
+    *", redstone on, t="*) ;;
+    *) fail "the reactor's redstone gate is not shut (mode on, unpowered): $line" ;;
+esac
+echo "  frozen: $line"
+capacity=$(capacity_of "$line")
+[ "${capacity:-0}" -gt 0 ] || fail "the reactor readout names no capacity: $line"
+half=$((capacity / 2))
+set_energy 8 100 10 "$half"
+line=$(info 8 100 10)
+[ "$(energy_of "$line")" = "$half" ] ||
+    fail "the reactor does not hold exactly half its $capacity FE: '$line'"
+ctl command "clear @s" >/dev/null
+ctl interact 8 100 9 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+echo "  ui: gui ${gui_w}x${gui_h}, panel origin $ox,$oy"
+[ -n "${SHOT_DIR:-}" ] ||
+    fail "the gauge leg reads the frame back, so SHOT_DIR must name where ctl screenshot writes"
+mkdir -p "$SHOT_DIR"
+shot="$SHOT_DIR/powah-reactorgauge.png"
+# `screenshot` writes the next rendered frame, and under `--offscreen` a
+# just-opened container does not always force a repaint: capture in a bounded
+# retry loop and accept only a frame that carries the reactor panel backdrop.
+reactor_frame() { # reactor_frame SHOT
+    local shot=$1 try
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        if [ "$(ctl screen 2>/dev/null | jq -r '.screen // empty')" != container ]; then
+            ctl interact 8 100 9 north >/dev/null || true
+            ctl wait 8
+        fi
+        ctl wait 6
+        rm -f "$shot"
+        ctl screenshot "$shot" >/dev/null || fail "ctl screenshot failed (attempt $try)"
+        [ -s "$shot" ] || fail "no screenshot was written to $shot (attempt $try)"
+        if python3 "$PORT/tools/read-reactor-gauge.py" "$shot" --gui "${gui_w}x${gui_h}" --expect-panel >/dev/null 2>&1; then
+            return 0
+        fi
+        echo "  no reactor panel in the captured frame (attempt $try), reopening"
+        ctl close >/dev/null 2>&1 || true
+        ctl wait 4
+    done
+    fail "twelve screenshots never carried the reactor panel: the offscreen renderer is not repainting the open container"
+}
+reactor_frame "$shot"
+gauge_line=$(python3 "$PORT/tools/read-reactor-gauge.py" "$shot" --gui "${gui_w}x${gui_h}" \
+    --expect "fe=$half/$capacity,fuel=$(reactor_gauge fuel "$line"),carbon=$(reactor_gauge carbon "$line"),redstone=$(reactor_gauge redstone "$line"),solid=$(reactor_gauge solid "$line"),temp=$(reactor_gauge temp "$line"),tank=$tank/1000")
+echo "  screenshot: $(basename "$shot") $(stat -c %s "$shot") B sha256 $(sha256sum "$shot" | cut -d' ' -f1)"
+echo "  gauge frame: $gauge_line"
+for gauge in fe fuel carbon redstone solid temp; do
+    got=$(sed -nE "s/.* ${gauge}_rows=([0-9]+).*/\1/p" <<<"$gauge_line")
+    want=$(sed -nE "s/.* want_${gauge}=([0-9]+).*/\1/p" <<<"$gauge_line")
+    [ -n "$got" ] && [ -n "$want" ] ||
+        fail "the reactor frame reader printed no $gauge rows: $gauge_line"
+    if [ "$SELFTEST" = reactorgauge ] && [ "$gauge" = fe ]; then
+        want=$((want + 1))
+    fi
+    echo "  $gauge: $got rows (want $want)"
+    if [ "$got" != "$want" ]; then
+        if [ "$SELFTEST" = reactorgauge ] && [ "$gauge" = fe ]; then
+            fail "SELFTEST flipped: the FE gauge drew $got rows, the artefact's $((want - 1)), as it should (selftest: must fail)"
+        fi
+        fail "the reactor's $gauge gauge drew $got rows, want $want"
+    fi
+done
+# Slice 73: the coolant tank area (`addTankArea`, 14 x 65 at 157,5), filled
+# from the bottom by `Draw.gaugeV` to `(int)(amount / 1000 * 65)`.
+tank_rows=$(frame_field tank_rows "$gauge_line")
+want_tank=$(frame_field want_tank "$gauge_line")
+[ -n "$tank_rows" ] && [ -n "$want_tank" ] ||
+    fail "the reactor frame reader printed no tank rows: $gauge_line"
+if [ "$SELFTEST" = reactortank ]; then
+    echo "  SELFTEST: expecting the tank one row over the artefact's $want_tank (this must fail)"
+    want_tank=$((want_tank + 1))
+fi
+echo "  tank: $tank_rows rows (want $want_tank of 65 for $tank mB)"
+if [ "$tank_rows" != "$want_tank" ]; then
+    if [ "$SELFTEST" = reactortank ]; then
+        fail "SELFTEST flipped: the tank drew $tank_rows rows, the artefact's $((want_tank - 1)), as it should (selftest: must fail)"
+    fi
+    fail "the reactor's coolant tank drew $tank_rows of 65 rows for $tank mB, want $want_tank"
+fi
+# Slice 73: the screen's hover tooltips (`ReactorScreen.renderTooltip`).
+# `scroll-at` parks the cursor (0 steps: a move, no wheel) and the engine
+# renders the pushed lines as a vanilla tooltip; a plain point is the
+# differential. There is no parsed tooltip-text readback, so the tooltip is
+# counted by its white text pixels (its dark interior over the dark world is
+# no contrast), the lines by the unit tests and the read-open frame.
+reactor_hover_text() { # reactor_hover_text SHOT X Y
+    ctl scroll-at "$2" "$3" 0 >/dev/null || fail "hover scroll-at $2,$3 failed"
+    ctl wait 20 >/dev/null
+    rm -f "$1"
+    ctl screenshot "$1" >/dev/null || fail "tooltip screenshot failed"
+    frame_field text_px "$(python3 "$PORT/tools/read-reactor-gauge.py" "$1" --gui "${gui_w}x${gui_h}")"
+}
+tip_shot="$SHOT_DIR/powah-reactortooltip.png"
+tank_tip_shot="$SHOT_DIR/powah-reactortanktip.png"
+plain_shot="$SHOT_DIR/powah-reactorplain.png"
+gauge_text=$(reactor_hover_text "$tip_shot" $((ox + 12)) $((oy + 25)))
+tank_text=$(reactor_hover_text "$tank_tip_shot" $((ox + 164)) $((oy + 30)))
+plain_text=$(reactor_hover_text "$plain_shot" $((ox + 80)) $((oy + 80)))
+echo "  tooltip text pixels: FE gauge hover $gauge_text, tank hover $tank_text, plain hover $plain_text"
+[ -n "$gauge_text" ] && [ -n "$tank_text" ] && [ -n "$plain_text" ] ||
+    fail "the tooltip frame counters did not parse: '$gauge_text' / '$tank_text' / '$plain_text'"
+[ $((gauge_text - plain_text)) -gt 500 ] ||
+    fail "the FE gauge hover drew no tooltip: $gauge_text text pixels vs $plain_text on a plain point"
+[ $((tank_text - plain_text)) -gt 200 ] ||
+    fail "the tank hover drew no tooltip: $tank_text text pixels vs $plain_text on a plain point"
+# Slice 74: the gen-mode widget's background and icon
+# (`ReactorScreen.drawBackground` draws REACTOR_GEN_MODE_BG - 15 x 16 at
+# u=209, v=0 - at the button's (-4, -4); the 8 x 8 IconButton draws
+# REACTOR_GEN_MODE_OFF/ON from u=224, v=0/8). The icon is opaque, so its frame
+# texels are exact: 24 black in the off row, the same 24 red in the on row, 40
+# grey shared; the background ring is a floor because the world behind it can
+# add palette matches.
+gen_shot="$SHOT_DIR/powah-reactorgenmodeicon.png"
+gen_field() { sed -nE "s/.* $2=([0-9]+).*/\1/p" <<<"$1"; }
+reactor_frame "$gen_shot"
+gen_off=$(python3 "$PORT/tools/read-reactor-gauge.py" "$gen_shot" --gui "${gui_w}x${gui_h}" --expect-genmode off)
+echo "  gen-mode frame (off): $gen_off"
+[ "$(gen_field "$gen_off" genmode_black)" = "$(gen_field "$gen_off" want_genmode_black)" ] ||
+    fail "the off gen-mode icon did not draw its black texels: $gen_off"
+[ "$(gen_field "$gen_off" genmode_red)" = 0 ] ||
+    fail "the off gen-mode icon drew red texels: $gen_off"
+[ "$(gen_field "$gen_off" genmode_grey)" = "$(gen_field "$gen_off" want_genmode_grey)" ] ||
+    fail "the gen-mode icon's grey frame is not the sheet's texels: $gen_off"
+[ "$(gen_field "$gen_off" genmode_bg)" -ge "$(gen_field "$gen_off" want_genmode_bg)" ] ||
+    fail "the gen-mode widget drew no background: $gen_off"
+ctl click-at $((ox - 7)) $((oy + 14)) >/dev/null
+gen_line=$(info 8 100 10)
+for _ in $(seq 1 20); do
+    [ "$(gen_mode_of "$gen_line")" = on ] && break
+    ctl wait 5
+    gen_line=$(info 8 100 10)
+done
+echo "  gen mode after the widget press: $(gen_mode_of "$gen_line")"
+[ "$(gen_mode_of "$gen_line")" = on ] ||
+    fail "the gen-mode widget press did not turn the mode on: '$gen_line'"
+ctl wait 20
+reactor_frame "$gen_shot"
+gen_on=$(python3 "$PORT/tools/read-reactor-gauge.py" "$gen_shot" --gui "${gui_w}x${gui_h}" --expect-genmode on)
+echo "  gen-mode frame (on): $gen_on"
+on_black=$(gen_field "$gen_on" genmode_black)
+on_red=$(gen_field "$gen_on" genmode_red)
+want_red=$(gen_field "$gen_on" want_genmode_red)
+[ "$(gen_field "$gen_on" genmode_grey)" = "$(gen_field "$gen_on" want_genmode_grey)" ] ||
+    fail "the on gen-mode icon's grey frame is not the sheet's texels: $gen_on"
+[ "$on_black" != "$(gen_field "$gen_off" genmode_black)" ] ||
+    fail "the on icon's black count did not change from the off frame's: $on_black"
+[ "$on_red" != "$(gen_field "$gen_off" genmode_red)" ] ||
+    fail "the on icon's red count did not change from the off frame's: $on_red"
+if [ "$SELFTEST" = reactorgenmodeicon ]; then
+    echo "  SELFTEST: expecting the on icon one red texel over the artefact's $want_red (this must fail)"
+    want_red=$((want_red + 1))
+fi
+if [ "$on_red" != "$want_red" ]; then
+    if [ "$SELFTEST" = reactorgenmodeicon ]; then
+        fail "SELFTEST flipped: the gen-mode icon drew $on_red red texels, the artefact's $((want_red - 1)), as it should (selftest: must fail)"
+    fi
+    fail "the on gen-mode icon drew $on_red red texels, want $want_red"
+fi
+[ "$on_black" = 0 ] || fail "the on gen-mode icon kept black texels: $on_black"
+
+# Slice 75: the reactor screen's slot item icons and hovered-slot highlight.
+# The five machine slots are real menu slots; the engine draws each slot's
+# item over its 16 x 16 box (model, count, durability) and the 24 x 24
+# slot_highlight back under it / front over it. Both are proved from frames:
+# the carbon slot emptied and captured, then coal x3 put in and captured; and
+# the cursor parked on the empty charge slot against a plain point.
+echo "== slice 75: the reactor screen's slot item icons and highlight =="
+redstone_reply 8 100 10 on on
+frozen=$(freeze_of "$(info 8 100 10)")
+ctl wait 30
+line=$(info 8 100 10)
+[ "$(freeze_of "$line")" = "$frozen" ] ||
+    fail "the reactor did not hold still for the slot frames: '$frozen' -> '$(freeze_of "$line")'"
+case "$line" in
+    *", redstone on, t="*) ;;
+    *) fail "the reactor's redstone gate is not shut for the slot frames: $line" ;;
+esac
+echo "  frozen for the slots: $line"
+slot_empty_shot="$SHOT_DIR/powah-reactorslots-empty.png"
+slot_shot="$SHOT_DIR/powah-reactorslots.png"
+ctl command "item replace block 8 100 10 container.2 with minecraft:air" >/dev/null
+ctl wait 10
+reactor_frame "$slot_empty_shot"
+empty_line=$(python3 "$PORT/tools/read-reactor-gauge.py" "$slot_empty_shot" --gui "${gui_w}x${gui_h}")
+echo "  emptied carbon slot: $empty_line"
+empty_icon=$(frame_field slot_carbon_px "$empty_line")
+ctl command "item replace block 8 100 10 container.2 with minecraft:coal 3" >/dev/null
+ctl wait 10
+reactor_frame "$slot_shot"
+icon_line=$(python3 "$PORT/tools/read-reactor-gauge.py" "$slot_shot" --gui "${gui_w}x${gui_h}")
+echo "  carbon slot with coal x3: $icon_line"
+icon_px=$(frame_field slot_carbon_px "$icon_line")
+[ -n "$empty_icon" ] && [ -n "$icon_px" ] ||
+    fail "the reactor frame reader printed no carbon slot count: '$empty_line' / '$icon_line'"
+echo "  carbon slot icon pixels: $icon_px (empty backdrop $empty_icon)"
+want_icon=$((empty_icon + 40))
+if [ "$SELFTEST" = reactorslots ]; then
+    echo "  SELFTEST: expecting the carbon slot one icon pixel over the artefact's $icon_px (this must fail)"
+    want_icon=$((icon_px + 1))
+fi
+if [ "$icon_px" -lt "$want_icon" ]; then
+    if [ "$SELFTEST" = reactorslots ]; then
+        fail "SELFTEST flipped: the carbon slot drew $icon_px icon pixels, above the empty backdrop's, as it should (selftest: must fail)"
+    fi
+    fail "the carbon slot drew $icon_px icon pixels over the empty backdrop's $empty_icon (want >= $want_icon)"
+fi
+# The highlight: park the cursor on the empty charge slot, then on a plain
+# point, and compare each slot's 16 x 16 box between the two frames.
+slot_hover_shot="$SHOT_DIR/powah-reactorslots-hover.png"
+slot_plain_shot="$SHOT_DIR/powah-reactorslots-plain.png"
+ctl scroll-at $((ox + 12)) $((oy + 62)) 0 >/dev/null || fail "hover scroll-at failed"
+ctl wait 20
+reactor_frame "$slot_hover_shot"
+ctl scroll-at $((ox + 80)) $((oy + 80)) 0 >/dev/null || fail "plain scroll-at failed"
+ctl wait 20
+reactor_frame "$slot_plain_shot"
+hover_line=$(python3 "$PORT/tools/read-reactor-gauge.py" "$slot_hover_shot" --gui "${gui_w}x${gui_h}" --hover-vs "$slot_plain_shot")
+echo "  hover frame: $hover_line"
+hl_charge=$(frame_field hl_charge "$hover_line")
+[ -n "$hl_charge" ] || fail "the reactor frame reader printed no highlight count: $hover_line"
+echo "  charge-slot highlight box: $hl_charge changed pixels (want > 200 of 256)"
+[ "$hl_charge" -gt 200 ] ||
+    fail "the parked cursor changed only $hl_charge pixels of the charge slot's box"
+for slot in fuel carbon redstone solid; do
+    hl=$(frame_field "hl_$slot" "$hover_line")
+    if [ -z "$hl" ] || [ "$hl" != 0 ]; then
+        fail "the highlight changed the $slot slot's box ('${hl:-missing}' pixels) while the cursor was on the charge slot"
+    fi
+done
+ctl close >/dev/null
+ctl wait 6
+ctl command "fill 6 100 8 10 104 12 minecraft:air" >/dev/null
+ctl wait 4
+
+echo "== slice 76: the reactor tank area's click =="
+# AbstractTileScreen.mouseClicked takes a click in a tank area and calls
+# menu.interactWithTank(button == 1): the left button empties the cursor's
+# fluid container into the tank (or fills it when the container holds none),
+# the right one only fills it. Upstream sends InteractWithTankPacket; this port
+# carries the click as a menu button id (the tank area's hit test returns it)
+# and the server's menu_button moves one container between the cursor and the
+# core's one-bucket tank. A fresh reactor starts empty; its gate is shut so the
+# tank cannot tick between the click and the readout.
+place 8 100 10 powah:reactor_starter
+wait_built 8 100 10
+redstone_reply 8 100 10 on on
+frozen=$(freeze_of "$(info 8 100 10)")
+ctl wait 30
+line=$(info 8 100 10)
+[ "$(freeze_of "$line")" = "$frozen" ] ||
+    fail "the reactor did not hold still for the tank click: '$frozen' -> '$(freeze_of "$line")'"
+ctl command "clear @s" >/dev/null
+ctl wait 3
+ctl interact 8 100 9 north >/dev/null
+ctl wait 8
+ui=$(ctl ui)
+gui_w=$(jq -r '.gui_size[0] // 0 | floor' <<<"$ui")
+gui_h=$(jq -r '.gui_size[1] // 0 | floor' <<<"$ui")
+ox=$(((gui_w - 176) / 2))
+oy=$(((gui_h - 166) / 2))
+carried_of() { jq -r '.carried.item // "none"' <<<"$(ctl screen)"; }
+[ "$(carried_of)" = none ] ||
+    fail "the cursor is not empty before the tank click: '$(carried_of)'"
+ctl give minecraft:water_bucket 1 >/dev/null
+ctl wait 3
+hb=$(ctl inventory | jq -r '[.hotbar[] | select(.item == "minecraft:water_bucket") | .slot] | first')
+[ -n "$hb" ] && [ "$hb" != null ] || fail "the water bucket is not in the hotbar: $(ctl inventory)"
+ctl click-slot "$hb" >/dev/null
+ctl wait 4
+echo "  cursor: $(carried_of)"
+[ "$(carried_of)" = minecraft:water_bucket ] ||
+    fail "the bucket did not reach the cursor: '$(carried_of)'"
+tank_x=$((ox + 164)) tank_y=$((oy + 37))
+ctl click-at "$tank_x" "$tank_y" >/dev/null
+ctl wait 10
+line=$(info 8 100 10)
+tank=$(coolant_of "$line")
+echo "  after the tank click: $line"
+want_tank=1000
+if [ "$SELFTEST" = reactortankclick ]; then
+    echo "  SELFTEST: expecting the tank one mB over the artefact's $want_tank (this must fail)"
+    want_tank=$((want_tank + 1))
+fi
+if [ "${tank:-x}" != "$want_tank" ]; then
+    if [ "$SELFTEST" = reactortankclick ]; then
+        fail "SELFTEST flipped: the tank read $tank mB, the artefact's 1000, as it should (selftest: must fail)"
+    fi
+    fail "the tank click did not empty the bucket into the tank: want $want_tank mB, got '${tank:-none}' ($line)"
+fi
+echo "  cursor after the fill: $(carried_of)"
+[ "$(carried_of)" = minecraft:bucket ] ||
+    fail "the bucket was not left empty on the cursor: '$(carried_of)'"
+# The same click again: the cursor now holds an empty bucket, so the swipe
+# fills it from the tank (upstream's tryFillContainer fallback).
+ctl click-at "$tank_x" "$tank_y" >/dev/null
+ctl wait 10
+line=$(info 8 100 10)
+tank=$(coolant_of "$line")
+echo "  after the second click: $line"
+[ "${tank:-1}" = 0 ] || fail "the second click did not drain the tank: '${tank:-none}' ($line)"
+echo "  cursor after the drain: $(carried_of)"
+[ "$(carried_of)" = minecraft:water_bucket ] ||
+    fail "the empty bucket was not filled back: '$(carried_of)'"
+ctl close >/dev/null
+ctl wait 6
+ctl command "fill 6 100 8 10 104 12 minecraft:air" >/dev/null
+ctl wait 4
+
+echo "PASS: a fuelled furnator made FE, the cable carried it into the cell, an unfuelled furnator made nothing, a cell without a cable stayed empty, a full cell stayed full, a charged cell drained through a cable into an empty one, a three-cable network carried a charge across its run with the two cells' sum unchanged and a cell off the network empty, the six material items exist, every material and machine recipe crafted its declared output and consumed its ingredients, each machine dropped itself, every energy cell tier clamped 2,000,000,000 FE at its own capacity and carried its own transfer, two adjacent cells swapped within their own transfer cap without creating FE, every cell tier dropped itself, a starter rod filled the orb to exactly its recipe's 10,000 FE and stood at 0, an orb with no rod and an orb with no recipe produced nothing while its rod kept its charge, a nitro rod made a blazing crystal at exactly 120,000 FE and kept the other 80,000, the blaze-rod blazing recipe, the niotic, spirited and nitro crystals all energised, every new block and item exists, every carried recipe including the five previously blocked cells crafts its declared output and consumes its ingredients, every furnator tier clamped 2,000,000,000 FE at its own generation capacity, a nitro furnator made exactly 40,000 FE in one tick of a coal and a starter furnator kept energy + carbon at 48,000 while filling slowly, every cable tier read back its own rate, a basic network refused to relay through a starter cable and delivered once that cable was basic, every new furnator, cable and discharger tier dropped itself, a starter furnator charged the item in its charge slot at exactly min(transfer, stored, room) with the FE coming out of its own buffer and left an item with no buffer alone, a cell charged two slots out of one budget, a 5,000 FE furnator and a 4,000 FE cell broken in survival carried their buffers on their own items and gave them back on placement while their spilled stacks did not, an item doctored to 2,000,000,000 FE clamped to its tier's 20,000 on placement and a fresh item placed an empty machine, a starter hopper spent exactly 500 FE a tick on the cell item in the chest it faced and the two halves of the 5,000 it held added up, a hopper facing away from the chest charged nothing and a stone in the chest took nothing, every hopper tier dropped itself, a 7,000 FE hopper carried its buffer back on its own item, a starter solar panel under an open noon sky generated exactly 20 FE a tick measured against the game clock and filled its last 20 of room without overflowing, a stone above it and midnight each left it at exactly 5,000 for 60 ticks, a cell under a panel charged while a cell beside it stayed empty and the panel took no fill, a nitro panel clamped 2,000,000,000 FE at 40,000,000 and named its 2,000 FE/t, every solar panel tier dropped itself, the photoelectric pane and all seven panels crafted, two ender cells on one channel held and showed the same 100,000 FE while a cell on another channel read 0, a cell moved to the fresh channel read 0 while its peer kept exactly 100,000 and moving it back found the channel's FE again, an ender cell's extender item gave its channel 4,000,000 FE of capacity and its charge slot took 1,000 a tick out of the channel, the channel gave its tier's 4,000 a tick and lost exactly what the sink gained, an ender gate fed only the hopper on its facing side at the cable row's 500 a tick, the nitro ender cell and gate named 12 channels and their 2,000,000/1,000,000 FE a tick, both ender tags matched in game, every ender cell and gate tier dropped itself, a starter player transmitter read its slot empty with no card, a card bound to the operator by its own use named them in the transmitter's readout, the transmitter spent exactly 500 FE a tick out of its 10,000 on the cell item in that player's inventory and the item gained whole 500 FE steps with the two halves adding up, a blank card charged nothing and spent nothing, a nitro transmitter clamped 2,000,000,000 FE and named its 1,000,000 FE/t charging rate, powah:player_transmitters matched in game, a broken 7,000 FE transmitter carried its buffer back on its own item, every transmitter tier dropped itself, an aerial pearl used on a zombie gave the player aerial pearl and killed it, the redstone mode saved and read back through /powah redstone with the readout naming it only when it was not the default, a shut gate holding the transmitter, the furnator, the cell, the cable, the discharger, the hopper, the solar panel and the ender cell at their own work and every one of them running again when the gate opened, a charged extender battery added both its 4,000,000 FE capacity and its 5,000 FE charge to the channel and was consumed, a comparator beside a 500,000 FE cell read the strength its readout printed, the reading tracked the buffer to 15 at full and 3 at a quarter, a stone read nothing, a cable answered nothing even with a full chest behind it, a full rod answered its own buffer fraction 15 and a half-full rod 7 even though its readout prints no comparator, an orb with three blaze powder read its three non-empty stacks as 3, a cable still answered nothing, a cell's six face types were read back from the opt-in readout with a fresh clock, a cell defaults to all on six faces while a furnator defaults to give-only, a north face set to none kept its cell and sink at 0 FE over 20 ticks while the source stayed charged, the south face still delivered exactly 500 x dt without creating FE, and opening the north face again started the charge, and every guessed id is unknown without the package, and a furnator's use opened its own 176x166 screen with its charge and fuel slots at the jar's positions while a plain stone opened nothing, and a creative cell's use opened the cell screen titled 'Energy Cell (Creative)' with its two charge slots at the jar's positions while a plain stone opened nothing, and a hopper's use opened its wide screen with the player's 36 slots at the jar's positions, and a battery item in an ender cell's extender slot added exactly its 4,000,000 FE capacity to the channel and was consumed, and a half-full energy cell's open screen drew 69 of its gauge's 139 columns with both text lines, and a 5,000 FE furnator's open screen drew 9 of its 39 FE gauge rows with its coal's carbon rows and burning buffer, and hovering that FE gauge drew a tooltip box that a plain-point hover did not, and a half-full discharger's open screen drew 82 of its gauge's 164 columns with both text lines, and a half-full hopper's open screen drew 82 of its gauge's 164 columns with both text lines, and a half-full solar panel's open screen drew 82 of its gauge's 164 columns with both text lines, and a frozen half-full thermo generator's open screen drew 19 of its 39 FE gauge rows from the bottom with its coolant tank rows and its percent line, and a frozen half-burning magmator's open screen drew 9 of its 39 FE gauge rows from the bottom with its lava tank rows and its burning buffer, and a frozen half-full player transmitter's open screen drew 69 of its 139 FE gauge columns with its card-present icon and both text lines, and a frozen half-full ender cell's open screen drew 69 of its 139 FE gauge columns with both text lines, and a frozen half-full reactor's open screen drew its FE gauge at half height with every ticker gauge at its readout's rows, and its coolant tank drew its water rows from its readout's mB while a hover on the FE gauge drew a tooltip a plain point did not, and the reactor's gen-mode widget drew its background and its off icon, then its on icon after a press, each read from the frame, and the reactor's carbon slot drew its coal icon over an emptied frame while the hovered charge slot drew its highlight and no other slot's did, and a click in the reactor's tank area emptied the cursor's water bucket into its tank and the next click filled the empty bucket back"
