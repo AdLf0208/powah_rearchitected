@@ -46,11 +46,12 @@ use crate::runtime::{
     cell_tier, channel_button, channel_press, charged_snowball_hit, check_redstone, clamp_energy,
     comparator_strength, creative_after_give, creative_cell_tier, default_sides,
     dim_card_conversion, discharger_tier, ender_cell_tier, ender_gate_tier, furnator_tier,
-    gen_mode_button, lens_install, lightning_point, link_in_range, magmator_tank_button,
-    magmator_tier, network_moves, pane_lens, push_amount, reactor_coolant_temperature,
-    reactor_fuel, reactor_screen_values, reactor_solid_coolant, reactor_tank_button,
-    reactor_tank_move, reactor_tier, rod_tier, rotate_facing, screen_button,
-    thermo_coolant_temperature, thermo_heat, thermo_tank_button, thermo_tier, wrench_next_face,
+    gen_mode_button, generator_tooltip_values, lens_install, lightning_point, link_in_range,
+    magmator_tank_button, magmator_tier, magmator_tooltip, network_moves, pane_lens, push_amount,
+    reactor_coolant_temperature, reactor_fuel, reactor_screen_values, reactor_solid_coolant,
+    reactor_tank_button, reactor_tank_move, reactor_tier, rod_tier, rotate_facing, screen_button,
+    thermo_coolant_temperature, thermo_heat, thermo_tank_button, thermo_tier, thermo_tooltip,
+    wrench_next_face,
 };
 
 /// The energizing orb block and its item.
@@ -932,6 +933,26 @@ fn furnator_screen_tooltip(event: &mut mod_api::ScreenTooltipEvent<'_>, generati
     ));
 }
 
+/// Push the magmator's or the thermo generator's hover tooltip lines at the
+/// cursor (`AbstractTileScreen.renderTooltip` plus `MagmatorScreen.renderTooltip`
+/// or `ThermoScreen.renderTooltip`): the tank area's lines first, then the FE
+/// gauge's three lines, from the same published data slots the drawings read.
+fn generator_screen_tooltip(
+    event: &mut mod_api::ScreenTooltipEvent<'_>,
+    generation: i32,
+    max_extract: i32,
+    magmator: bool,
+) {
+    let mut values = generator_tooltip_values(event.data, magmator);
+    values.generation = i64::from(generation);
+    values.max_extract = i64::from(max_extract);
+    event.lines.extend(if magmator {
+        magmator_tooltip(event.at, values)
+    } else {
+        thermo_tooltip(event.at, values)
+    });
+}
+
 /// The GUI sprite the thermo's FE gauge and coolant area are regions of: the
 /// jar's `assets/powah/textures/gui/container/thermo.png`, carried into this
 /// package under its own namespace.
@@ -1011,19 +1032,21 @@ fn thermo_screen_draw(event: &mut mod_api::ScreenDrawEvent<'_>) {
 }
 
 /// Publish the thermo screen's data slots (stored, capacity, generating and
-/// coolant as low/high pairs) into a block entity's menu data; true when they
-/// changed.
+/// coolant as low/high pairs, then the tank's fluid code and temperature) into
+/// a block entity's menu data; true when they changed.
 fn publish_thermo_data(
     data: &mut Vec<i32>,
     state: Thermo,
     tier: ThermoTier,
     coolant_mb: i32,
+    fluid: Option<&str>,
 ) -> bool {
     let wanted = crate::runtime::thermo_data(
         i64::from(state.energy),
         i64::from(tier.capacity),
         i64::from(state.generating),
         i64::from(coolant_mb),
+        fluid,
     );
     if data.as_slice() == wanted.as_slice() {
         return false;
@@ -1122,19 +1145,21 @@ fn magmator_screen_draw(event: &mut mod_api::ScreenDrawEvent<'_>) {
 }
 
 /// Publish the magmator screen's data slots (stored, capacity, tank and lava
-/// buffer as low/high pairs) into a block entity's menu data; true when they
-/// changed.
+/// buffer as low/high pairs, then the tank's fluid code and magmatic energy)
+/// into a block entity's menu data; true when they changed.
 fn publish_magmator_data(
     data: &mut Vec<i32>,
     state: Magmator,
     tier: MagmatorTier,
     tank_mb: i32,
+    fluid: Option<&str>,
 ) -> bool {
     let wanted = crate::runtime::magmator_data(
         i64::from(state.energy),
         i64::from(tier.capacity),
         i64::from(tank_mb),
         i64::from(state.buffer),
+        fluid,
     );
     if data.as_slice() == wanted.as_slice() {
         return false;
@@ -6074,6 +6099,12 @@ impl BlockEntityPart for MagmatorPart {
         }
     }
 
+    /// The tank area's and FE gauge's hover tooltips (`AbstractTileScreen.renderTooltip`
+    /// plus `MagmatorScreen.renderTooltip`), from the published data slots.
+    fn screen_tooltip(&self, _host: &dyn ClientHost, event: &mut mod_api::ScreenTooltipEvent<'_>) {
+        generator_screen_tooltip(event, self.tier.generation, self.tier.transfer, true);
+    }
+
     /// The server half of a press on that screen's button: `clickMenuButton` on
     /// the block entity's own menu (`AbstractEnergyScreen`'s side-config and
     /// redstone widgets), or the tank area's own click
@@ -6164,7 +6195,8 @@ fn magmator_tick(
     if let Tag::Compound(nbt) = saved {
         event.entity.nbt = nbt;
     }
-    let data_changed = publish_magmator_data(&mut event.entity.data, state, tier, left);
+    let data_changed =
+        publish_magmator_data(&mut event.entity.data, state, tier, left, fluid.as_deref());
     changed || data_changed
 }
 
@@ -6227,6 +6259,13 @@ impl BlockEntityPart for ThermoPart {
         if matches!(Kind::of(event.block), Some(Kind::Thermo(_))) {
             thermo_screen_draw(event);
         }
+    }
+
+    /// The coolant tank area's and FE gauge's hover tooltips
+    /// (`AbstractTileScreen.renderTooltip` plus `ThermoScreen.renderTooltip`),
+    /// from the published data slots.
+    fn screen_tooltip(&self, _host: &dyn ClientHost, event: &mut mod_api::ScreenTooltipEvent<'_>) {
+        generator_screen_tooltip(event, self.tier.generation, self.tier.transfer, false);
     }
 
     /// The server half of a press on that screen's button: `clickMenuButton` on
@@ -6351,7 +6390,8 @@ fn thermo_generate(
     if let Tag::Compound(nbt) = saved {
         event.entity.nbt = nbt;
     }
-    let data_changed = publish_thermo_data(&mut event.entity.data, state, tier, left);
+    let data_changed =
+        publish_thermo_data(&mut event.entity.data, state, tier, left, fluid.as_deref());
     changed || data_changed
 }
 

@@ -350,6 +350,7 @@ SELFTEST=reactorgenmode GAME=<that game> tools/e2e.sh              # the reactor
 SELFTEST=reactorgenmodeicon GAME=<that game> tools/e2e.sh          # the reactor's on icon drew 25 red texels, not the artefact's 24
 SELFTEST=reactortankclick GAME=<that game> tools/e2e.sh             # the reactor's tank click read 1001 mB, not the artefact's 1000
 SELFTEST=magmatortankclick GAME=<that game> tools/e2e.sh            # the magmator's tank click read 1001 mB, not the artefact's 1000
+SELFTEST=magmatortanktooltip GAME=<that game> tools/e2e.sh          # the magmator's tank hover drew no more tooltip text than a plain point
 SELFTEST=endergategui GAME=<that game> tools/e2e.sh                # the ender gate's use opened nothing
 GAME=<that game> E2E_TMP=<scratch> tools/e2e-wrench.sh              # slice 19's bounded wrench leg
 GAME=<that game> E2E_TMP=<scratch> tools/e2e-rotate.sh              # slice 20's bounded rotate leg

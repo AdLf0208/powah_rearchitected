@@ -9,14 +9,16 @@ line at (34, 10). `ctl screenshot` writes the physical frame while `ctl ui`
 reports the GUI size in GUI units, so every panel coordinate is scaled by
 frame/gui:
 
-    panel_gui=176x166 scale=<s> fe_rows=<n> tank_rows=<n> percent_px=<n> backdrop_px=<n>
+    panel_gui=176x166 scale=<s> fe_rows=<n> tank_rows=<n> percent_px=<n> backdrop_px=<n> text_px=<n>
 
 `fe_rows` counts the FE gauge rows filled from the bottom: the gauge texture
 is pure red (g=b=0, r>=100) on every row. `tank_rows` counts the coolant fill's
 rows from the bottom, blue-dominant pixels (the port fills the measured
 fraction in water's tint over the jar's gray tank backdrop). `percent_px`
 counts dark-gray text pixels in the percent line's window. `backdrop_px`
-counts the engine panel's 198-gray fill.
+counts the engine panel's 198-gray fill. `text_px` counts the white tooltip
+text pixels in the fixed window right of and below the gauges, so a hover frame
+can be compared against a plain-point frame.
 
 Exit 1 when --expect-panel is given and the frame carries no panel backdrop
 (the offscreen renderer captured the world instead of the open container).
@@ -38,6 +40,8 @@ MIN_BACKDROP = 5_000
 FE_X, FE_Y, FE_W, FE_H = 5, 5, 14, 39
 TANK_X, TANK_Y, TANK_W, TANK_H = 157, 5, 14, 65
 PERCENT_X, PERCENT_Y, PERCENT_W, PERCENT_H = 34, 10, 120, 9
+# The fixed window a hover tooltip renders in, in panel GUI pixels.
+TIP_X, TIP_Y, TIP_W, TIP_H = 20, 0, 340, 120
 
 
 def is_fe(pixel):
@@ -53,6 +57,11 @@ def is_water(pixel):
 def is_text(pixel):
     r, g, b = pixel
     return 70 <= r <= 100 and abs(r - g) <= 8 and abs(g - b) <= 8
+
+
+def is_white(pixel):
+    r, g, b = pixel
+    return r >= 230 and g >= 230 and b >= 230
 
 
 def filled_rows(at, x, y, w, h, test):
@@ -100,9 +109,15 @@ def main(argv):
         for gx in range(ox + PERCENT_X, min(gui_w, ox + PERCENT_X + PERCENT_W))
         if is_text(at(gx, gy))
     )
+    text_px = sum(
+        1
+        for gy in range(oy + TIP_Y, min(gui_h, oy + TIP_Y + TIP_H))
+        for gx in range(ox + TIP_X, min(gui_w, ox + TIP_X + TIP_W))
+        if is_white(at(gx, gy))
+    )
     print(
         f"panel_gui={PANEL_W}x{PANEL_H} scale={scale} fe_rows={fe_rows} "
-        f"tank_rows={tank_rows} percent_px={percent_px} backdrop_px={backdrop}"
+        f"tank_rows={tank_rows} percent_px={percent_px} backdrop_px={backdrop} text_px={text_px}"
     )
     if args.expect_panel and backdrop < MIN_BACKDROP:
         print("no thermo panel backdrop in the frame", file=sys.stderr)
