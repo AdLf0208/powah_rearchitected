@@ -5,7 +5,7 @@
 # until the maintainer approves publishing (ARCHITECTURE.md §8).
 id = "powah"
 name = "Powah"
-version = "0.2.77"
+version = "0.2.78"
 description = """A port of Powah! (Rearchitected) for Horizon, slice 1: the starter tier of the energy
 chain. The Furnator burns a furnace fuel into carbon and makes 20 FE/t into a 20,000 FE buffer
 (one coal is 48,000 FE); the Energy Cell is a 1,000,000 FE capacitor that takes and gives 1,000
@@ -279,6 +279,7 @@ into the tank (or fills it from the tank), a right click only fills it, as upstr
 `menu.interactWithTank`.
 Slice 77 extends that tank-area click to the magmator's and the thermo generator's screens: the
 same left/right click moves a fluid container between the cursor and their own 4,000 mB tanks.
+Slice 79 adds the magmator's and the thermo generator's tank and FE gauge hover tooltips: a hover over their 14 x 65 tank area prints the jar's fluid or coolant name, `Stored: .../4k mB` and its `Gain` or `Temp` line, a hover over the 14 x 39 FE gauge prints `Stored: .../... FE`, `Generates: ... FE/t` and `Max Extract: ... FE/t`, and a plain-point hover prints nothing, from the same published menu data slots the gauges draw. The tank's fluid code and its map value travel as the last two wide slot pairs.
 Not yet ported: the guide book."""
 authors = ["owmii", "Technici4n", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins,

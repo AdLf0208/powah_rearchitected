@@ -3072,23 +3072,31 @@ pub const THERMO_PERCENT_ARGB: u32 = 0xFF55_5555;
 /// fills the measured fraction in that one colour.
 pub const THERMO_COOLANT_ARGB: u32 = 0xFF3F_76E4;
 /// The menu data slots the thermo screen reads: stored, capacity, generating
-/// and coolant, each as a low/high pair (a menu data slot crosses the wire as
-/// a short).
-pub const THERMO_DATA_SLOTS: usize = 8;
+/// and coolant, each as a low/high pair, then the tank's fluid code and its
+/// coolant temperature (a menu data slot crosses the wire as a short).
+pub const THERMO_DATA_SLOTS: usize = 12;
 
 /// The thermo screen's data slots: stored, capacity, generating and coolant
-/// as low/high pairs.
+/// as low/high pairs, followed by the tank fluid's code and its temperature
+/// from `fluid_coolant.json` for the hover tooltip.
 #[must_use]
 pub fn thermo_data(
     stored: i64,
     capacity: i64,
     generating: i64,
     coolant: i64,
+    fluid: Option<&str>,
 ) -> [i32; THERMO_DATA_SLOTS] {
     let [stored_low, stored_high] = wide_slots(stored);
     let [capacity_low, capacity_high] = wide_slots(capacity);
     let [generating_low, generating_high] = wide_slots(generating);
     let [coolant_low, coolant_high] = wide_slots(coolant);
+    let [fluid_low, fluid_high] = wide_slots(tank_fluid_code(fluid));
+    let [extra_low, extra_high] = wide_slots(
+        fluid
+            .and_then(thermo_coolant_temperature)
+            .map_or(NO_TANK_EXTRA, i64::from),
+    );
     [
         stored_low,
         stored_high,
@@ -3098,6 +3106,10 @@ pub fn thermo_data(
         generating_high,
         coolant_low,
         coolant_high,
+        fluid_low,
+        fluid_high,
+        extra_low,
+        extra_high,
     ]
 }
 
@@ -3202,21 +3214,33 @@ pub const MAGMATOR_LAVA_ARGB: u32 = 0xFFD4_5A12;
 /// The menu data slots the magmator screen reads: stored, capacity, tank and
 /// lava buffer, each as a low/high pair (a menu data slot crosses the wire as a
 /// short).
-pub const MAGMATOR_DATA_SLOTS: usize = 8;
+pub const MAGMATOR_DATA_SLOTS: usize = 12;
 
 /// The magmator screen's data slots: stored, capacity, tank and lava buffer as
-/// low/high pairs.
+/// low/high pairs, followed by the tank fluid's code and its magmatic energy
+/// from `magmator_fuel.json` for the hover tooltip.
 #[must_use]
 pub fn magmator_data(
     stored: i64,
     capacity: i64,
     tank: i64,
     buffer: i64,
+    fluid: Option<&str>,
 ) -> [i32; MAGMATOR_DATA_SLOTS] {
     let [stored_low, stored_high] = wide_slots(stored);
     let [capacity_low, capacity_high] = wide_slots(capacity);
     let [tank_low, tank_high] = wide_slots(tank);
     let [buffer_low, buffer_high] = wide_slots(buffer);
+    let [fluid_low, fluid_high] = wide_slots(tank_fluid_code(fluid));
+    let extra = fluid.map_or(NO_TANK_EXTRA, |f| {
+        let energy = magmator_fuel_energy(f);
+        if energy > 0 {
+            i64::from(energy)
+        } else {
+            NO_TANK_EXTRA
+        }
+    });
+    let [extra_low, extra_high] = wide_slots(extra);
     [
         stored_low,
         stored_high,
@@ -3226,6 +3250,10 @@ pub fn magmator_data(
         tank_high,
         buffer_low,
         buffer_high,
+        fluid_low,
+        fluid_high,
+        extra_low,
+        extra_high,
     ]
 }
 
@@ -4054,6 +4082,175 @@ pub fn reactor_tank_tooltip(values: &ReactorScreenValues) -> Vec<String> {
         lines.push(format!("Temp: {temp} C"));
     }
     lines
+}
+
+/// The data-slot code for a tank's fluid, so a client tooltip can name it
+/// without a string slot: `minecraft:lava` = 1, `minecraft:water` = 2,
+/// anything else (including an empty tank) = 0.
+#[must_use]
+pub fn tank_fluid_code(fluid: Option<&str>) -> i64 {
+    match fluid {
+        Some("minecraft:lava") => 1,
+        Some("minecraft:water") => 2,
+        _ => 0,
+    }
+}
+
+/// The fluid's hover name for a [`tank_fluid_code`] (`FluidStack.getHoverName`),
+/// or `None` for an unknown or empty tank.
+#[must_use]
+pub fn tank_fluid_name(code: i64) -> Option<&'static str> {
+    match code {
+        1 => Some("Lava"),
+        2 => Some("Water"),
+        _ => None,
+    }
+}
+
+/// The sentinel a tank's extra data slot carries when the fluid is absent from
+/// the machine's data map: no `Gain` or `Temp` line is drawn.
+pub const NO_TANK_EXTRA: i64 = i32::MIN as i64;
+
+/// The tank's fluid code and its map value (magmatic FE per 100 mB, or a
+/// coolant's temperature in C) from the two wide pairs appended to the
+/// magmator's and the thermo generator's menu data slots.
+#[must_use]
+pub fn tank_tooltip_data(data: &[i32]) -> (i64, i64) {
+    let wide = |index: usize| match (data.get(index), data.get(index + 1)) {
+        (Some(low), Some(high)) => wide_value(*low, *high),
+        _ => 0,
+    };
+    // The missing-slot default for the extra value is no map entry, not zero
+    // degrees Celsius or zero FE per mB.
+    let extra = match (data.get(10), data.get(11)) {
+        (Some(low), Some(high)) => wide_value(*low, *high),
+        _ => NO_TANK_EXTRA,
+    };
+    (wide(8), extra)
+}
+
+/// The values a magmator's or a thermo generator's hover tooltips read from
+/// the menu data slots and the machine's tier.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct GeneratorTooltipValues {
+    pub stored: i64,
+    pub capacity: i64,
+    pub generation: i64,
+    pub max_extract: i64,
+    pub tank: i64,
+    pub fluid_code: i64,
+    pub extra: i64,
+}
+
+/// The jar's `Stored` line shared by the tank and FE gauge tooltips, with
+/// `addCommas(amount)` over `numFormat(capacity)` and `unit` (`mB` or `FE`).
+fn stored_line(amount: i64, capacity: i64, unit: &str) -> String {
+    format!(
+        "Stored: {}/{} {unit}",
+        add_commas(amount),
+        num_format(capacity)
+    )
+}
+
+/// The `AbstractTileScreen.renderTooltip` tank area's first two lines: the
+/// jar's `Fluid: ---` when empty, else `purpose: <fluid name>` and the stored
+/// millibuckets over the tank's `numFormat` capacity.
+fn tank_tooltip_lines(
+    at: [f32; 2],
+    values: GeneratorTooltipValues,
+    purpose: &str,
+    capacity: i64,
+) -> Option<Vec<String>> {
+    let [x, y] = at;
+    let in_tank = x >= MAGMATOR_TANK_X
+        && y >= MAGMATOR_TANK_Y
+        && x < MAGMATOR_TANK_X + MAGMATOR_TANK_WIDTH as f32
+        && y < MAGMATOR_TANK_Y + MAGMATOR_TANK_HEIGHT as f32;
+    if !in_tank {
+        return None;
+    }
+    let Some(name) = tank_fluid_name(values.fluid_code).filter(|_| values.tank > 0) else {
+        return Some(vec!["Fluid: ---".to_owned()]);
+    };
+    Some(vec![
+        format!("{purpose}: {name}"),
+        stored_line(values.tank, capacity, "mB"),
+    ])
+}
+
+/// The `MagmatorScreen`/`ThermoScreen.renderTooltip` FE gauge's three lines,
+/// over `Textures.FURNATOR_GAUGE` at (5, 5).
+fn generator_gauge_tooltip(at: [f32; 2], values: GeneratorTooltipValues) -> Vec<String> {
+    let [x, y] = at;
+    let in_gauge = x >= FURNATOR_GAUGE_X
+        && y >= FURNATOR_GAUGE_Y
+        && x < FURNATOR_GAUGE_X + FURNATOR_GAUGE_WIDTH as f32
+        && y < FURNATOR_GAUGE_Y + FURNATOR_GAUGE_HEIGHT as f32;
+    if !in_gauge {
+        return Vec::new();
+    }
+    vec![
+        stored_line(values.stored, values.capacity, "FE"),
+        format!("Generates: {} FE/t", num_format(values.generation)),
+        format!("Max Extract: {} FE/t", num_format(values.max_extract)),
+    ]
+}
+
+/// Decode the values a magmator's or a thermo generator's tooltip reads from
+/// its menu data slots. Both share stored (0/1) and capacity (2/3), while the
+/// magmator's tank is at 4/5 and the thermo's coolant is at 6/7 (its 4/5 holds
+/// `generating`). `generation` and `max_extract` come from the machine's tier
+/// and are left at 0 here for the glue to fill.
+#[must_use]
+pub fn generator_tooltip_values(data: &[i32], magmator: bool) -> GeneratorTooltipValues {
+    let pair = |index: usize| match (data.get(index), data.get(index + 1)) {
+        (Some(low), Some(high)) => wide_value(*low, *high),
+        _ => 0,
+    };
+    let (fluid_code, extra) = tank_tooltip_data(data);
+    GeneratorTooltipValues {
+        stored: pair(0),
+        capacity: pair(2),
+        generation: 0,
+        max_extract: 0,
+        tank: if magmator { pair(4) } else { pair(6) },
+        fluid_code,
+        extra,
+    }
+}
+
+/// The hover lines at `at` on the magmator screen
+/// (`AbstractTileScreen.renderTooltip` with `MagmatorScreen`'s tank area and
+/// `Textures.FURNATOR_GAUGE` FE gauge): the tank area first, then the gauge,
+/// and none over anything else.
+#[must_use]
+pub fn magmator_tooltip(at: [f32; 2], values: GeneratorTooltipValues) -> Vec<String> {
+    if let Some(mut lines) =
+        tank_tooltip_lines(at, values, "Fluid", i64::from(MAGMATOR_TANK_CAPACITY_MB))
+    {
+        if values.extra != NO_TANK_EXTRA {
+            lines.push(format!("Gain: {} FE/100 mb", num_format(values.extra)));
+        }
+        return lines;
+    }
+    generator_gauge_tooltip(at, values)
+}
+
+/// The hover lines at `at` on the thermo generator screen
+/// (`AbstractTileScreen.renderTooltip` with `ThermoScreen`'s coolant tank area
+/// and `Textures.FURNATOR_GAUGE` FE gauge): the tank area first, then the gauge,
+/// and none over anything else.
+#[must_use]
+pub fn thermo_tooltip(at: [f32; 2], values: GeneratorTooltipValues) -> Vec<String> {
+    if let Some(mut lines) =
+        tank_tooltip_lines(at, values, "Coolant", i64::from(THERMO_TANK_CAPACITY_MB))
+    {
+        if values.extra != NO_TANK_EXTRA {
+            lines.push(format!("Temp: {} C", values.extra));
+        }
+        return lines;
+    }
+    generator_gauge_tooltip(at, values)
 }
 
 #[cfg(test)]
@@ -7770,7 +7967,7 @@ mod tests {
                 i32::MAX as i64,
             ),
         ] {
-            let data = thermo_data(stored, capacity, generating, coolant);
+            let data = thermo_data(stored, capacity, generating, coolant, None);
             assert_eq!(
                 thermo_data_values(&data),
                 (stored, capacity, generating, coolant),
@@ -7836,7 +8033,7 @@ mod tests {
                 i32::MAX as i64,
             ),
         ] {
-            let data = magmator_data(stored, capacity, tank, buffer);
+            let data = magmator_data(stored, capacity, tank, buffer, None);
             assert_eq!(
                 magmator_data_values(&data),
                 (stored, capacity, tank, buffer),
@@ -8540,6 +8737,191 @@ mod tests {
                 amount: 1000,
                 out: true
             })
+        );
+    }
+
+    #[test]
+    fn the_tank_fluid_code_carries_the_hover_name_and_map_value() {
+        assert_eq!(tank_fluid_code(None), 0);
+        assert_eq!(tank_fluid_code(Some("minecraft:lava")), 1);
+        assert_eq!(tank_fluid_code(Some("minecraft:water")), 2);
+        assert_eq!(tank_fluid_code(Some("minecraft:milk")), 0);
+        assert_eq!(tank_fluid_name(1), Some("Lava"));
+        assert_eq!(tank_fluid_name(2), Some("Water"));
+        assert_eq!(tank_fluid_name(0), None);
+        assert_eq!(tank_fluid_name(9), None);
+        // The two wide pairs appended to the menu data slots cross as shorts.
+        for (code, extra) in [(1, 10_000), (2, 0), (0, NO_TANK_EXTRA)] {
+            let mut data = [0; 12];
+            let [code_low, code_high] = wide_slots(code);
+            let [extra_low, extra_high] = wide_slots(extra);
+            data[8..12].copy_from_slice(&[code_low, code_high, extra_low, extra_high]);
+            for value in data {
+                assert!(
+                    (-32_768..=32_767).contains(&value),
+                    "slot {value} is not a short"
+                );
+            }
+            assert_eq!(tank_tooltip_data(&data), (code, extra));
+        }
+        assert_eq!(tank_tooltip_data(&[]), (0, NO_TANK_EXTRA));
+        // The two machines publish their tank fluid's code and map value in
+        // the appended short pairs, so the client tooltip can name it.
+        assert_eq!(
+            tank_tooltip_data(&magmator_data(
+                5_000,
+                20_000,
+                1_000,
+                0,
+                Some("minecraft:lava")
+            )),
+            (1, 10_000)
+        );
+        assert_eq!(
+            tank_tooltip_data(&thermo_data(
+                5_000,
+                20_000,
+                20,
+                1_000,
+                Some("minecraft:water")
+            )),
+            (2, 0)
+        );
+        assert_eq!(
+            tank_tooltip_data(&magmator_data(
+                5_000,
+                20_000,
+                1_000,
+                0,
+                Some("minecraft:milk")
+            )),
+            (0, NO_TANK_EXTRA)
+        );
+        // The two screens put their tank in different pairs: the magmator's
+        // is 4/5, while the thermo's 4/5 holds `generating` and its coolant
+        // is 6/7. Both decode the stored/capacity pair the same way.
+        assert_eq!(
+            generator_tooltip_values(
+                &magmator_data(5_000, 20_000, 1_000, 9_800, Some("minecraft:lava")),
+                true
+            ),
+            GeneratorTooltipValues {
+                stored: 5_000,
+                capacity: 20_000,
+                generation: 0,
+                max_extract: 0,
+                tank: 1_000,
+                fluid_code: 1,
+                extra: 10_000,
+            }
+        );
+        assert_eq!(
+            generator_tooltip_values(
+                &thermo_data(5_000, 20_000, 16, 1_000, Some("minecraft:water")),
+                false
+            ),
+            GeneratorTooltipValues {
+                stored: 5_000,
+                capacity: 20_000,
+                generation: 0,
+                max_extract: 0,
+                tank: 1_000,
+                fluid_code: 2,
+                extra: 0,
+            }
+        );
+    }
+
+    #[test]
+    fn the_magmators_tank_and_gauge_tooltips_are_the_jars_lines() {
+        let values = GeneratorTooltipValues {
+            stored: 5_000,
+            capacity: 20_000,
+            generation: 20,
+            max_extract: 80,
+            tank: 1_000,
+            fluid_code: 1,
+            extra: 10_000,
+        };
+        assert_eq!(
+            magmator_tooltip([164.0, 37.0], values),
+            ["Fluid: Lava", "Stored: 1,000/4k mB", "Gain: 10k FE/100 mb",]
+        );
+        assert_eq!(
+            magmator_tooltip([12.0, 25.0], values),
+            [
+                "Stored: 5,000/20k FE",
+                "Generates: 20 FE/t",
+                "Max Extract: 80 FE/t",
+            ]
+        );
+        assert!(
+            magmator_tooltip([80.0, 80.0], values).is_empty(),
+            "a plain point has no tooltip"
+        );
+        // The tank area is exclusive on its right and bottom edges.
+        assert!(magmator_tooltip([171.0, 37.0], values).is_empty());
+        assert!(magmator_tooltip([164.0, 70.0], values).is_empty());
+        // An empty tank shows the jar's `Fluid: ---`, no amount and no gain.
+        let empty = GeneratorTooltipValues {
+            tank: 0,
+            fluid_code: 0,
+            extra: NO_TANK_EXTRA,
+            ..values
+        };
+        assert_eq!(magmator_tooltip([164.0, 37.0], empty), ["Fluid: ---"]);
+        // A fluid absent from the magmatic map has no Gain line.
+        let unmapped = GeneratorTooltipValues {
+            extra: NO_TANK_EXTRA,
+            ..values
+        };
+        assert_eq!(
+            magmator_tooltip([164.0, 37.0], unmapped),
+            ["Fluid: Lava", "Stored: 1,000/4k mB"]
+        );
+    }
+
+    #[test]
+    fn the_thermos_tank_and_gauge_tooltips_are_the_jars_lines() {
+        let values = GeneratorTooltipValues {
+            stored: 5_000,
+            capacity: 20_000,
+            generation: 20,
+            max_extract: 80,
+            tank: 1_000,
+            fluid_code: 2,
+            extra: 0,
+        };
+        assert_eq!(
+            thermo_tooltip([164.0, 37.0], values),
+            ["Coolant: Water", "Stored: 1,000/4k mB", "Temp: 0 C",]
+        );
+        assert_eq!(
+            thermo_tooltip([12.0, 25.0], values),
+            [
+                "Stored: 5,000/20k FE",
+                "Generates: 20 FE/t",
+                "Max Extract: 80 FE/t",
+            ]
+        );
+        assert!(
+            thermo_tooltip([80.0, 80.0], values).is_empty(),
+            "a plain point has no tooltip"
+        );
+        let empty = GeneratorTooltipValues {
+            tank: 0,
+            fluid_code: 0,
+            extra: NO_TANK_EXTRA,
+            ..values
+        };
+        assert_eq!(thermo_tooltip([164.0, 37.0], empty), ["Fluid: ---"]);
+        let unmapped = GeneratorTooltipValues {
+            extra: NO_TANK_EXTRA,
+            ..values
+        };
+        assert_eq!(
+            thermo_tooltip([164.0, 37.0], unmapped),
+            ["Coolant: Water", "Stored: 1,000/4k mB"]
         );
     }
 }

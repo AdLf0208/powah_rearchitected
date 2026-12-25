@@ -10,13 +10,15 @@ from the bottom to the tank's fraction in lava's colour. `ctl screenshot`
 writes the physical frame while `ctl ui` reports the GUI size in GUI units, so
 every panel coordinate is scaled by frame/gui:
 
-    panel_gui=176x166 scale=<s> fe_rows=<n> tank_rows=<n> buffer_px=<n> backdrop_px=<n>
+    panel_gui=176x166 scale=<s> fe_rows=<n> tank_rows=<n> buffer_px=<n> backdrop_px=<n> text_px=<n>
 
 `fe_rows` counts the FE gauge rows filled from the bottom (the gauge texture is
 dark red: g=b=0, r>=100). `tank_rows` counts the lava fill's rows from the
 bottom, orange-dominant pixels over the sheet's gray tank backdrop.
 `buffer_px` counts the flame pixels of the burning buffer (red-dominant over
 the engine's panel). `backdrop_px` counts the engine panel's 198-gray fill.
+`text_px` counts the white tooltip text pixels in the fixed window right of and
+below the gauges, so a hover frame can be compared against a plain-point frame.
 
 Exit 1 when --expect-panel is given and the frame carries no panel backdrop
 (the offscreen renderer captured the world instead of the open container).
@@ -38,6 +40,8 @@ MIN_BACKDROP = 5_000
 FE_X, FE_Y, FE_W, FE_H = 5, 5, 14, 39
 TANK_X, TANK_Y, TANK_W, TANK_H = 157, 5, 14, 65
 BUFFER_X, BUFFER_Y, BUFFER_W, BUFFER_H = 83, 29, 11, 18
+# The fixed window a hover tooltip renders in, in panel GUI pixels.
+TIP_X, TIP_Y, TIP_W, TIP_H = 20, 0, 340, 120
 
 
 def is_fe(pixel):
@@ -53,6 +57,11 @@ def is_lava(pixel):
 def is_flame(pixel):
     r, g, b = pixel
     return r >= 80 and r > g + 50 and r > b + 50
+
+
+def is_white(pixel):
+    r, g, b = pixel
+    return r >= 230 and g >= 230 and b >= 230
 
 
 def filled_rows(at, x, y, w, h, test):
@@ -100,9 +109,15 @@ def main(argv):
         for gx in range(ox + BUFFER_X, ox + BUFFER_X + BUFFER_W)
         if is_flame(at(gx, gy))
     )
+    text_px = sum(
+        1
+        for gy in range(oy + TIP_Y, min(gui_h, oy + TIP_Y + TIP_H))
+        for gx in range(ox + TIP_X, min(gui_w, ox + TIP_X + TIP_W))
+        if is_white(at(gx, gy))
+    )
     print(
         f"panel_gui={PANEL_W}x{PANEL_H} scale={scale} fe_rows={fe_rows} "
-        f"tank_rows={tank_rows} buffer_px={buffer_px} backdrop_px={backdrop}"
+        f"tank_rows={tank_rows} buffer_px={buffer_px} backdrop_px={backdrop} text_px={text_px}"
     )
     if args.expect_panel and backdrop < MIN_BACKDROP:
         print("no magmator panel backdrop in the frame", file=sys.stderr)

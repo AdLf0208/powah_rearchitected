@@ -14067,8 +14067,8 @@ with a redstone block beside it (the readout confirms `redstone off (powered)`),
 | the coolant tank area (14 x 65 at 157,5, filled from the bottom to the tank's fraction) | **tested** - the jar's tank backdrop plus 16 of 65 rows for exactly 1,000 mB of water |
 | the percent line (`(100 * generating) / generation`, `% (N FE/t)`, at 34,10) | **tested** - the frame carries 123 dark text pixels with `generating 16` over a 20 FE/t tier; the exact strings are unit-tested (`80% (16 FE/t)`, `100% (20 FE/t)`, `0% (0 FE/t)`) |
 | the menu's eight data slots | **tested** - the short-pair round trip is unit-tested and the frame's rows come from them |
-| the FE gauge's hover tooltip (stored / generates / max extract) | `not ported` - `screen_tooltip` work, the furnator's row |
-| the coolant area's tooltip (coolant + temperature) | `not ported` - `screen_tooltip` work |
+| the FE gauge's hover tooltip (stored / generates / max extract) | **tested** - slice 79: the frozen 5,000/20,000 FE thermo gauge hover drew `Stored: 5,000/20k FE / Generates: 20 FE/t / Max Extract: 80 FE/t` over a plain-point differential. This row is superseded |
+| the coolant area's tooltip (coolant + temperature) | **tested** - slice 79: the 1,000 mB water tank hover drew `Coolant: Water / Stored: 1,000/4k mB / Temp: 0 C`. This row is superseded |
 | the other machines' drawn gauges (magmator, transmitter, ender cell, reactor) | `not ported` - each screen's own drawing row, one per slice |
 
 ### Deviations slice 68 adds
@@ -14245,7 +14245,7 @@ demands 10 rows and fails `EXIT:1`.
 | the burning buffer (11 x 18 at 176,39 of the magmator sheet, panel 83,29) | **tested** - 105 flame pixels in the frame while the lava buffer holds 9,700 FE |
 | the buffer's 20-tick fade in/out (`Ticker(20)` alpha on `isBurning()`) | `not ported` - drawn at full opacity while the lava buffer is non-empty (deviation 1, the furnator's) |
 | the heat animation and the tank's fluid-tint texture | `not ported` - the SDK exposes no fluid tint; the fill is lava's averaged colour (deviation 2) |
-| the FE gauge and tank hover tooltips | `not ported` - `screen_tooltip` work, the furnator's and thermo's rows |
+| the FE gauge and tank hover tooltips | **tested** - slice 79: a hover on the frozen 1,000 mB lava tank drew `Fluid: Lava / Stored: 1,000/4k mB / Gain: 10k FE/100 mb` and a hover on the FE gauge drew `Stored: 5,000/20k FE / Generates: 20 FE/t / Max Extract: 80 FE/t` while a plain point drew none; `SELFTEST=magmatortanktooltip` fails. This row is superseded |
 | the other machines' drawn gauges (transmitter, ender cell, reactor) | `not ported` - each screen's own drawing row, one per slice |
 
 ### Deviations slice 69 adds
@@ -15627,7 +15627,22 @@ CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-
 All 41 read-open verdicts with hashes: `ports/_shared/evidence/powah/shots-51662607016/read-verdict.txt`;
 `shots-manifest.txt` retained alongside. No frame contradicts its parsed assertion.
 
-CF: not-applicable (the brief forbids publishing — the orchestrator appends 0.2.77 to the retained PR — so no release artefact was published by this slice)
+## Post-publish (owner ruling 2026-12-24)
+
+Changelog: `var/autopilot/changelog-powah-0.2.77.txt`. PR state checked first (`main` head 0.2.76,
+no open powah PR); `publish.py powah 0.2.77` → **NEW PR 3955**
+`https://github.com/horizon-rust/horizon-mods/pull/3955`, asset 919,206 B sha256
+`c62c2169c1c4a8e1f56ea27bfe35ae51d19adb6cc6e98aa44c4602b14c59f216`.
+
+`bash ports/tools/cf-slice.sh validate-release powah 0.2.77`:
+
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=powah version=0.2.77 build=d65d5207-fb80-4da6-bfc3-a41213cc876d trigger=push_event outcome=success version_id=19924a14-2e5a-47e8-a1da-cd8a1ca62643 sha256=c62c2169c1c4a8e1f56ea27bfe35ae51d19adb6cc6e98aa44c4602b14c59f216 size=919206
+BUILD_UUID=d65d5207-fb80-4da6-bfc3-a41213cc876d
+VERSION_ID=19924a14-2e5a-47e8-a1da-cd8a1ca62643
+LIVE_VALIDATION=PASS mod=powah version=0.2.77 sha256=c62c2169c1c4a8e1f56ea27bfe35ae51d19adb6cc6e98aa44c4602b14c59f216 size_bytes=919206
+EXIT:0
+
+Evidence: `ports/_shared/cloudflare/evidence/release-validation/powah-0.2.77/d65d5207-fb80-4da6-bfc3-a41213cc876d`.
 
 ## Next slice
 
@@ -15642,3 +15657,160 @@ method plus a `runtime` tooltip rule. **In-game assertion:** on a frozen magmato
 frame carries the tank tooltip box with `Stored: 1,000/4k mB` while a plain-point hover carries
 none; then park on the FE gauge and assert its `Stored: 5,000/20k FE / Generates: 20 FE/t /
 Max Extract: 80 FE/t` lines; `SELFTEST=magmatortanktooltip` must fail on the tank line.
+
+---
+
+## Slice 79 — the magmator's and the thermo generator's tank/gauge hover tooltips (0.2.78, pin `ee172b7`)
+
+**Family:** the magmator's and the thermo generator's tank/gauge hover tooltips — the magmator
+coverage row `the FE gauge and tank hover tooltips | not ported - screen_tooltip work, the
+furnator's and thermo's rows` (slice 69) and the thermo's own two `not ported` rows (slice 68).
+Both screens' gauge and tank areas are drawn and their data published through menu data slots,
+and `screen_tooltip` was already wired on the furnator (`src/powah.rs:5955`) and reactor
+(`src/powah.rs:6575`); this slice adds the same method on `MagmatorPart`/`ThermoPart` plus a
+`runtime` tooltip rule.
+
+Gate: licence `LGPL-3.0-only` rank 1 (`licence-gate.py powah` → dispatchable, exit 0);
+`dispatch-gate.py powah` → `OURS on main (status=ported): publish an Update`, exit 0.
+Registry read at this gate (GitHub `horizon-rust/horizon-mods`): `main` entry head **0.2.77**, no
+open powah PR, so **0.2.78 is unused**. Manifest at the gate 0.2.77; the delivered package
+919,206 B sha256 `c62c2169c1c4a8e1f56ea27bfe35ae51d19adb6cc6e98aa44c4602b14c59f216`. Author repo
+`AdLf0208/powah_rearchitected`, branch `test/github-actions-powah`.
+
+### What upstream does (tag `v6.2.10`, commit `a5a8f25`)
+
+| Fact | Where |
+|---|---|
+| `AbstractTileScreen.renderTooltip`: a tank-area hit returns immediately with `Fluid: ---` when empty, else `<purpose>: <fluid name>`, `Stored: <addCommas>/<numFormat> mB` and the screen's extra info; the area is `(157, 5)` 14 x 65 with exclusive right/bottom edges | `AbstractTileScreen.java:39-61, 78-82` |
+| `MagmatorScreen.addTankArea` adds `Gain: <numFormat> FE/100 mb`; its `renderTooltip` over `Textures.FURNATOR_GAUGE` (14 x 39 at 5,5) pushes `Stored`, `Generates`, `Max Extract` | `MagmatorScreen.java:28-40, 63-80` |
+| `ThermoScreen.addTankArea` adds `Temp: <temp> C` when `fluid_coolant.json` names the coolant; the same FE gauge lines | `ThermoScreen.java:22-31, 44-61` |
+| `magmator_fuel.json`: `#c:lava` → `energy_produced = 10000`; `fluid_coolant.json`: `#c:water` → `temperature = 0` | `data/powah/data_maps/fluid/` |
+| lang: `Stored: %s/%s FE`, `Generates: %s FE/t`, `Max Extract: %s FE/t`, `Stored: %s/%s mB`, `Gain: %s FE/%s mb`, `Coolant: %s`, `Temp: %s C`, `Fluid: ---` | `lollipop/lang/en_us.json:15-17, 31, 34, 36, 47-49` |
+
+### What it ships
+
+| File | Change |
+|---|---|
+| `src/runtime.rs` | `tank_fluid_code`/`tank_fluid_name` (the fluid code published for the client), `NO_TANK_EXTRA`, `tank_tooltip_data`, `GeneratorTooltipValues`, `generator_tooltip_values`, `magmator_tooltip`, `thermo_tooltip`; `magmator_data`/`thermo_data` extended to 12 slots with the tank fluid code + its map value as low/high pairs; 3 new tests (266 total) |
+| `src/powah.rs` | `generator_screen_tooltip`; `screen_tooltip` on `MagmatorPart` and `ThermoPart`; `publish_*_data` pass the tank fluid |
+| `data/powah/horizon/menu/magmator.json`, `thermo.json` | `"data_slots": 8` → `12` so the two new pairs reach the screen |
+| `tools/read-magmator-gauge.py`, `read-thermo-gauge.py` | `text_px`: white tooltip text pixels in the fixed tooltip window, for the hover vs plain-point differential |
+| `tools/e2e.sh` | slice 79 additions to the slice 77 tank phase: `generator_hover_text` (`ctl scroll-at` 0 steps), tank hover, FE gauge hover and plain-point hover for both machines in the frozen 1,000 mB / 5,000 FE legs; `SELFTEST=magmatortanktooltip` inverts the magmator's tank differential; PASS clause |
+| `horizon-mod.toml`, `Cargo.toml` | 0.2.77 → 0.2.78; the manifest's slice 79 description sentence |
+| `README.md` | the `SELFTEST=magmatortanktooltip` line; `PLAN-slice79.md` |
+
+### TDD: the red proofs, hosted
+
+| Red attempt | Result | Cause |
+|---|---|---|
+| **51679770055** (`5b267df`) | fmt `EXIT:1` | rustfmt diffs in the new test asserts; rustfmt's own diff applied verbatim |
+| **51681121802** (`84c1edc`) | fmt `EXIT:0`, **`263 passed; 3 failed`**, `EXIT:101` | **the valid red**: exactly the three new tests, each at its `todo!` (`not yet implemented: slice 79: ...`). e2e skipped by the `needs: ladder` gate. |
+
+### The green proof, hosted
+
+Five attempts failed on this slice's own bytes before the green one:
+
+| Attempt | Result | Cause and fix |
+|---|---|---|
+| **51683167299** (`c77a306`) | fmt `EXIT:1` | rustfmt diffs in the glue calls and tests; applied verbatim |
+| **51684935296** (`3a47f03`) | fmt `EXIT:0`; compile `E0271` / `argument never used` | `magmator_fuel_energy` returns `i32`, not `Option`; `{unit}` captured, not an argument; fixed |
+| **51685880028** (`2a9f125`) | ladder success (266 passed); e2e **failure** | the read-open frame showed `Fluid: ----` with only `Stored`/`Gain`: the menu declarations still said `data_slots: 8`, so the two appended pairs never crossed the wire (`tank = 0`); raised to 12 |
+| **51688101822** (`014d49c`) | ladder success; e2e **failure** | the magmator tooltip now read `Fluid: Lava / Stored: 1,000/4k mB / Gain: 10k`; the thermo tank hover still read `Fluid: ---` because the shared decoder read slots 4/5 (the thermo's `generating`) instead of 6/7 for the thermo's coolant; `generator_tooltip_values(data, magmator)` now decodes each layout |
+| **51692171778** (`714b748`) | fmt `EXIT:1` | the globbed `use` list re-wrapped after adding `generator_tooltip_values`; applied verbatim |
+
+Run **51692684609** (`test-pipeline` `magmatortanktooltip`, branch
+`test/github-actions-powah` @ `a970545`), conclusion **success**, `JOBS ladder=success e2e=success`:
+
+| Step | Result |
+|---|---|
+| fmt | `EXIT:0` |
+| cargo test | **266 passed, 0 failed** |
+| clippy | `EXIT:0`, 0 warnings |
+| package build (in-workflow, x2) | `BUILD_CMP=identical`, **922,273 B** sha256 `9ef58f9f38b27c3cfcdd762659a700747e87c49cfbf19b5438a87726b69ab4a0` |
+| check / fits | `EXIT:0` / `EXIT:0` (`ee172b7  made for`) |
+| screenshot gate | `SHOT_GATE=PASS run=51692684609 mod=powah frames=47` |
+| main `tools/e2e.sh` | **`PASS` + `EXIT:0`** |
+| inverted `SELFTEST=magmatortanktooltip` | **`EXIT:1`** — `FAIL: SELFTEST flipped: the magmator tank hover drew 1120 text pixels over 587 plain, as it should (selftest: must fail)` |
+
+The phase's tooltip lines, quoted from `e2e-human.log`:
+
+```text
+  magmator tooltip text pixels: tank 1120, FE gauge 1229, plain 587
+  thermo tooltip text pixels: tank 1038, FE gauge 1229, plain 587
+```
+
+### Coverage (parity rule, the family this slice adds)
+
+| Family (from the jar) | Status |
+|---|---|
+| the magmator's lava-tank hover (`Fluid: Lava / Stored: 1,000/4k mB / Gain: 10k FE/100 mb`) | **tested** — 1,120 white text pixels over the 587-pixel plain point, read-open frame shows the three lines; `SELFTEST=magmatortanktooltip` fails |
+| the magmator's FE gauge hover (`Stored: 5,000/20k FE / Generates: 20 FE/t / Max Extract: 80 FE/t`) | **tested** — 1,229 text pixels over 587; read-open frame shows the three lines |
+| the thermo generator's coolant-tank hover (`Coolant: Water / Stored: 1,000/4k mB / Temp: 0 C`) | **tested** — 1,038 text pixels over 587; read-open frame shows the three lines |
+| the thermo generator's FE gauge hover (same three lines) | **tested** — 1,229 text pixels over 587; read-open frame shows the three lines |
+| a plain-point hover on either screen | **tested** — 587 text pixels (the HUD labels only, no tooltip box) |
+| an empty tank's `Fluid: ---` and a fluid with no map entry (no `Gain`/`Temp`) | unit-tested (`magmator_tooltip`/`thermo_tooltip`/`tank_tooltip_data` cases); not a separate in-game leg |
+
+### Deviations slice 79 adds
+
+1. The tank's fluid and its map value cross the menu wire as two extra wide slot pairs (the
+   `data_slots` count raised from 8 to 12); the pin's screen tooltip event carries only the data
+   slots, so the client names the fluid from a small code (lava/water) and reads the value from
+   the map.
+2. A fluid outside the carried maps is published as code 0 and draws no `Gain`/`Temp` line, as
+   upstream's absent data-map entry does.
+
+**Upstream defects fixed:** none — the tank rectangles, the capacity (`4,000 mB`) and the line
+order are internally consistent with the jar's own screens.
+
+### Package
+
+The hosted workflow built the package twice (`BUILD_CMP=identical`) — **922,273 B**, sha256
+`9ef58f9f38b27c3cfcdd762659a700747e87c49cfbf19b5438a87726b69ab4a0` — and `gh-slice.sh mirror`
+verified it against `package-manifest.txt` and deployed it to `ports/powah/powah.hmod`
+(`package-deployed.txt`, run 51692684609). `cargo horizon-mod check` exit 0; `fits --build
+ee172b7` exit 0.
+
+Visual: screenshots read-open 47 frame(s), sha256 77e1c589da368fe1dc013d0a927fb7f80ebf23b7d5c475fd35f88e3bdd57b241, 8a084b4f3f55e6bac866d0972a4cb457257a7f077ac09444d9128154d0434287, 1897af98317adc8afee39be484381abe42c2e6176bb85ec988073920344999eb, 051eb0e6ee5c849a9139375ed7faf5b9fa1b16606f8ce79c8cca5129443bf778, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the named-SELFTEST leg ran as manual workflow_dispatch run 51692684609 on the GitHub-hosted ubuntu-24.04 runner); single backend: no other backend tried
+
+The read-open verdicts (all 47 hashes and one verdict per frame in
+`ports/_shared/evidence/powah/shots-51692684609/read-verdict.txt`; `shots-manifest.txt`
+retained alongside): the four new hover frames are the frozen magmator panel with the tank box
+`Fluid: Lava / Stored: 1,000/4k mB / Gain: 10k FE/100 mb`, the same panel's FE gauge box
+`Stored: 5,000/20k FE / Generates: 20 FE/t / Max Extract: 80 FE/t`, the thermo panel's coolant
+box `Coolant: Water / Stored: 1,000/4k mB / Temp: 0 C` and its FE gauge box, while the two
+plain-point frames carry no tooltip box; every other frame is its already-recorded machine
+panel, gauge, button, tooltip, slot or gen-mode family and no frame contradicts its parsed
+assertion.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+### Changelog 0.2.78 (for the publish record)
+
+Version 0.2.78 carries, on top of 0.2.77: the magmator's and the thermo generator's tank and FE
+gauge hover tooltips. On the magmator a hover over the 14 x 65 lava tank prints `Fluid: Lava`,
+`Stored: 1,000/4k mB` and `Gain: 10k FE/100 mb`, and a hover over the 14 x 39 FE gauge prints
+`Stored: 5,000/20k FE`, `Generates: 20 FE/t` and `Max Extract: 80 FE/t`; on the thermo generator
+the coolant tank prints `Coolant: Water`, `Stored: 1,000/4k mB` and `Temp: 0 C` and its FE gauge
+the same three lines, while a plain-point hover prints none; the tank's fluid code and its map
+value travel as two extra menu data slot pairs (data_slots 8 → 12). Proven in game hosted (run
+51692684609): the magmator tooltip read 1,120 text pixels over a 587-pixel plain hover and its
+FE gauge 1,229, the thermo's 1,038 and 1,229, the read-open frames show the exact lines, and
+`SELFTEST=magmatortanktooltip` inverts to `EXIT:1`. Recut at pin
+`ee172b7b26ebc080a62d0914363e5e3c4de68c84` (game 26.4.1).
+
+## Next slice
+
+**Family:** the ender cell screen's channel-number row — the coverage row `the channel-number row
+(1..12 at y=119, scaled 0.5) | not ported - its own drawing row (a half-scale text pose)` (slice
+71) plus the same screen on the ender gate (slice 58 opens the same `EnderCellContainer`).
+**Why it fits `machines`:** the channel buttons and the channel/capacity data are already
+published through the screen's menu data slots (slices 60/71), and the pin now exposes
+`DrawContext::text_scaled` / `text_width` and `screen_draw` carries the tier's channel count, so
+`EnderCellScreen.drawForeground`'s 0.5-scaled `1..12` row at `(19 + i*14 - 14 + f, 119)` can be
+drawn. **In-game assertion:** on a frozen starter ender cell (four channels) with the screen open,
+assert the frame's channel-number row carries four half-scale number glyphs at the jar's spacing
+(read from the frame between the channel buttons and the inventory), and that the fifth through
+twelfth positions stay unfilled in the active colour — `SELFTEST=endercellchannels` must fail on
+the row's glyph count.
